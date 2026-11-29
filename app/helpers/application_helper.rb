@@ -173,7 +173,7 @@ module ApplicationHelper
                 safe_join([
                   tag.button("Adjust image",
                              type: "button",
-                             class: "hidden inline-flex items-center rounded border border-indigo-300 bg-white px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-50",
+                             class: "hidden rounded border border-indigo-300 bg-white px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-50",
                              data: { "image-crop-target": "adjustButton", action: "click->image-crop#open:stop" }),
                   tag.button("Replace image",
                              type: "button",

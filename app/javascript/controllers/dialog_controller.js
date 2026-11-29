@@ -42,6 +42,7 @@ export default class extends Controller {
     if (this.previousActiveElement && typeof this.previousActiveElement.focus === "function") {
       this.previousActiveElement.focus()
     }
+    this.dispatch("close")
   }
 
   disconnect() {

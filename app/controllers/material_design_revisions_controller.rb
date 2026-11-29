@@ -17,8 +17,7 @@ class MaterialDesignRevisionsController < ApplicationController
     )
     @revision = @lesson_material.material_design_revisions.new(
       parent_revision: parent_revision,
-      ai_model_configuration: parent_revision&.ai_model_configuration || AiModelConfiguration.enabled.first,
-      request: parent_revision&.request
+      ai_model_configuration: parent_revision&.ai_model_configuration || AiModelConfiguration.enabled.first
     )
     load_design_assets
   end

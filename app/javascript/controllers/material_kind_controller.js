@@ -27,10 +27,12 @@ export default class extends Controller {
   }
 
   apply(value) {
+    if (value !== "copy") this.previousKind = value
     const activeTarget = TARGET_BY_KIND[value]
     const submit = this.element.querySelector("[data-material-kind-submit]")
 
     if (submit) {
+      submit.disabled = value === "copy"
       if (value === "ai_designed") {
         submit.value = "Continue to AI designer"
       } else if (value === "copy") {
@@ -58,11 +60,26 @@ export default class extends Controller {
     const dialog = this.element.querySelector('[data-material-kind-target="copy"]')
     if (!dialog) return
 
+    this.resetCopySelector(dialog)
     const controller = this.application.getControllerForElementAndIdentifier(dialog, "dialog")
     if (controller) {
       controller.open()
       const firstIncomplete = Array.from(dialog.querySelectorAll("select")).find((select) => !select.disabled && !select.value)
       firstIncomplete?.focus()
     }
+  }
+
+  cancelCopy(event) {
+    this.resetCopySelector(event.currentTarget)
+    const select = this.element.querySelector('select[name$="[kind]"]')
+    select.value = this.previousKind || "pdf"
+    this.apply(select.value)
+  }
+
+  resetCopySelector(dialog) {
+    const selector = dialog.querySelector('[data-controller="material-copy-selector"]')
+    if (!selector) return
+
+    this.application.getControllerForElementAndIdentifier(selector, "material-copy-selector")?.reset()
   }
 }

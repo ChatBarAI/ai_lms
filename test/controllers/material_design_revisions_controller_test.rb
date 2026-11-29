@@ -111,6 +111,8 @@ class MaterialDesignRevisionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "span", text: "Accepted version", count: 2
+    assert_select "textarea[name='material_design_revision[request]'][required]" \
+                  "[placeholder='Previous request: Improve the layout']", text: ""
     assert_select "button.ai-design-action[type='submit']", text: "Generate revision"
   end
 

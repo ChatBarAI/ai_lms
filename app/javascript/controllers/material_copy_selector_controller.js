@@ -4,6 +4,17 @@ export default class extends Controller {
   static targets = ["course", "lesson", "material", "lessonGroup", "materialGroup", "submit"]
   static values = { catalog: Array, prompts: Object }
 
+  reset() {
+    this.submitTarget.disabled = true
+    if (this.hasCourseTarget) {
+      this.courseTarget.value = ""
+      this.courseChanged()
+    }
+    this.element.querySelectorAll('input[type="checkbox"]').forEach((field) => {
+      field.checked = field.defaultChecked
+    })
+  }
+
   courseChanged() {
     const course = this.catalogValue.find((entry) => String(entry.id) === this.courseTarget.value)
     this.replaceOptions(
