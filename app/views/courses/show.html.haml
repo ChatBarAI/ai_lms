@@ -65,6 +65,8 @@
 %section
   .flex.flex-wrap.items-baseline.gap-x-3.gap-y-1.mb-3
     %h2.text-lg.font-semibold= t(".lessons_heading", **terms)
+    - if can?(:create, Lesson.new(course: @course))
+      = link_to t("catalog_ui.add_lesson", **terms), new_course_lesson_path(@course), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
     - if @course.sequential_lessons?
       %p.ml-auto.text-sm.text-gray-600= t(".lessons_in_order", **terms)
   - if @lessons.any?
