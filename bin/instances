@@ -65,9 +65,12 @@ begin
   # Send a one-use comparison digest, never the key or a stable fingerprint.
   nonce = SecureRandom.hex(32)
   digest = local_key ? Digest::SHA256.hexdigest(nonce + local_key) : ""
+  # bin/redeploy-all shares one SSH connection across commands (one password prompt).
+  control_path = ENV["LMS_SSH_CONTROL_PATH"].to_s
+  shared_connection = control_path.empty? ? [] : [ "-o", "ControlMaster=auto", "-o", "ControlPath=#{control_path}" ]
   inventory = "key_check_nonce=#{nonce}\nkey_check_digest=#{digest}\n" + File.read(INVENTORY_SCRIPT)
   output, status = Open3.capture2(
-    "ssh", "-p", ssh_port.to_s, "-o", "ConnectTimeout=15", target, "bash -s",
+    "ssh", "-p", ssh_port.to_s, "-o", "ConnectTimeout=15", *shared_connection, target, "bash -s",
     stdin_data: inventory
   )
 rescue SystemCallError => e

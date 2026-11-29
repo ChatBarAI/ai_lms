@@ -128,7 +128,8 @@ remote_archive=
 remote_key=
 
 ssh_control_dir=$(mktemp -d)
-ssh_control_path="$ssh_control_dir/control"
+# bin/redeploy-all shares one SSH connection across deploys (one password prompt).
+ssh_control_path=${LMS_SSH_CONTROL_PATH:-$ssh_control_dir/control}
 ssh_args=(
   -p "$ssh_port"
   -o ConnectTimeout=15

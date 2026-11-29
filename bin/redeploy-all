@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  bin/redeploy-all [--dirty] [--skip-dns-check] [--force] [--keep-going] [--yes] [--dry-run] HOST
+
+Deploys the current commit to every LMS instance already on HOST, one at a
+time, using bin/deploy. Each instance keeps its saved domains and secrets; this
+never creates an instance or changes a domain (use bin/deploy for that).
+
+  --dirty           Include uncommitted changes (passed to bin/deploy).
+  --skip-dns-check  Passed to bin/deploy, for instances behind a proxy such as Cloudflare.
+  --force           Also redeploy instances already running this commit.
+  --keep-going      Carry on with the remaining instances after a failure.
+  --yes             Do not ask for confirmation.
+  --dry-run         Show the plan and stop.
+
+Incomplete instances (no shared/.env or no release) are skipped; fix them with
+bin/deploy. One SSH connection is shared, so a password is asked for once.
+Finishes with a bin/instances check. SSH_PORT defaults to 22.
+
+Example:
+  bin/redeploy-all root@203.0.113.10
+USAGE
+}
+
+app_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+cd "$app_root"
+
+dirty=false
+skip_dns_check=false
+force=false
+keep_going=false
+assume_yes=false
+dry_run=false
+while [[ ${1:-} == --* ]]; do
+  case "$1" in
+    --dirty) dirty=true ;;
+    --skip-dns-check) skip_dns_check=true ;;
+    --force) force=true ;;
+    --keep-going) keep_going=true ;;
+    --yes) assume_yes=true ;;
+    --dry-run) dry_run=true ;;
+    --help) usage; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
+[[ $# -eq 1 ]] || { usage >&2; exit 2; }
+host=$1
+[[ $host =~ ^root@[A-Za-z0-9.-]+$ ]] || { echo "HOST must have the form root@HOSTNAME_OR_IP." >&2; exit 2; }
+ssh_port=${SSH_PORT:-22}
+
+# Fail before touching the server rather than once per instance.
+if ! $dirty && { ! git diff --quiet || ! git diff --cached --quiet; }; then
+  echo "Tracked files have uncommitted changes; commit them before deploying (or use --dirty)." >&2
+  exit 1
+fi
+commit=$(git rev-parse --verify HEAD)
+
+# One shared SSH connection for the inventory and every deploy.
+control_dir=$(mktemp -d)
+export LMS_SSH_CONTROL_PATH="$control_dir/control"
+close_connection() {
+  ssh -o "ControlPath=$LMS_SSH_CONTROL_PATH" -O exit "$host" >/dev/null 2>&1 || true
+  rm -rf -- "$control_dir"
+}
+trap close_connection EXIT
+ssh -p "$ssh_port" -o ConnectTimeout=15 -o ControlMaster=yes -o ControlPersist=yes \
+  -o "ControlPath=$LMS_SSH_CONTROL_PATH" -fN "$host"
+
+# bin/instances exits 1 when it finds problems but still prints the inventory.
+set +e
+inventory=$(bin/instances --json "$host")
+status=$?
+set -e
+if [[ $status -eq 2 || -z $inventory ]]; then
+  echo "Could not read the instance list from $host." >&2
+  exit 1
+fi
+
+# name<TAB>state<TAB>canonical domain<TAB>current release
+plan=$(ruby -rjson -e '
+  JSON.parse(STDIN.read).fetch("instances").sort_by { |i| [ i["name"] == "default" ? 0 : 1, i["name"] ] }.each do |i|
+    state = if !i["configured"] then "incomplete: no shared/.env"
+            elsif !i["release"] then "incomplete: no current release"
+            elsif i["domains"].empty? then "incomplete: no domain"
+            else "ok"
+            end
+    puts [ i["name"], state, i["domains"].first.to_s, i["release"].to_s ].join("\t")
+  end
+' <<< "$inventory")
+
+if [[ -z $plan ]]; then
+  echo "No instances on $host. Use bin/deploy to create one."
+  exit 0
+fi
+
+targets=()
+echo "Plan for $host (commit ${commit:0:7}$($dirty && echo ' + uncommitted changes')):"
+while IFS=$'\t' read -r name state domain release; do
+  if [[ $state != ok ]]; then
+    printf '  skip     %-28s %s\n' "$name" "$state"
+  elif [[ $release == "$commit" ]] && ! $dirty && ! $force; then
+    printf '  current  %-28s %s (already on %s; --force to redeploy)\n' "$name" "$domain" "${commit:0:7}"
+  else
+    printf '  deploy   %-28s %s (%s -> %s)\n' "$name" "$domain" "${release:0:7}" "${commit:0:7}"
+    targets+=("$name"$'\t'"$domain")
+  fi
+done <<< "$plan"
+
+if [[ ${#targets[@]} -eq 0 ]]; then
+  echo "Nothing to deploy."
+  exit 0
+fi
+$dry_run && exit 0
+if ! $assume_yes; then
+  read -r -p "Deploy to ${#targets[@]} instance(s)? [y/N] " answer
+  [[ $answer =~ ^[Yy]$ ]] || { echo "Cancelled."; exit 1; }
+fi
+
+deploy_flags=()
+$dirty && deploy_flags+=(--dirty)
+$skip_dns_check && deploy_flags+=(--skip-dns-check)
+
+succeeded=()
+failed=()
+not_attempted=()
+for target in "${targets[@]}"; do
+  IFS=$'\t' read -r name domain <<< "$target"
+  if [[ ${#failed[@]} -gt 0 ]] && ! $keep_going; then
+    not_attempted+=("$name")
+    continue
+  fi
+  echo
+  echo "=== $name ($domain) ==="
+  if bin/deploy "${deploy_flags[@]}" --instance "$name" "$host" "$domain"; then
+    succeeded+=("$name")
+  else
+    failed+=("$name")
+  fi
+done
+
+echo
+echo "Summary"
+[[ ${#succeeded[@]} -gt 0 ]] && echo "  deployed:      ${succeeded[*]}"
+[[ ${#failed[@]} -gt 0 ]] && echo "  failed:        ${failed[*]}"
+[[ ${#not_attempted[@]} -gt 0 ]] && echo "  not attempted: ${not_attempted[*]} (stopped after the first failure; --keep-going to continue)"
+
+echo
+bin/instances "$host" || true
+
+[[ ${#failed[@]} -eq 0 ]]

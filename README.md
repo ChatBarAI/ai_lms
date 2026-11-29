@@ -437,6 +437,7 @@ on the machine where they run.
 | Command | Purpose |
 | --- | --- |
 | `bin/deploy [--instance NAME] root@HOST DOMAIN` | Deploy application code to the remote server; no automatic data backup. |
+| `bin/redeploy-all [--dry-run] root@HOST` | Deploy the current commit to every existing instance on a server, keeping each one's domains; ends with a `bin/instances` check. |
 | `bin/instances [--json] USER@HOST` | List the instances on a server: domains, release, proxy site, container health, and problems. |
 | `bin/account [--instance NAME] USER@HOST --email EMAIL` | Create an admin account and print its ID and generated password. |
 | `bin/check-deploy USER@HOST [GIT_REF]` | Compare production web/worker image tags with local `main` and check both are running. |
@@ -492,6 +493,17 @@ bin/deploy root@SERVER_IP learn.example.com                     # "default" inst
 bin/deploy --instance acme root@SERVER_IP learn.acme.com
 bin/deploy --instance beta root@SERVER_IP courses.beta.org
 ```
+
+To update every instance on a server to the current commit, one at a time:
+
+```bash
+bin/redeploy-all --dry-run root@SERVER_IP   # show which instances would change
+bin/redeploy-all root@SERVER_IP             # asks once for confirmation
+```
+
+It skips instances already on this commit (`--force` redeploys them) and
+incomplete ones, stops at the first failure (`--keep-going` continues), and
+asks for the SSH password only once.
 
 Each instance has its own containers, PostgreSQL database, Redis, uploads,
 private mail network, Rails credentials file and release history. Names use
