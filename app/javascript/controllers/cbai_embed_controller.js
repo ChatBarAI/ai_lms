@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { lockBodyScroll, unlockBodyScroll } from "controllers/scroll_lock"
+import { showMessage } from "controllers/status_message"
 
 const SCRIPT_SRC = "https://scripts.chatbar-ai.com/cb-ai-search.min.js"
 const SESSION_EVENT = "cbai:session-activate"
@@ -218,11 +219,9 @@ export default class extends Controller {
     return this.hasMountTarget && this.mountTarget.dataset.initialised === "1"
   }
 
-  setMicStatus(text) {
-    if (!this.hasMicStatusTarget) return
-
-    this.micStatusTarget.textContent = text || ""
-    this.micStatusTarget.classList.toggle("hidden", !text)
+  // Microphone problems under the launcher button; all are errors today.
+  setMicStatus(text, tone = "error") {
+    if (this.hasMicStatusTarget) showMessage(this.micStatusTarget, text, tone)
   }
 
   async micPermissionState() {

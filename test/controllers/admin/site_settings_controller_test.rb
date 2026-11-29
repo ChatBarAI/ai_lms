@@ -166,4 +166,82 @@ class Admin::SiteSettingsControllerTest < ActionDispatch::IntegrationTest
       controller.send(:purge_attachment, :class)
     end
   end
+
+  test "admin can set avatar SDK versions after npm confirms them" do
+    sign_in users(:admin)
+    checked = []
+    SdkVersionCheck.stub(:call, ->(package, version) { checked << "#{package}@#{version}"; :ok }) do
+      patch admin_site_setting_path, params: { section: "integration", site_setting: { anam_sdk_version: "4.30.0", daily_sdk_version: "0.95.0" } }
+    end
+
+    assert_redirected_to edit_admin_site_setting_path(anchor: "integration")
+    assert_equal %w[@anam-ai/js-sdk@4.30.0 @daily-co/daily-js@0.95.0], checked
+    setting = SiteSetting.current.reload
+    assert_equal "4.30.0", setting.anam_sdk_version
+    assert_equal "0.95.0", setting.daily_sdk_version
+  end
+
+  test "avatar SDK version unknown to npm is not saved" do
+    sign_in users(:admin)
+    SdkVersionCheck.stub(:call, :missing) do
+      patch admin_site_setting_path, params: { section: "integration", site_setting: { anam_sdk_version: "9.9.9", app_url: "https://changed.example.com" } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_includes response.body, "9.9.9 was not found on npm for @anam-ai/js-sdk"
+    setting = SiteSetting.current.reload
+    assert_nil setting.anam_sdk_version
+    refute_equal "https://changed.example.com", setting.app_url
+  end
+
+  test "avatar SDK version is saved with a warning when npm is unreachable" do
+    sign_in users(:admin)
+    SdkVersionCheck.stub(:call, :unreachable) do
+      patch admin_site_setting_path, params: { section: "integration", site_setting: { daily_sdk_version: "0.95.0" } }
+    end
+
+    assert_redirected_to edit_admin_site_setting_path(anchor: "integration")
+    assert_equal "0.95.0", SiteSetting.current.reload.daily_sdk_version
+    assert_match "Could not reach npm to confirm @daily-co/daily-js@0.95.0", flash[:notice]
+  end
+
+  test "unchanged or cleared avatar SDK versions skip the npm check" do
+    sign_in users(:admin)
+    SiteSetting.current.update!(anam_sdk_version: "4.30.0", daily_sdk_version: "0.95.0")
+    SdkVersionCheck.stub(:call, ->(*) { flunk "npm must not be called" }) do
+      patch admin_site_setting_path, params: { section: "integration", site_setting: { anam_sdk_version: "4.30.0", daily_sdk_version: "" } }
+    end
+
+    assert_redirected_to edit_admin_site_setting_path(anchor: "integration")
+    setting = SiteSetting.current.reload
+    assert_equal "4.30.0", setting.anam_sdk_version
+    assert_nil setting.daily_sdk_version
+  end
+
+  test "invalid avatar SDK version format is rejected without calling npm" do
+    sign_in users(:admin)
+    SdkVersionCheck.stub(:call, ->(*) { flunk "npm must not be called" }) do
+      patch admin_site_setting_path, params: { section: "integration", site_setting: { anam_sdk_version: "latest" } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_includes response.body, "Anam SDK version must be an exact version like 1.2.3"
+  end
+
+  test "admin can set and clear the hidden tab timeout" do
+    sign_in users(:admin)
+    patch admin_site_setting_path, params: { section: "integration", site_setting: { ai_tutor_hidden_tab_seconds: "90" } }
+    assert_redirected_to edit_admin_site_setting_path(anchor: "integration")
+    assert_equal 90, SiteSetting.current.reload.ai_tutor_hidden_tab_seconds
+
+    patch admin_site_setting_path, params: { section: "integration", site_setting: { ai_tutor_hidden_tab_seconds: "" } }
+    assert_nil SiteSetting.current.reload.ai_tutor_hidden_tab_seconds
+  end
+
+  test "hidden tab timeout out of range is rejected" do
+    sign_in users(:admin)
+    patch admin_site_setting_path, params: { section: "integration", site_setting: { ai_tutor_hidden_tab_seconds: "601" } }
+    assert_response :unprocessable_entity
+    assert_includes response.body, "End session after tab hidden must be less than or equal to 600"
+  end
 end

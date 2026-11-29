@@ -39,6 +39,10 @@ de:
       course:
         title: "Titel"
         description: "Beschreibung"
+      site_setting:
+        anam_sdk_version: "Anam-SDK-Version"
+        daily_sdk_version: "Daily-SDK-Version"
+        ai_tutor_hidden_tab_seconds: "Sitzung beenden nach ausgeblendetem Tab"
       user:
         locale: "Sprache"
         name: "Name"

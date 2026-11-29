@@ -1,0 +1,44 @@
+-# Shared launcher and panel for the avatar tutors, driven by a subclass of avatar_tutor_base.js.
+-# Locals:
+-#   provider     - "anam" or "tavus"; the Stimulus controller is "<provider>-embed"
+-#   icon         - launcher button icon in app/assets/images
+-#   icon_alt     - alt text for the icon
+-#   values       - provider-specific Stimulus values, e.g. { session_token: "..." }
+-#   play_button  - true to offer a "Play avatar audio" button when autoplay is blocked
+- controller = "#{provider}-embed"
+- prefix = controller.underscore
+- root_id = "#{provider}_launcher_#{lesson.id}"
+- shared_values = { display_mode: lesson.cbai_display_mode_or_default, hidden_timeout: site_setting.ai_tutor_hidden_tab_seconds_or_default }
+- data = { controller: controller }.merge(shared_values.merge(values).transform_keys { |key| "#{prefix}_#{key}_value" })
+- target = ->(name) { { "#{prefix}_target": name } }
+
+.bg-white.border.border-gray-200.rounded-lg.p-4.mb-6{ id: root_id, data: data }
+  .flex.flex-wrap.items-start.justify-between.gap-3
+    .min-w-0.flex-1
+      .flex.flex-wrap.items-baseline.gap-x-3.gap-y-0.5
+        %h3.font-semibold.shrink-0 AI tutor
+        %p.text-sm.text-gray-500.flex-none.max-w-full= t("catalog_ui.lesson_avatar", **terms)
+    .ml-auto.flex.flex-col.items-end.shrink-0.max-w-full
+      %button.inline-flex.items-center.gap-2.px-3.py-1.5.rounded.bg-indigo-600.text-white.hover:bg-indigo-700.cursor-pointer.text-sm.shrink-0{ type: "button", data: { action: "click->#{controller}#openWithMicGate" }.merge(target.("openButton")) }
+        = image_tag icon, alt: icon_alt, class: "w-4 h-4"
+        Ask AI tutor
+      %p.mt-2.max-w-xs.hidden.rounded.border.px-2.py-1.text-xs{ data: target.("micStatus"), role: "status" }
+
+  .fixed.inset-0.z-50.hidden{ data: target.("overlay"), role: "dialog", aria: { modal: "true", labelledby: "#{root_id}_title" } }
+    %div{ data: { action: "click->#{controller}#close" }, class: "absolute inset-0 backdrop-blur-[1px] bg-transparent" }
+    %div{ data: target.("panel"), class: "absolute bg-white shadow-xl flex flex-col" }
+      .flex.items-center.justify-between.px-4.py-3.border-b.border-gray-200
+        %h3.font-semibold{ id: "#{root_id}_title" } AI tutor
+        .flex.items-center.gap-2
+          = render "lessons/tutor_mic_button", controller: controller
+          %button.w-8.h-8.inline-flex.items-center.justify-center.rounded-full.bg-red-500.hover:bg-red-600.text-white.cursor-pointer.transition-colors.focus:outline-none.focus-visible:ring-2.focus-visible:ring-red-400.focus-visible:ring-offset-1{ type: "button", aria: { label: "Close" }, data: { action: "click->#{controller}#close" } }
+            %svg{ xmlns: "http://www.w3.org/2000/svg", viewbox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2.5", "stroke-linecap": "round", "stroke-linejoin": "round", width: "16", height: "16", "aria-hidden": "true" }
+              %line{ x1: "18", y1: "6", x2: "6", y2: "18" }
+              %line{ x1: "6", y1: "6", x2: "18", y2: "18" }
+      .flex-1.overflow-auto.p-4
+        .space-y-2
+          %video.block.w-full.h-auto.rounded-lg.border.border-gray-200.bg-black{ id: "#{root_id}_video", autoplay: true, playsinline: true, data: target.("video"), aria: { label: "AI tutor" } }
+          - if local_assigns[:play_button]
+            .flex.flex-wrap.gap-2
+              %button.hidden.px-3.py-1.5.rounded.border.border-gray-300.text-sm.cursor-pointer{ type: "button", data: { action: "click->#{controller}#resumePlayback" }.merge(target.("playButton")) } Play avatar audio
+          %p.hidden.rounded.border.px-2.py-1.text-xs{ data: target.("status"), role: "status" }

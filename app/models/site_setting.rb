@@ -33,6 +33,24 @@ class SiteSetting < ApplicationRecord
   validates :app_url, format: { with: /\Ahttps?:\/\/.+\z/, message: "must start with http:// or https://" }, allow_blank: true
   validates :redis_url, format: { with: /\Aredis(?:s)?:\/\/.+\z/, message: "must start with redis:// or rediss://" }, allow_blank: true
 
+  # Browser SDKs for the avatar tutors. Defaults are the versions the tutor code was
+  # tested against; admins can override them under Integration to try another release.
+  SDK_PACKAGES = {
+    "anam_sdk_version" => { package: "@anam-ai/js-sdk", default: "4.29.3", label: "Anam SDK version" },
+    "daily_sdk_version" => { package: "@daily-co/daily-js", default: "0.94.0", label: "Daily SDK version" }
+  }.freeze
+  SDK_VERSION_FORMAT = /\A\d+\.\d+\.\d+\z/
+
+  normalizes :anam_sdk_version, :daily_sdk_version, with: ->(value) { value.to_s.strip.delete_prefix("v").presence }
+  validates(*SDK_PACKAGES.keys, format: { with: SDK_VERSION_FORMAT, message: "must be an exact version like 1.2.3" }, allow_blank: true)
+
+  # How long an avatar tutor stays connected (microphone muted) after its tab is hidden.
+  DEFAULT_AI_TUTOR_HIDDEN_TAB_SECONDS = 30
+  MAX_AI_TUTOR_HIDDEN_TAB_SECONDS = 600
+  validates :ai_tutor_hidden_tab_seconds,
+            numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_AI_TUTOR_HIDDEN_TAB_SECONDS },
+            allow_nil: true
+
   MAIL_DELIVERY_METHODS = %w[sendmail smtp].freeze
   SMTP_AUTHENTICATION_METHODS = %w[plain login cram_md5].freeze
   SMTP_OPENSSL_VERIFY_MODES = %w[none peer].freeze
@@ -102,6 +120,22 @@ class SiteSetting < ApplicationRecord
     else
       true
     end
+  end
+
+  def sdk_version(attribute)
+    self[attribute].presence || SDK_PACKAGES.fetch(attribute.to_s).fetch(:default)
+  end
+
+  def ai_tutor_hidden_tab_seconds_or_default
+    ai_tutor_hidden_tab_seconds || DEFAULT_AI_TUTOR_HIDDEN_TAB_SECONDS
+  end
+
+  def anam_sdk_url
+    "https://esm.sh/@anam-ai/js-sdk@#{sdk_version(:anam_sdk_version)}"
+  end
+
+  def daily_sdk_url
+    "https://unpkg.com/@daily-co/daily-js@#{sdk_version(:daily_sdk_version)}/dist/daily.js"
   end
 
   def terminology_for(locale)

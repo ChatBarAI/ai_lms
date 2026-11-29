@@ -1,0 +1,4 @@
+-# Embeds the Tavus Avatar tutor; the server starts and ends each private conversation.
+- conversation_url = course_lesson_tavus_conversation_path(course, lesson)
+= render "lessons/avatar_tutor_embed", lesson: lesson, provider: "tavus", icon: "tavus-icon.png", icon_alt: "Tavus", play_button: true,
+  values: { start_url: conversation_url, end_url: conversation_url, sdk_url: site_setting.daily_sdk_url }
