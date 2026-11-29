@@ -1,4 +1,5 @@
 class Lesson < ApplicationRecord
+  include TavusConfiguration
   # Display-only metadata fetched from ChatBar; never accepted from form input.
   attr_accessor :cbai_name
 
@@ -62,7 +63,7 @@ class Lesson < ApplicationRecord
   CBAI_DISPLAY_MODES = %w[popup drawer inline none].freeze
   validates :cbai_display_mode, inclusion: { in: CBAI_DISPLAY_MODES }, allow_blank: true
 
-  AI_TUTOR_PROVIDERS = %w[chatbar anam custom none].freeze
+  AI_TUTOR_PROVIDERS = %w[chatbar anam tavus custom none].freeze
   validates :ai_tutor_provider, inclusion: { in: AI_TUTOR_PROVIDERS }, allow_blank: true
   CUSTOM_TUTOR_EMBED_TYPES = %w[iframe script].freeze
   validates :custom_tutor_embed_type, inclusion: { in: CUSTOM_TUTOR_EMBED_TYPES }, allow_blank: true

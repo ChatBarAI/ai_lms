@@ -40,6 +40,10 @@ en:
         description: "Description"
       user:
         locale: "Language"
+      site_setting:
+        anam_sdk_version: "Anam SDK version"
+        daily_sdk_version: "Daily SDK version"
+        ai_tutor_hidden_tab_seconds: "End session after tab hidden"
 
   common:
     breadcrumb: "Breadcrumb"

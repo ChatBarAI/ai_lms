@@ -129,6 +129,7 @@ OUTBOUND_SERVICES=(
   "configs.chatbar-ai.com|saving ChatBar tokens"
   "dashboard.chatbar-ai.com|ChatBar recordings and video import"
   "api.anam.ai|saving Anam keys and Anam avatars"
+  "tavusapi.com|saving Tavus keys and Tavus avatars"
   "api.stripe.com|Stripe payments"
 )
 

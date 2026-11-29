@@ -65,6 +65,7 @@ module LessonsHelper
   TUTOR_PROVIDER_LABELS = {
     "chatbar" => "ChatBar AI",
     "anam" => "Anam Avatar",
+    "tavus" => "Tavus Avatar",
     "custom" => "Custom embed"
   }.freeze
 
@@ -88,7 +89,7 @@ module LessonsHelper
   # Short label for the admin lessons table; nil unless a tutor will actually show
   # (provider chosen, display mode on and the provider's credentials/embed filled in).
   def lesson_tutor_label(lesson)
-    return unless lesson.cbai_enabled? || lesson.anam_enabled? || lesson.custom_tutor_enabled?
+    return unless lesson.cbai_enabled? || lesson.anam_enabled? || lesson.tavus_enabled? || lesson.custom_tutor_enabled?
 
     TUTOR_PROVIDER_LABELS[lesson.ai_tutor_provider_or_default]
   end

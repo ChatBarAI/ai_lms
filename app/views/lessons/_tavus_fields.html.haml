@@ -1,0 +1,20 @@
+.grid.grid-cols-1.gap-4.sm:grid-cols-2
+  %div
+    = f.label :tavus_api_key, "Tavus API key", class: "block text-sm font-medium mb-1"
+    = f.password_field :tavus_api_key, value: nil, placeholder: (lesson.tavus_api_key_in_database.present? ? "Key saved — leave blank to keep it" : nil), autocomplete: "new-password", spellcheck: false, class: "w-full border border-gray-300 rounded px-3 py-2"
+    - if lesson.tavus_api_key_in_database.present?
+      %label.mt-1.flex.items-center.gap-2.text-xs.text-gray-600
+        = check_box_tag "#{f.object_name}[remove_tavus_api_key]", "1", false
+        Remove saved key
+  %div
+    = f.label :tavus_persona_id, "Tavus PAL / persona ID", class: "block text-sm font-medium mb-1"
+    = f.text_field :tavus_persona_id, class: "w-full border border-gray-300 rounded px-3 py-2"
+    %p.text-xs.text-gray-500.mt-1 Choose an existing PAL (formerly persona) configured in Tavus.
+  %div
+    = f.label :tavus_replica_id, "Tavus face / replica ID (optional)", class: "block text-sm font-medium mb-1"
+    = f.text_field :tavus_replica_id, class: "w-full border border-gray-300 rounded px-3 py-2"
+    %p.text-xs.text-gray-500.mt-1 Leave blank to use the PAL's default face.
+  %div
+    = f.label :tavus_context, "Conversation context (optional)", class: "block text-sm font-medium mb-1"
+    = f.text_area :tavus_context, rows: 4, maxlength: 10000, class: "w-full border border-gray-300 rounded px-3 py-2"
+    %p.text-xs.text-gray-500.mt-1 What this lesson covers. Added after the PAL's own prompt when a student starts a conversation.

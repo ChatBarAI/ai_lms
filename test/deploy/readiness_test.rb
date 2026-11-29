@@ -130,11 +130,11 @@ class ReadinessTest < Minitest::Test
   def test_outbound_reports_each_reachable_service_without_bypassing_tls_or_proxies
     out, err, status = Open3.capture3(@env, "bash", SCRIPT, "outbound")
     assert status.success?, err
-    %w[configs.chatbar-ai.com dashboard.chatbar-ai.com api.anam.ai api.stripe.com].each do |host|
+    %w[configs.chatbar-ai.com dashboard.chatbar-ai.com api.anam.ai tavusapi.com api.stripe.com].each do |host|
       assert_includes out, "Outbound ready: #{host}"
     end
     calls = File.readlines(@env.fetch("CALL_LOG"))
-    assert_equal 4, calls.size
+    assert_equal 5, calls.size
     calls.each do |call|
       assert_includes call, "--max-time"
       refute_match(/--insecure|--location|--noproxy/, call)

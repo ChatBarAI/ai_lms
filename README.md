@@ -42,6 +42,7 @@ Use Chatbar AI or provide your own endpoint to create lesson questions. Free-for
 **AI Tutor**
 - Per-lesson AI tutor widget powered by [ChatBar AI](https://chatbar-ai.com) — popup, drawer, or hidden per lesson.
 - [Anam AI](https://anam.ai) avatar-based AI tutor as an alternative provider — configurable per lesson with a persona ID.
+- [Tavus](https://tavus.io) avatars as lesson tutors — configure a server-side API key, PAL/persona ID, optional face/replica ID and conversation context.
 - Free-text quiz and test answers automatically scored by ChatBar AI (or any authenticated callback endpoint) with live score updates via Action Cable.
 - AI-generated questions via the ChatBar Task API — instructor reviews before publishing.
 
@@ -668,7 +669,7 @@ these server-side checks.
 
 Finally, deployment checks outbound HTTPS from inside the web container to the
 outside services the app calls: `configs.chatbar-ai.com` (saving ChatBar
-tokens), `dashboard.chatbar-ai.com` (ChatBar recordings), `api.anam.ai` (Anam)
+tokens), `dashboard.chatbar-ai.com` (ChatBar recordings), `api.anam.ai` (Anam), `tavusapi.com` (Tavus)
 and `api.stripe.com` (payments). Any HTTP response counts as reachable. This
 check only warns: the deployment has already succeeded, and an instance that
 doesn't use a service can ignore its line. To re-run it later:
@@ -1409,6 +1410,71 @@ while isolating their protocol mocks in a subprocess.
 - Rails `password_field` on `form_with model:` does not auto-populate from
   the model. Always pass `value: @lesson.cbai_api_key` explicitly when you
   want the field pre-filled.
+
+### Tavus avatars
+
+After pulling this change, run `bin/rails db:migrate` and restart `bin/dev`.
+Select **Tavus Avatar** in the lesson's AI tutor provider.
+Enter a Tavus API key and an existing PAL/persona ID. The optional face/replica
+ID overrides the PAL's default face.
+
+The PAL's system prompt (set in the Tavus dashboard) decides who the tutor is: role,
+tone and guardrails, shared by every lesson using that PAL. The lesson's optional
+conversation context is appended to it, so use it for what this lesson covers. Tavus
+cannot replace the PAL's prompt per conversation. Only the instructor's context text
+is sent; course and lesson titles are not.
+
+Keys stay on the server, are encrypted at rest (Active Record encryption) and are
+masked in edit forms. Blank key submissions keep the saved key; use Remove saved key
+after choosing a different provider.
+
+Calls start only when the student clicks Ask AI tutor. Each student
+gets a private room with a meeting token. The participant display name comes
+from the signed-in account's name on each call ("Learner" for accounts without a
+name, "Guest" for anonymous visitors), overriding any remembered Daily lobby
+name without sharing the account email. The avatar joins directly using Daily's
+custom call object, like the ChatBar SDK, with no pre-join lobby or device-settings
+panel. The tutor shows the avatar video and a microphone mute button; browser
+microphone permissions still apply. Closing the avatar or navigating away
+ends the conversation. Tavus also enforces a 30-minute call limit, a 10-second
+participant-left timeout, and a 60-second participant-absent timeout.
+
+The integration uses Tavus's current PAL/face API vocabulary. It leaves callback
+settings on the PAL intact; this LMS does not ingest Tavus transcripts or
+webhooks.
+For local API testing, `TAVUS_BASE_URL` can point at a mock server. The browser
+loads the Daily SDK from unpkg.com at the version set under Avatar tutor SDKs.
+
+### Avatar tutor SDKs
+
+The Anam and Tavus tutors load their browser SDKs from a CDN at an exact version:
+Anam from `esm.sh/@anam-ai/js-sdk@<version>`, and Tavus calls through Daily from
+`unpkg.com/@daily-co/daily-js@<version>`. Each defaults to the version the tutor
+code was tested against (`SiteSetting::SDK_PACKAGES`).
+
+To try a newer release, go to **Admin -> Site settings -> Integration -> Avatar
+tutor SDKs** and enter an exact version such as `4.30.0` (`latest`, ranges and URLs
+are rejected). On save, the LMS checks npm (`registry.npmjs.org`) that the version
+exists and refuses unknown versions. If npm can't be reached, the version is saved
+with a warning. Then open a lesson that uses that tutor to test it. Clear the field
+to go back to the default. Both tutors also show a microphone mute button.
+
+When you bump a default in `SiteSetting::SDK_PACKAGES`, update the matching
+fallback URL at the top of `anam_embed_controller.js` / `tavus_embed_controller.js`.
+
+### Avatar tutors and hidden tabs
+
+When a student switches tab or app while an Anam or Tavus tutor is open, the
+microphone is muted straight away. If they come back in time, the conversation
+carries on but the microphone stays muted: the mic button shows it as muted and a
+note under the avatar says "Your microphone was muted while you were away. Press
+the mic button to unmute." The note clears when they unmute. If the tab stays
+hidden past the timeout, the session ends, which saves avatar minutes, and the
+lesson shows "The AI tutor closed because you left the tab." Set the timeout under
+**Admin -> Site settings -> Integration -> Avatar tutors**. The default is 30
+seconds, 0 ends the session immediately, and the maximum is 600. The logic lives in
+`app/javascript/controllers/avatar_tab_guard.js`.
+
 
 ## License
 

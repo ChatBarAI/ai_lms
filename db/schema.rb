@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_11_26_120000) do
+ActiveRecord::Schema[7.2].define(version: 2026_11_29_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -233,6 +233,10 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_26_120000) do
     t.text "custom_tutor_embed_script"
     t.string "material_layout", default: "stacked", null: false
     t.jsonb "section_order", default: [], null: false
+    t.string "tavus_api_key"
+    t.string "tavus_persona_id"
+    t.string "tavus_replica_id"
+    t.text "tavus_context"
     t.index ["cbai_token"], name: "index_lessons_on_cbai_token"
     t.index ["course_id", "position"], name: "index_lessons_on_course_id_and_position"
     t.index ["course_id"], name: "index_lessons_on_course_id"
@@ -515,6 +519,9 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_26_120000) do
     t.text "stripe_secret_key"
     t.text "stripe_webhook_secret"
     t.text "stripe_account_id"
+    t.string "anam_sdk_version"
+    t.string "daily_sdk_version"
+    t.integer "ai_tutor_hidden_tab_seconds"
   end
 
   create_table "subjects", force: :cascade do |t|

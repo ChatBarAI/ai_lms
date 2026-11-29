@@ -42,6 +42,7 @@ Rails.application.routes.draw do
       patch "certificate_layout", to: "courses#update_certificate_layout"
     end
     resources :lessons do
+      resource :tavus_conversation, only: [ :create, :destroy ]
       member do
         get :report
         get "report/questions/:question_id", to: "lessons#question_report", as: :question_report

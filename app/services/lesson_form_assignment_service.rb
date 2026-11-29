@@ -24,12 +24,16 @@ class LessonFormAssignmentService
     :cbai_api_key,
     :anam_api_key,
     :anam_persona_id,
+    :tavus_api_key,
+    :tavus_persona_id,
+    :tavus_replica_id,
+    :tavus_context,
     :custom_tutor_embed_url,
     :custom_tutor_embed_script
   ].freeze
 
   # Rendered masked and blank on the form, so a blank submission keeps the saved value.
-  SECRET_ATTRIBUTES = %w[cbai_api_key anam_api_key].freeze
+  SECRET_ATTRIBUTES = %w[cbai_api_key anam_api_key tavus_api_key].freeze
 
   def initialize(lesson:, params:, allow_custom_tutor_script: false)
     @lesson = lesson
@@ -46,7 +50,7 @@ class LessonFormAssignmentService
     attrs = normalized_attributes
     @lesson.assign_attributes(attrs)
     sync_cbai_details(attrs)
-    anam_credentials_valid?
+    anam_credentials_valid? && tavus_credentials_valid?
   rescue CbaiClient::Error => e
     @lesson.errors.add(:cbai_api_key, "could not load ChatBar AI details: #{e.message}")
     false
@@ -141,6 +145,23 @@ class LessonFormAssignmentService
       "saved for this lesson could not be verified: #{e.message}. Enter a valid key, or choose another AI tutor provider"
     end
     @lesson.errors.add(:anam_api_key, message)
+    false
+  end
+
+  # Network check kept out of model validation. Blank credentials are left to the
+  # model's presence validation, which reports them when the lesson is saved.
+  def tavus_credentials_valid?
+    return true unless @lesson.tavus_selected?
+    return true unless @lesson.new_record? || @lesson.tavus_api_key_changed? || @lesson.tavus_persona_id_changed? || @lesson.ai_tutor_provider_changed?
+    return true if @lesson.tavus_api_key.blank? || @lesson.tavus_persona_id.blank?
+
+    TavusClient.new(api_key: @lesson.tavus_api_key).verify_persona!(@lesson.tavus_persona_id)
+    true
+  rescue TavusClient::InvalidPersona => e
+    @lesson.errors.add(:tavus_persona_id, "could not be verified: #{e.message}")
+    false
+  rescue TavusClient::Error => e
+    @lesson.errors.add(:tavus_api_key, "could not be verified: #{e.message}")
     false
   end
 

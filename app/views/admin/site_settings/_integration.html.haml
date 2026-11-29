@@ -186,6 +186,37 @@
       - else
         %p.mt-3.text-sm.text-red-700= @sidekiq_status.error
 
+    .mt-6.border-t.border-gray-200.pt-5
+      %h3.font-semibold.text-gray-900 Avatar tutors
+      %p.mt-1.text-xs.text-gray-500 Applies to the Anam and Tavus avatar tutors.
+
+      %div{ class: "mt-4 md:w-1/2 md:pr-2" }
+        = f.label :ai_tutor_hidden_tab_seconds, "End session after tab hidden (seconds)", class: "block text-sm font-medium mb-1"
+        = f.number_field :ai_tutor_hidden_tab_seconds, min: 0, max: SiteSetting::MAX_AI_TUTOR_HIDDEN_TAB_SECONDS, step: 1, placeholder: "#{SiteSetting::DEFAULT_AI_TUTOR_HIDDEN_TAB_SECONDS} (default)", class: "w-full border border-gray-300 rounded px-3 py-2"
+        %p.mt-1.text-xs.text-gray-500
+          When a student switches tab or app, the microphone is muted straight away. If they don't come back within this time, the session ends to save avatar minutes.
+          0 ends it immediately; leave blank for #{SiteSetting::DEFAULT_AI_TUTOR_HIDDEN_TAB_SECONDS} seconds. Maximum #{SiteSetting::MAX_AI_TUTOR_HIDDEN_TAB_SECONDS}.
+
+      %h4.mt-5.text-sm.font-semibold.text-gray-900 SDK versions
+      %p.mt-1.text-xs.text-gray-500
+        Browser SDK versions loaded by the tutors. Leave blank to use the tested default.
+        A new version is checked against npm when you save. Open a lesson that uses that tutor to test it, then clear the field to roll back.
+
+      -# Saved record, so a rejected version on re-render isn't shown as live.
+      - live_setting = SiteSetting.find(@site_setting.id)
+      .mt-4.grid.gap-4.md:grid-cols-2
+        - [["anam_sdk_version", "Used by the Anam avatar tutor.", live_setting.anam_sdk_url], ["daily_sdk_version", "Used by the Tavus avatar tutor (Tavus calls run on Daily).", live_setting.daily_sdk_url]].each do |attribute, purpose, url|
+          - sdk = SiteSetting::SDK_PACKAGES.fetch(attribute)
+          %div
+            = f.label attribute, sdk[:label], class: "block text-sm font-medium mb-1"
+            = f.text_field attribute, placeholder: "#{sdk[:default]} (default)", pattern: "v?\\d+\\.\\d+\\.\\d+", inputmode: "decimal", autocomplete: "off", class: "w-full border border-gray-300 rounded px-3 py-2 font-mono text-sm"
+            %p.mt-1.text-xs.text-gray-500
+              = purpose
+              = link_to "Versions on npm", "https://www.npmjs.com/package/#{sdk[:package]}?activeTab=versions", target: "_blank", rel: "noopener", class: "text-indigo-600 hover:underline"
+            %p.mt-1.text-xs.text-gray-500.break-all
+              Loading:
+              %code= url
+
     .mt-6.flex.items-center.gap-2.border-t.border-gray-200.pt-4
       = f.submit "Save integration", class: "px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer"
       = render "version_link"

@@ -27,6 +27,7 @@ class Admin::SiteSettingsController < Admin::BaseController
       smtp_address smtp_port smtp_domain smtp_username smtp_password
       smtp_authentication smtp_enable_starttls_auto smtp_openssl_verify_mode smtp_ssl smtp_tls
       sendmail_location sendmail_arguments
+      anam_sdk_version daily_sdk_version ai_tutor_hidden_tab_seconds
     ],
     "terminology" => []
   }.freeze
@@ -100,6 +101,8 @@ class Admin::SiteSettingsController < Admin::BaseController
 
     saved = if section == "payments"
       Payments::UpdateSettings.new.call(@site_setting, permitted_settings)
+    elsif section == "integration"
+      update_integration(permitted_settings)
     else
       @site_setting.update(permitted_settings)
     end
@@ -108,6 +111,9 @@ class Admin::SiteSettingsController < Admin::BaseController
       MailerConfiguration.ensure_fresh! if section == "integration"
       notice = "#{SECTION_TITLES.fetch(section)} settings updated."
       notice += " Restart the web server and Sidekiq for the Redis change to take effect." if redis_url_changed
+      if @unverified_sdk_versions.present?
+        notice += " Could not reach npm to confirm #{@unverified_sdk_versions.to_sentence}; open a lesson with that tutor to test it."
+      end
       redirect_to edit_admin_site_setting_path(anchor: section), notice: notice
     else
       @active_section = section
@@ -119,6 +125,26 @@ class Admin::SiteSettingsController < Admin::BaseController
   end
 
   private
+
+  # Saves the integration section, refusing SDK versions that npm says don't exist.
+  def update_integration(permitted_settings)
+    @site_setting.assign_attributes(permitted_settings)
+    return false unless @site_setting.valid?
+
+    @unverified_sdk_versions = []
+    SiteSetting::SDK_PACKAGES.each do |attribute, sdk|
+      version = @site_setting[attribute]
+      next if version.blank? || !@site_setting.will_save_change_to_attribute?(attribute)
+
+      case SdkVersionCheck.call(sdk[:package], version)
+      when :missing
+        @site_setting.errors.add(attribute, "#{version} was not found on npm for #{sdk[:package]}")
+      when :unreachable
+        @unverified_sdk_versions << "#{sdk[:package]}@#{version}"
+      end
+    end
+    @site_setting.errors.empty? && @site_setting.save
+  end
 
   def set_site_setting
     @site_setting = SiteSetting.current

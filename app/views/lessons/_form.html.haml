@@ -27,7 +27,7 @@
     .grid.grid-cols-1.gap-4.xl:grid-cols-4
       %div
         = f.label :ai_tutor_provider, "AI tutor provider", class: "block text-sm font-medium mb-1"
-        = f.select :ai_tutor_provider, [["ChatBar AI", "chatbar"], ["Anam Avatar", "anam"], ["Custom embed", "custom"], ["No AI Tutor", "none"]], {}, title: t("catalog_ui.lesson_tutor_hint", **terms), class: "w-full border border-gray-300 rounded px-3 h-10 bg-white", data: { action: "change->ai-tutor-provider#update", "ai-tutor-provider-target": "providerSelect" }
+        = f.select :ai_tutor_provider, [["ChatBar AI", "chatbar"], ["Anam Avatar", "anam"], ["Tavus Avatar", "tavus"], ["Custom embed", "custom"], ["No AI Tutor", "none"]], {}, title: t("catalog_ui.lesson_tutor_hint", **terms), class: "w-full border border-gray-300 rounded px-3 h-10 bg-white", data: { action: "change->ai-tutor-provider#update", "ai-tutor-provider-target": "providerSelect" }
       %div{ data: { "ai-tutor-provider-target": "displayField" } }
         = f.label :cbai_display_mode, "AI Tutor display", class: "block text-sm font-medium mb-1"
         = f.select :cbai_display_mode, [["Pop up", "popup"], ["Slide-in", "drawer"], ["Inline column", "inline"], ["None", "none"]], {}, title: t("catalog_ui.tutor_display_hint", **terms), class: "w-full border border-gray-300 rounded px-3 h-10 bg-white"
@@ -46,6 +46,8 @@
       %div{ data: { "ai-tutor-provider-target": "anamFields" } }
         = f.label :anam_persona_id, "Anam persona ID", class: "block text-sm font-medium mb-1"
         = f.text_field :anam_persona_id, placeholder: "e.g. 7c1f...", title: "Persona ID from the Anam lab used when creating the session token.", class: "w-full border border-gray-300 rounded px-3 h-10"
+      %div.xl:col-span-4{ data: { "ai-tutor-provider-target": "tavusFields" } }
+        = render "lessons/tavus_fields", f: f, lesson: lesson
       %div{ data: { "ai-tutor-provider-target": "customFields" } }
         = f.label :custom_tutor_embed_type, "Embed type", class: "block text-sm font-medium mb-1"
         - embed_type_options = current_user.admin? ? [["iFrame (URL)", "iframe"], ["Script tag", "script"]] : [[lesson.custom_tutor_embed_type_or_default == "script" ? "Script tag (admin managed)" : "iFrame (URL)", lesson.custom_tutor_embed_type_or_default]]

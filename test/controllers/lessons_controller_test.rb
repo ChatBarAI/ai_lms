@@ -366,6 +366,13 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     fake_client.verify
     assert_response :success
     assert_match "Ask AI tutor", response.body
+    assert_select "#anam_launcher_#{lessons(:intro).id}[data-controller='anam-embed']" \
+                  "[data-anam-embed-session-token-value='sess-token'][data-anam-embed-display-mode-value='popup']" \
+                  "[data-anam-embed-sdk-url-value='#{SiteSetting.current.anam_sdk_url}'][data-anam-embed-hidden-timeout-value='30']"
+    # The Anam SDK streams into the video by element id.
+    assert_select "video#anam_launcher_#{lessons(:intro).id}_video[data-anam-embed-target='video']"
+    assert_select 'button[data-anam-embed-target="muteButton"][disabled]'
+    assert_select '[data-anam-embed-target="playButton"]', count: 0
   end
 
   test "create with cbai api key syncs token from details endpoint" do

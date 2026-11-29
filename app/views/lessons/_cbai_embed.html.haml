@@ -12,7 +12,7 @@
       .flex.flex-wrap.items-baseline.gap-x-3.gap-y-0.5
         %h3.font-semibold.shrink-0 AI tutor
         %p.text-sm.text-gray-500.flex-none.max-w-full Ask anything about this lesson.
-      %p.text-xs.text-red-600.mt-2.hidden{ data: { cbai_embed_target: "micStatus" } }
+      %p.mt-2.hidden.rounded.border.px-2.py-1.text-xs{ data: { cbai_embed_target: "micStatus" }, role: "status" }
     %button.inline-flex.items-center.gap-2.px-3.py-1.5.rounded.bg-indigo-600.text-white.hover:bg-indigo-700.cursor-pointer.text-sm.shrink-0{ type: "button", data: { action: "click->cbai-embed#openWithMicGate", cbai_embed_target: "openButton" } }
       = site_favicon_img_tag
       Ask AI tutor
