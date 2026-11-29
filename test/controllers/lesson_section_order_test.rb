@@ -112,7 +112,7 @@ class LessonSectionOrderTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_section_order %w[introduction quiz]
 
-    sign_in users(:instructor)
+    sign_in users(:other_student)
     get course_lesson_path(@course, @lesson)
 
     assert_response :success
