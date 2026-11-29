@@ -46,7 +46,7 @@ export default class extends Controller {
     if (announce && this.hasAnnouncementTarget) {
       this.announcementTarget.textContent = this.announcementFor(revision.status)
       this.announcementTarget.className =
-        `mb-3 rounded border px-3 py-2 text-sm ${this.announcementClasses(revision.status)}`
+        `my-3 rounded border px-3 py-2 text-sm ${this.announcementClasses(revision.status)}`
     }
   }
 

@@ -1,27 +1,42 @@
 - content_for :title, "AI design revision"
-.flex.items-start.justify-between.gap-4.mb-5
-  %div
-    %h1.text-2xl.font-bold Design revision
-    %p.text-sm.text-gray-600.mt-1= @revision.request
-    %p.text-xs.text-gray-500.mt-1= "#{@revision.ai_model_configuration.name} · #{@revision.status.titleize}"
-    - if @revision.input_tokens.present? || @revision.output_tokens.present?
-      %p.text-xs.text-gray-500.mt-1
-        = "#{number_with_delimiter(@revision.input_tokens.to_i)} input + #{number_with_delimiter(@revision.output_tokens.to_i)} output tokens"
-        = " · Estimated API cost: #{number_with_precision(@revision.estimated_cost_cents, precision: 4, strip_insignificant_zeros: true)}¢"
-  .flex.items-center.gap-2.shrink-0
+- preview_url = preview_course_lesson_lesson_material_material_design_revision_path(@course, @lesson, @lesson_material, @revision)
+- usage = design_revision_usage(@revision)
+.flex.items-start.justify-between.gap-4.mb-6
+  .min-w-0
+    %h1.text-2xl.font-bold.break-words
+      Design revision
+      %span.font-normal.text-gray-400= "· #{@lesson_material.title}"
+    .flex.flex-wrap.items-center.gap-2.mt-1
+      %span.text-center.text-xs.rounded-full.px-2.py-0.5{ class: material_design_revision_status_classes(@revision.status) }= @revision.status.titleize
+      %span.text-xs.text-gray-500{ title: usage }= [@revision.ai_model_configuration.name, l(@revision.created_at, format: :short)].join(" · ")
+  .flex.flex-wrap.items-center.justify-end.gap-2.shrink-0
     = link_to "← Back to designs", course_lesson_lesson_material_material_design_revisions_path(@course, @lesson, @lesson_material), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors"
     - if @revision.ready? || @revision.accepted?
-      = link_to "Revise", new_course_lesson_lesson_material_material_design_revision_path(@course, @lesson, @lesson_material, parent_revision_id: @revision.id), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-800 hover:bg-violet-200 transition-colors"
+      = link_to "Revise", new_course_lesson_lesson_material_material_design_revision_path(@course, @lesson, @lesson_material, parent_revision_id: @revision.id), title: "Start a new revision from this one.", class: "ai-design-action inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-medium bg-violet-100 text-violet-800 hover:bg-violet-200 transition-colors"
     - if @revision.ready?
-      = button_to "Accept revision", accept_course_lesson_lesson_material_material_design_revision_path(@course, @lesson, @lesson_material, @revision), method: :post, data: { turbo_confirm: "Replace the material HTML with this revision?" }, class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 hover:bg-green-200 cursor-pointer transition-colors"
+      = button_to "Accept revision", accept_course_lesson_lesson_material_material_design_revision_path(@course, @lesson, @lesson_material, @revision), method: :post, title: "Replace the material HTML with this revision.", data: { turbo_confirm: "Replace the material HTML with this revision?" }, class: "inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium bg-green-600 text-white shadow-sm hover:bg-green-700 cursor-pointer transition-colors"
 
-- if @revision.failed?
-  .bg-red-50.border.border-red-200.text-red-800.rounded.p-4= @revision.error_message
-- elsif @revision.queued? || @revision.generating?
-  .bg-amber-50.border.border-amber-200.text-amber-800.rounded.p-4
-    Generation is #{@revision.status}. Refresh this page in a moment.
-- else
-  %iframe.w-full.bg-white.border.border-gray-200.rounded{ src: preview_course_lesson_lesson_material_material_design_revision_path(@course, @lesson, @lesson_material, @revision), title: "AI design preview", sandbox: "allow-same-origin", style: "height: 75vh; min-height: 600px;" }
-  %details.mt-4.bg-white.border.border-gray-200.rounded.p-4
-    %summary.cursor-pointer.font-medium Sanitised HTML
-    %pre.mt-3.text-xs.whitespace-pre-wrap.overflow-auto= @revision.sanitized_html
+%section.bg-white.border.border-violet-200.rounded-lg.shadow-sm.overflow-hidden
+  .flex.items-start.gap-2.border-b.border-violet-100.bg-violet-50.px-5.py-3
+    %h2.ai-design-action.inline-flex.shrink-0.items-center.gap-2.text-sm.font-semibold.text-violet-800{ title: "The design request sent to the AI." } Request
+    %p.min-w-0.text-sm.text-violet-900.line-clamp-2{ title: @revision.request }= @revision.request
+
+  - if @revision.failed?
+    .m-5.rounded.border.border-red-200.bg-red-50.p-4.text-sm.text-red-800= @revision.error_message
+  - elsif @revision.queued? || @revision.generating?
+    .m-5.flex.items-center.gap-3.rounded.border.border-amber-200.bg-amber-50.p-4.text-sm.text-amber-800
+      %span.h-2.w-2.shrink-0.rounded-full.bg-amber-500.animate-pulse{ "aria-hidden": "true" }
+      Generation is #{@revision.status}. Refresh this page in a moment.
+  - else
+    .flex.items-center.justify-between.gap-2.border-b.border-gray-200.bg-gray-50.px-4.py-2.5
+      .flex.items-center.gap-3
+        .flex.items-center.gap-1{ "aria-hidden": "true" }
+          %span.h-2.5.w-2.5.rounded-full.bg-gray-300
+          %span.h-2.5.w-2.5.rounded-full.bg-gray-300
+          %span.h-2.5.w-2.5.rounded-full.bg-gray-300
+        %h3.text-sm.font-semibold.text-gray-900 Preview
+      = link_to "Open full size ↗", preview_url, target: "_blank", rel: "noopener", class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors"
+    %iframe.block.w-full.bg-white{ src: preview_url, title: "AI design preview", sandbox: "allow-same-origin", style: "height: 75vh; min-height: 600px;" }
+    %details.border-t.border-gray-200.bg-gray-50.px-5.py-3
+      %summary.cursor-pointer.text-xs.font-medium.text-gray-600.hover:text-violet-700 Sanitised HTML
+      %pre.mt-3.max-h-96.overflow-auto.rounded.border.border-gray-200.bg-white.p-3.text-xs.whitespace-pre-wrap= @revision.sanitized_html

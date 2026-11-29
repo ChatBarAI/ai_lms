@@ -136,7 +136,7 @@
         %p.text-xs.text-gray-500.mt-1 The Start conversation button appears over this image. Use Adjust image to crop to 1280 × 720 (16:9) for the interactive video session.
 
     - unless material.persisted?
-      .fixed.inset-0.z-50.hidden{ id: "copy-material-dialog", data: { controller: "dialog", dialog_open_value: "false", material_kind_target: "copy" }, role: "dialog", "aria-modal": "true", "aria-labelledby": "copy-material-dialog-title", "aria-hidden": "true" }
+      .fixed.inset-0.z-50.hidden{ id: "copy-material-dialog", data: { controller: "dialog", dialog_open_value: "false", material_kind_target: "copy", action: "dialog:close->material-kind#cancelCopy" }, role: "dialog", "aria-modal": "true", "aria-labelledby": "copy-material-dialog-title", "aria-hidden": "true" }
         .absolute.inset-0{ style: "background:rgba(17,24,39,0.5);backdrop-filter:blur(2px)", data: { action: "click->dialog#close" } }
         .absolute.bg-white.rounded-xl.shadow-2xl.border.border-violet-200{ style: "top:50%;left:50%;transform:translate(-50%,-50%);width:min(92vw,36rem);max-height:90vh", tabindex: "-1", data: { dialog_target: "panel" } }
           .flex.items-center.justify-between.border-b.border-gray-200.px-5.py-4

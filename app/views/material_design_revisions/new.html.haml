@@ -1,80 +1,111 @@
 - content_for :title, "Generate AI design"
-.flex.items-start.justify-between.gap-4.mb-5
-  %div
-    %h1.text-2xl.font-bold Generate design revision
-    .flex.items-center.gap-2.mt-1
-      %p.text-sm.text-gray-500= @revision.parent_revision.present? ? "Revise the selected AI output." : "Uses the current material HTML when available, or starts from zero."
-      - if @revision.parent_revision&.accepted?
-        %span.inline-flex.rounded-full.bg-green-100.px-2.py-0.5.text-xs.font-medium.text-green-800 Accepted version
+- source_preview_url = source_preview_course_lesson_lesson_material_material_design_revisions_path(@course, @lesson, @lesson_material, parent_revision_id: @revision.parent_revision_id)
+- step_badge_class = "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-semibold text-violet-700"
+
+.flex.items-start.justify-between.gap-4.mb-6
+  .min-w-0
+    %h1.text-2xl.font-bold.break-words{ title: @revision.parent_revision.present? ? "Revise the selected AI output." : "Uses the current material HTML when available, or starts from zero." }
+      Generate design revision
+      %span.font-normal.text-gray-400= "· #{@lesson_material.title}"
+    - if @revision.parent_revision&.accepted?
+      %span.mt-1.inline-flex.rounded-full.bg-green-100.px-2.py-0.5.text-xs.font-medium.text-green-800 Accepted version
   = link_to "← Back to designs", course_lesson_lesson_material_material_design_revisions_path(@course, @lesson, @lesson_material), class: "inline-flex shrink-0 items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors"
 
-= form_with model: @revision, url: course_lesson_lesson_material_material_design_revisions_path(@course, @lesson, @lesson_material), class: "space-y-4 bg-white border border-gray-200 rounded-lg p-6" do |f|
-  - if @revision.errors.any?
-    .bg-red-50.border.border-red-200.text-red-800.rounded.p-3.text-sm= @revision.errors.full_messages.to_sentence
-  = f.hidden_field :parent_revision_id
-  .design-request-grid{ data: { controller: "design-assets-panel" } }
-    .space-y-4.min-w-0
-      %div.design-model-field
-        = f.label :ai_model_configuration_id, "AI model", class: "block text-sm font-medium mb-1"
-        = f.collection_select :ai_model_configuration_id, AiModelConfiguration.enabled, :id, :name, {}, class: "w-full border border-gray-300 rounded px-3 py-2 bg-white", required: true
-      %div
-        = f.label :request, "Design request", class: "block text-sm font-medium mb-1"
-        = f.text_area :request, rows: 8, class: "w-full border border-gray-300 rounded px-3 py-2", placeholder: t("catalog_ui.design_request_hint", **terms), required: true
-    %aside.design-assets-panel.relative.bg-gray-50.border.border-gray-200.rounded-lg{
-      class: "dark:bg-gray-800 dark:border-gray-700",
-      data: {
-        controller: "design-assets-panel design-asset-drop",
-        design_assets_panel_target: "panel",
-        design_asset_drop_image_max_bytes_value: MaterialDesignAsset::IMAGE_MAX_SIZE,
-        design_asset_drop_video_max_bytes_value: MaterialDesignAsset::VIDEO_MAX_SIZE,
-        action: "dragenter->design-asset-drop#dragenter dragover->design-asset-drop#dragover dragleave->design-asset-drop#dragleave drop->design-asset-drop#drop"
+= form_with model: @revision, url: course_lesson_lesson_material_material_design_revisions_path(@course, @lesson, @lesson_material), class: "bg-white border border-violet-200 rounded-lg shadow-sm overflow-hidden", data: { controller: "design-request" } do |f|
+  .border-b.border-violet-100.bg-violet-50.px-6.py-3
+    %h2.ai-design-action.inline-flex.items-center.gap-2.text-sm.font-semibold.text-violet-800{ title: "Describe the change, and the AI will write a new version for you to review." } New revision
+
+  .p-6.space-y-4
+    - if @revision.errors.any?
+      .bg-red-50.border.border-red-200.text-red-800.rounded.p-3.text-sm= @revision.errors.full_messages.to_sentence
+    = f.hidden_field :parent_revision_id
+    .design-request-grid{ data: { controller: "design-assets-panel" } }
+      .space-y-5.min-w-0
+        %div.design-model-field
+          = f.label :ai_model_configuration_id, class: "flex items-center gap-2 text-sm font-medium text-gray-900 mb-1" do
+            %span{ class: step_badge_class } 1
+            AI model
+          = f.select :ai_model_configuration_id, design_model_options, {}, class: "w-full border border-gray-300 rounded px-3 py-2 bg-white focus:border-violet-500 focus:ring-violet-500", required: true, data: { design_request_target: "model", action: "change->design-request#modelChanged" }
+          %p.mt-1.text-xs.text-gray-500.hidden{ data: { design_request_target: "modelInfo" } }
+        %div
+          = f.label :request, class: "flex items-center gap-2 text-sm font-medium text-gray-900 mb-1" do
+            %span{ class: step_badge_class } 2
+            What should change?
+          = f.text_area :request, rows: 8, class: "w-full border border-gray-300 rounded px-3 py-2 focus:border-violet-500 focus:ring-violet-500", placeholder: @revision.parent_revision ? "Previous request: #{@revision.parent_revision.request.squish.truncate(200)}" : t("catalog_ui.design_request_hint", **terms), required: true, data: { design_request_target: "request" }
+          .mt-2.flex.flex-wrap.items-center.gap-1.5
+            %span.text-xs.text-gray-500 Ideas:
+            - MaterialDesignRevisionsHelper::DESIGN_REQUEST_SUGGESTIONS.each do |label, text|
+              %button.inline-flex.items-center.px-2.5.py-0.5.rounded-full.text-xs.font-medium.border.border-violet-200.bg-white.text-violet-700.hover:bg-violet-50.hover:border-violet-300.transition-colors.cursor-pointer{ type: "button", title: text, data: { action: "design-request#suggest", design_request_text_param: text } }= "+ #{label}"
+      %aside.design-assets-panel.relative.bg-gray-50.border.border-gray-200.rounded-lg{
+        class: "dark:bg-gray-800 dark:border-gray-700",
+        data: {
+          controller: "design-assets-panel design-asset-drop",
+          design_assets_panel_target: "panel",
+          design_asset_drop_image_max_bytes_value: MaterialDesignAsset::IMAGE_MAX_SIZE,
+          design_asset_drop_video_max_bytes_value: MaterialDesignAsset::VIDEO_MAX_SIZE,
+          action: "dragenter->design-asset-drop#dragenter dragover->design-asset-drop#dragover dragleave->design-asset-drop#dragleave drop->design-asset-drop#drop"
+        }
       }
-    }
-      = render "asset_drop_overlay"
-      .design-assets-panel-inner
-        .design-assets-panel-header.flex.items-center.justify-between.gap-2.border-b.border-gray-200.p-3{ class: "dark:border-gray-700" }
-          %h2.design-assets-panel-title.text-sm.font-semibold.text-gray-900 Assets
-          .design-assets-panel-actions.flex.items-center.gap-2
-            .design-assets-panel-add-image{ data: { controller: "status-modal", status_modal_dialog_id_value: "add-design-asset-dialog" } }
-              %button.inline-flex.items-center.px-2.5.py-0.5.rounded-full.text-xs.font-medium.bg-violet-100.text-violet-800.hover:bg-violet-200.transition-colors.cursor-pointer{ type: "button", data: { action: "click->status-modal#open" }, "aria-haspopup": "dialog", "aria-controls": "add-design-asset-dialog" }
-                Add image
-            .design-assets-panel-add-video{ data: { controller: "status-modal", status_modal_dialog_id_value: "add-video-asset-dialog" } }
-              %button.inline-flex.items-center.px-2.5.py-0.5.rounded-full.text-xs.font-medium.bg-violet-100.text-violet-800.hover:bg-violet-200.transition-colors.cursor-pointer{ type: "button", data: { action: "click->status-modal#open" }, "aria-haspopup": "dialog", "aria-controls": "add-video-asset-dialog" }
-                Add video
-            %button.design-assets-panel-toggle.relative.inline-flex.shrink-0.items-center.justify-center.rounded.p-1.text-gray-500.hover:bg-gray-200.hover:text-gray-800.cursor-pointer{ class: "dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-100", type: "button", data: { action: "design-assets-panel#toggle", design_assets_panel_target: "toggle" }, title: "Hide assets", "aria-label": "Hide assets", "aria-expanded": "true" }
-              %span.design-assets-panel-toggle-icon{ "aria-hidden": "true" }
-              %span.design-assets-panel-count= @imported_assets.size + @assets.size
-        .design-assets-panel-content.min-h-0.flex-1.overflow-y-auto.p-3{ data: { design_assets_panel_target: "content" } }
-          %p.hidden.mb-3.rounded.border.border-red-200.bg-red-50.px-3.py-2.text-xs.text-red-700{ role: "status", "aria-live": "polite", data: { design_asset_drop_target: "status" } }
-          .space-y-2
-            - @imported_assets.each_with_index do |asset, index|
-              .bg-indigo-50.border.border-indigo-200.rounded.p-2{ class: "dark:bg-indigo-950/50 dark:border-indigo-800" }
-                = render "image_preview", url: asset.url, name: asset.name, alt_text: asset.alt_text.presence || asset.name, id: "imported-image-preview-#{index}"
-                .flex.items-center.justify-between.gap-1.mt-1
-                  %p.text-xs.font-medium.truncate{ class: "dark:text-gray-100" }= asset.name
-                  = link_to "×", imported_course_lesson_lesson_material_material_design_assets_path(@course, @lesson, @lesson_material, id: asset.token.delete_prefix("asset://imported/"), return_to: "new_design", parent_revision_id: @revision.parent_revision_id), data: { turbo_method: :delete, turbo_confirm: "Remove this image? It will no longer be available to the source material or generated designs." }, class: "shrink-0 rounded px-1.5 text-base leading-5 text-red-600 hover:bg-red-100", aria: { label: "Remove #{asset.name}" }
-            - @assets.each do |asset|
-              .bg-white.border.border-gray-200.rounded.p-2{ class: "dark:bg-gray-800 dark:border-gray-700" }
-                - asset_url = material_design_asset_file_path(asset.signed_id(purpose: :material_design_asset), v: asset.file.blob_id)
-                - if asset.video?
-                  = render "video_preview", url: asset_url, name: asset.name, label: asset.alt_text, media_type: asset.file.blob.content_type
-                - else
-                  = render "image_preview", url: asset_url, name: asset.name, alt_text: asset.alt_text.presence || asset.name, id: "design-asset-image-preview-#{asset.id}"
-                .flex.items-center.justify-between.gap-1.mt-1
-                  %p.text-xs.font-medium.truncate{ class: "dark:text-gray-100" }= asset.name
-                  %span.shrink-0.rounded-full.bg-gray-100.px-1.5.py-0.5.text-gray-600{ class: "text-[10px] dark:bg-gray-700 dark:text-gray-300" }= asset.video? ? "Video" : (asset.design_reference? ? "Reference" : "Content")
-                  = link_to "×", course_lesson_lesson_material_material_design_asset_path(@course, @lesson, @lesson_material, asset, return_to: "new_design", parent_revision_id: @revision.parent_revision_id), data: { turbo_method: :delete, turbo_confirm: "Remove this asset? Existing revisions will retain their HTML, but the asset will not be available." }, class: "shrink-0 rounded px-1.5 text-base leading-5 text-red-600 hover:bg-red-100", aria: { label: "Remove #{asset.name}" }
+        = render "asset_drop_overlay"
+        .design-assets-panel-inner
+          .design-assets-panel-header.flex.items-center.justify-between.gap-2.border-b.border-gray-200.p-3{ class: "dark:border-gray-700" }
+            %h2.design-assets-panel-title.flex.items-center.gap-2.text-sm.font-semibold.text-gray-900{ class: "dark:text-gray-100" }
+              %span{ class: step_badge_class } 3
+              Assets
+            .design-assets-panel-actions.flex.items-center.gap-1.5
+              .design-assets-panel-add-image{ data: { controller: "status-modal", status_modal_dialog_id_value: "add-design-asset-dialog" } }
+                %button.inline-flex.items-center.whitespace-nowrap.px-2.5.py-0.5.rounded-full.text-xs.font-medium.bg-violet-100.text-violet-800.hover:bg-violet-200.transition-colors.cursor-pointer{ type: "button", data: { action: "click->status-modal#open" }, "aria-haspopup": "dialog", "aria-controls": "add-design-asset-dialog", "aria-label": "Add image", title: "Add image" }
+                  + Image
+              .design-assets-panel-add-video{ data: { controller: "status-modal", status_modal_dialog_id_value: "add-video-asset-dialog" } }
+                %button.inline-flex.items-center.whitespace-nowrap.px-2.5.py-0.5.rounded-full.text-xs.font-medium.bg-violet-100.text-violet-800.hover:bg-violet-200.transition-colors.cursor-pointer{ type: "button", data: { action: "click->status-modal#open" }, "aria-haspopup": "dialog", "aria-controls": "add-video-asset-dialog", "aria-label": "Add video", title: "Add video" }
+                  + Video
+              %button.design-assets-panel-toggle.relative.inline-flex.shrink-0.items-center.justify-center.rounded.p-1.text-gray-500.hover:bg-gray-200.hover:text-gray-800.cursor-pointer{ class: "dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-100", type: "button", data: { action: "design-assets-panel#toggle", design_assets_panel_target: "toggle" }, title: "Hide assets", "aria-label": "Hide assets", "aria-expanded": "true" }
+                %span.design-assets-panel-toggle-icon{ "aria-hidden": "true" }
+                %span.design-assets-panel-count= @imported_assets.size + @assets.size
+          .design-assets-panel-content.min-h-0.flex-1.overflow-y-auto.p-3{ data: { design_assets_panel_target: "content" } }
+            %p.hidden.mb-3.rounded.border.border-red-200.bg-red-50.px-3.py-2.text-xs.text-red-700{ role: "status", "aria-live": "polite", data: { design_asset_drop_target: "status" } }
             - if @imported_assets.empty? && @assets.empty?
-              %p.text-xs.text-gray-500 No assets loaded yet.
-          %p.mt-3.text-center.text-xs.text-gray-500 Drag and drop one image or video here to complete its details.
-  = f.button "Generate revision", type: :submit, class: "ai-design-action inline-flex w-full items-center justify-center gap-1 px-4 py-2 rounded bg-violet-600 text-white hover:bg-violet-700 cursor-pointer"
-  %div
-    .flex.items-center.gap-2.mb-1
-      %p.block.text-sm.font-medium Source document
+              .flex.h-full.min-h-40.flex-col.items-center.justify-center.gap-2.rounded-lg.border-2.border-dashed.border-violet-200.bg-white.px-3.py-6.text-center{ class: "dark:bg-gray-900 dark:border-violet-900" }
+                %svg.h-8.w-8.text-violet-300{ xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "aria-hidden": "true" }
+                  %path{ "stroke-linecap": "round", "stroke-linejoin": "round", d: "M2.25 15.75l5.16-5.16a2.25 2.25 0 013.18 0l5.16 5.16m-1.5-1.5l1.41-1.41a2.25 2.25 0 013.18 0l2.91 2.91M3.75 19.5h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" }
+                %p.text-sm.font-medium.text-gray-700{ class: "dark:text-gray-200" } No assets yet
+                %p.text-xs.text-gray-500{ class: "dark:text-gray-400" } Drop an image or video here, or use the buttons above. The AI can place them in the design.
+            - else
+              .space-y-2
+                - @imported_assets.each_with_index do |asset, index|
+                  .bg-indigo-50.border.border-indigo-200.rounded.p-2{ class: "dark:bg-indigo-950/50 dark:border-indigo-800" }
+                    = render "image_preview", url: asset.url, name: asset.name, alt_text: asset.alt_text.presence || asset.name, id: "imported-image-preview-#{index}"
+                    .flex.items-center.justify-between.gap-1.mt-1
+                      %p.text-xs.font-medium.truncate{ class: "dark:text-gray-100" }= asset.name
+                      = link_to "×", imported_course_lesson_lesson_material_material_design_assets_path(@course, @lesson, @lesson_material, id: asset.token.delete_prefix("asset://imported/"), return_to: "new_design", parent_revision_id: @revision.parent_revision_id), data: { turbo_method: :delete, turbo_confirm: "Remove this image? It will no longer be available to the source material or generated designs." }, class: "shrink-0 rounded px-1.5 text-base leading-5 text-red-600 hover:bg-red-100", aria: { label: "Remove #{asset.name}" }
+                - @assets.each do |asset|
+                  .bg-white.border.border-gray-200.rounded.p-2{ class: "dark:bg-gray-800 dark:border-gray-700" }
+                    - asset_url = material_design_asset_file_path(asset.signed_id(purpose: :material_design_asset), v: asset.file.blob_id)
+                    - if asset.video?
+                      = render "video_preview", url: asset_url, name: asset.name, label: asset.alt_text, media_type: asset.file.blob.content_type
+                    - else
+                      = render "image_preview", url: asset_url, name: asset.name, alt_text: asset.alt_text.presence || asset.name, id: "design-asset-image-preview-#{asset.id}"
+                    .flex.items-center.justify-between.gap-1.mt-1
+                      %p.text-xs.font-medium.truncate{ class: "dark:text-gray-100" }= asset.name
+                      %span.shrink-0.rounded-full.bg-gray-100.px-1.5.py-0.5.text-gray-600{ class: "text-[10px] dark:bg-gray-700 dark:text-gray-300" }= asset.video? ? "Video" : (asset.design_reference? ? "Reference" : "Content")
+                      = link_to "×", course_lesson_lesson_material_material_design_asset_path(@course, @lesson, @lesson_material, asset, return_to: "new_design", parent_revision_id: @revision.parent_revision_id), data: { turbo_method: :delete, turbo_confirm: "Remove this asset? Existing revisions will retain their HTML, but the asset will not be available." }, class: "shrink-0 rounded px-1.5 text-base leading-5 text-red-600 hover:bg-red-100", aria: { label: "Remove #{asset.name}" }
+              %p.mt-3.text-center.text-xs.text-gray-500 Drop another image or video here to add it.
+
+  .flex.flex-col.items-stretch.border-t.border-gray-200.bg-gray-50.px-6.py-4{ class: "sm:flex-row sm:justify-end" }
+    = f.button "Generate revision", type: :submit, title: "The material only changes when you accept a revision.", class: "ai-design-action inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full text-sm font-medium bg-violet-600 text-white shadow-sm hover:bg-violet-700 disabled:opacity-60 disabled:cursor-wait transition-colors cursor-pointer", data: { turbo_submits_with: "Generating…" }
+
+%section.mt-6.bg-white.border.border-gray-200.rounded-lg.shadow-sm.overflow-hidden
+  .flex.flex-wrap.items-center.justify-between.gap-2.border-b.border-gray-200.bg-gray-50.px-4.py-2.5
+    .flex.items-center.gap-3
+      .flex.items-center.gap-1{ "aria-hidden": "true" }
+        %span.h-2.5.w-2.5.rounded-full.bg-gray-300
+        %span.h-2.5.w-2.5.rounded-full.bg-gray-300
+        %span.h-2.5.w-2.5.rounded-full.bg-gray-300
+      %h2.text-sm.font-semibold.text-gray-900{ title: "This is the HTML the AI receives along with your request." } Source document
       - if @revision.parent_revision&.accepted?
         %span.inline-flex.rounded-full.bg-green-100.px-2.py-0.5.text-xs.font-medium.text-green-800 Accepted version
-    %p.text-xs.text-gray-500.mb-2 This is the HTML that will be supplied to the AI together with your design request.
-    %iframe.w-full.bg-white.border.border-gray-200.rounded{ src: source_preview_course_lesson_lesson_material_material_design_revisions_path(@course, @lesson, @lesson_material, parent_revision_id: @revision.parent_revision_id), title: "Source document preview", sandbox: "allow-same-origin", style: "height: 55vh; min-height: 420px;" }
+    = link_to "Open full size ↗", source_preview_url, target: "_blank", rel: "noopener", class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors"
+  %iframe.block.w-full.bg-white{ src: source_preview_url, title: "Source document preview", sandbox: "allow-same-origin", style: "height: 55vh; min-height: 420px;" }
 
 .fixed.inset-0.z-50.hidden{ id: "add-design-asset-dialog", data: { controller: "dialog", dialog_open_value: "false" }, role: "dialog", "aria-modal": "true", "aria-labelledby": "add-design-asset-dialog-title", "aria-hidden": "true" }
   .absolute.inset-0{ style: "background:rgba(17,24,39,0.5);backdrop-filter:blur(2px)", data: { action: "click->dialog#close" } }
