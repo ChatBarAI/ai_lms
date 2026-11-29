@@ -11,9 +11,16 @@
   %div
     = f.label :description, class: "block text-sm font-medium mb-1"
     = f.text_area :description, rows: 4, class: "w-full border border-gray-300 rounded px-3 py-2"
-  %div
-    = f.label :slug, "Slug (leave blank to auto-generate)", class: "block text-sm font-medium mb-1"
-    = f.text_field :slug, class: "w-full border border-gray-300 rounded px-3 py-2"
+  - if subject.persisted?
+    %div
+      %p.block.text-sm.font-medium.mb-1 Slug
+      %p
+        %span#subject-slug.font-mono.text-sm.text-gray-700.underline.decoration-dotted.underline-offset-4.cursor-help{ title: "The slug is part of the subject's web address and can't be changed after the subject is created." }= subject.slug
+  - else
+    %div
+      = f.label :slug, "Slug (leave blank to auto-generate)", class: "block text-sm font-medium mb-1"
+      = f.text_field :slug, class: "w-full border border-gray-300 rounded px-3 py-2"
+      %p.text-xs.text-gray-500.mt-1 The slug can't be changed after the subject is created.
   .flex.w-full.gap-2
     = f.submit class: "flex-1 px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer text-center"
     = link_to "Cancel", admin_subjects_path, class: "px-4 py-2 rounded border border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200 text-center"

@@ -15,6 +15,7 @@ class Admin::CatalogLessonsControllerTest < ActionDispatch::IntegrationTest
     assert_select "tr[data-lesson-id=?]", lessons(:physics_lesson).id.to_s
     assert_select "a[href=?]", admin_course_lessons_path(courses(:other_owner_course))
     assert_select "input[name=return_to][value=admin_all_lessons]"
+    assert_select "tr[data-lesson-id] form input[name=_method][value=delete]", 0
   end
 
   test "sidebar highlights Lessons, not Courses" do

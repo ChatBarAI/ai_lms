@@ -60,7 +60,7 @@ class Admin::CoursesController < Admin::BaseController
 
   def destroy
     unless @course.destroy
-      return redirect_to course_path(@course), alert: @course.errors.full_messages.to_sentence
+      return redirect_to edit_admin_course_path(@course), alert: @course.errors.full_messages.to_sentence, status: :see_other
     end
     redirect_to admin_courses_path, notice: "#{Course.model_name.human} deleted.", status: :see_other
   end

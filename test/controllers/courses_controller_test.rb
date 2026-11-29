@@ -180,4 +180,104 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
       assert_select "[aria-current='page']", text: "Algebra"
     end
   end
+
+  test "owner edit page has a Danger zone with a Delete button and the course page header has none" do
+    course = courses(:algebra)
+    sign_in users(:instructor)
+
+    get edit_course_path(course)
+    assert_response :success
+    assert_select "#course-danger-zone h2", text: "Danger zone"
+    assert_select "#course-danger-zone button[data-status-modal-dialog-id-value=delete-course-dialog]", text: "Delete course"
+    assert_select "#delete-course-dialog form[action=?] input[name=_method][value=delete]", course_path(course)
+
+    get course_path(course)
+    assert_response :success
+    assert_select "form[action=?] input[name=_method][value=delete]", course_path(course), count: 0
+  end
+
+  test "blocked delete dialog names readable dependant courses but not another instructor's drafts" do
+    course = courses(:algebra)
+    draft = courses(:other_owner_course)
+    draft.update!(published_at: nil)
+    CoursePrerequisite.create!(course: draft, prerequisite_course: course)
+    sign_in users(:instructor)
+
+    get edit_course_path(course)
+    assert_response :success
+    assert_select "#delete-course-dialog [data-delete-dialog-body]", text: /require it as a prerequisite \(1 course you can't view\)/
+    assert_no_match draft.title, response.body
+
+    draft.update!(published_at: 1.day.ago)
+    get edit_course_path(course)
+    assert_select "#delete-course-dialog [data-delete-dialog-body]", text: /require it as a prerequisite \(#{draft.title}\)/
+  end
+
+  test "owner deletes a course and goes to the catalogue" do
+    sign_in users(:instructor)
+
+    assert_difference -> { Course.count }, -1 do
+      delete course_path(courses(:draft_course))
+    end
+    assert_redirected_to courses_path
+  end
+
+  test "deleting a course also deletes its lessons, enrolments, student progress, tags and prerequisites" do
+    course = courses(:draft_course)
+    lesson = Lesson.create!(course: course, title: "Doomed lesson", position: 1)
+    enrollment = Enrollment.create!(user: users(:student), course: course)
+    progress = enrollment.progresses.create!(lesson: lesson)
+    tagging = course.taggings.create!(tag: Tag.create!(name: "Doomed tag", color: "#3b82f6"))
+    prerequisite = CoursePrerequisite.create!(course: course, prerequisite_course: courses(:algebra))
+    sign_in users(:instructor)
+
+    assert_difference -> { Course.count }, -1 do
+      delete course_path(course)
+    end
+    assert_redirected_to courses_path
+    assert_not Lesson.exists?(lesson.id)
+    assert_not Enrollment.exists?(enrollment.id)
+    assert_not Progress.exists?(progress.id)
+    assert_not Tagging.exists?(tagging.id)
+    assert_not CoursePrerequisite.exists?(prerequisite.id)
+    assert Course.exists?(courses(:algebra).id), "the prerequisite course itself must survive"
+    assert User.exists?(users(:student).id), "the student account must survive"
+  end
+
+  test "another instructor cannot delete a course they do not own" do
+    sign_in users(:other_instructor)
+
+    assert_no_difference -> { Course.count } do
+      delete course_path(courses(:draft_course))
+    end
+    assert_redirected_to root_path
+  end
+
+  test "a student cannot delete a course" do
+    sign_in users(:student)
+
+    assert_no_difference -> { Course.count } do
+      delete course_path(courses(:algebra))
+    end
+    assert_redirected_to root_path
+  end
+
+  test "a guest cannot delete a course" do
+    assert_no_difference -> { Course.count } do
+      delete course_path(courses(:algebra))
+    end
+    assert_redirected_to new_user_session_path
+  end
+
+  test "blocked course delete returns the owner to the edit page with the reason" do
+    course = courses(:algebra)
+    CoursePrerequisite.create!(course: courses(:other_owner_course), prerequisite_course: course)
+    sign_in users(:instructor)
+
+    assert_no_difference -> { Course.count } do
+      delete course_path(course)
+    end
+    assert_redirected_to edit_course_path(course)
+    assert flash[:alert].present?
+  end
 end

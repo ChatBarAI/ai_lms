@@ -27,6 +27,7 @@ class Admin::LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_select "tr[data-lesson-id=?] form[action=?]", lessons(:draft_lesson).id.to_s,
       publish_course_lesson_path(courses(:algebra), lessons(:draft_lesson))
     assert_select "input[name=return_to][value=admin_lessons]"
+    assert_select "form[action=?] input[name=_method][value=delete]", course_lesson_path(courses(:algebra), lessons(:intro)), count: 0
     assert_select "tbody[data-lessons-sortable-url-value=?]", reorder_admin_course_lessons_path(courses(:algebra))
   end
 

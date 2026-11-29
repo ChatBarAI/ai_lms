@@ -1,3 +1,6 @@
 - content_for :title, "Edit subject"
 %h1.text-2xl.font-bold.mb-4= "Edit · #{@subject.name}"
 = render "form", subject: @subject
+
+= render layout: "shared/danger_zone", locals: { id: "subject-danger-zone" } do
+  = render "shared/delete_dialog", delete_dialog_for(@subject, url: admin_subject_path(@subject))

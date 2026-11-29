@@ -15,8 +15,6 @@
       - else
         = button_to t("common.publish_now"), publish_course_path(@course), method: :post, class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-600 text-white hover:bg-green-700 cursor-pointer transition-colors"
       = link_to t("common.edit"), edit_course_path_for(@course), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
-    - if can?(:destroy, @course)
-      = button_to t("common.delete"), course_path(@course), method: :delete, data: { turbo_confirm: t(".delete_confirm", **terms) }, class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 hover:bg-red-200 cursor-pointer transition-colors"
 
 .bg-white.border.border-gray-200.rounded-lg.overflow-hidden.mb-6
   .p-6.flow-root

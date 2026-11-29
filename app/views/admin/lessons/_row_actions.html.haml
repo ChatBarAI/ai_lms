@@ -1,4 +1,4 @@
--# locals: course, lesson, return_to ("admin_lessons" or "admin_all_lessons": where publish/delete land afterwards)
+-# locals: course, lesson, return_to ("admin_lessons" or "admin_all_lessons": where publish/unpublish land afterwards)
 - pill = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors"
 - grey_pill = "#{pill} bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200"
 .flex.flex-wrap.justify-end.gap-2
@@ -9,4 +9,3 @@
     = button_to t("common.unpublish"), unpublish_course_lesson_path(course, lesson), method: :post, params: { return_to: return_to }, data: { turbo_confirm: t("lessons.show.unpublish_confirm", **terms) }, class: "#{pill} bg-amber-100 text-amber-800 hover:bg-amber-200 cursor-pointer"
   - else
     = button_to t("common.publish_now"), publish_course_lesson_path(course, lesson), method: :post, params: { return_to: return_to }, class: "#{pill} bg-green-600 text-white hover:bg-green-700 cursor-pointer"
-  = button_to t("common.delete"), course_lesson_path(course, lesson), method: :delete, params: { return_to: return_to }, data: { turbo_confirm: t("lessons.edit.delete_confirm", **terms) }, class: "#{pill} bg-red-100 text-red-800 hover:bg-red-200 cursor-pointer"

@@ -89,7 +89,7 @@ class CoursesController < ApplicationController
 
   def destroy
     unless @course.destroy
-      return redirect_to course_path(@course), alert: @course.errors.full_messages.to_sentence
+      return redirect_to edit_course_path(@course), alert: @course.errors.full_messages.to_sentence, status: :see_other
     end
     redirect_to courses_path, notice: t("courses.flash.deleted", **helpers.terms), status: :see_other
   end
