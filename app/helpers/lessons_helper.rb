@@ -62,6 +62,37 @@ module LessonsHelper
     end
   end
 
+  TUTOR_PROVIDER_LABELS = {
+    "chatbar" => "ChatBar AI",
+    "anam" => "Anam Avatar",
+    "custom" => "Custom embed"
+  }.freeze
+
+  # Short label for the admin lessons table, e.g. "YouTube" or "Upload"; nil when there's no video.
+  def lesson_video_source_label(lesson)
+    return "Upload" if lesson.intro_video.attached?
+    return if lesson.video_url.blank?
+
+    host = URI.parse(lesson.video_url.strip).host.to_s.sub(/\Awww\./, "").downcase
+    if host.end_with?("youtube.com") || host == "youtu.be"
+      "YouTube"
+    elsif host.end_with?("vimeo.com")
+      "Vimeo"
+    else
+      "URL"
+    end
+  rescue URI::InvalidURIError
+    "URL"
+  end
+
+  # Short label for the admin lessons table; nil unless a tutor will actually show
+  # (provider chosen, display mode on and the provider's credentials/embed filled in).
+  def lesson_tutor_label(lesson)
+    return unless lesson.cbai_enabled? || lesson.anam_enabled? || lesson.custom_tutor_enabled?
+
+    TUTOR_PROVIDER_LABELS[lesson.ai_tutor_provider_or_default]
+  end
+
   # Returns an HTML-safe <iframe> or <video> tag for the given URL, or nil if blank/unrecognized.
   # If poster_url is given, an iframe-based embed is rendered as a click-to-play thumbnail and
   # a direct video URL gets the poster attribute.

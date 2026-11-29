@@ -1,10 +1,13 @@
-- content_for :title, "Questions"
+- content_for :title, t("catalog_ui.questions_title")
+
+.mb-2.flex.flex-wrap.items-center.justify-between.gap-3
+  = render "lessons/breadcrumb", course: @course, lesson: @lesson, lessons: @course_lessons
+  = link_to course_lesson_path(@course, @lesson), class: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors" do
+    = t("catalog_ui.view_lesson", **terms)
 
 .flex.items-center.justify-between.mb-4
-  %h1.text-2xl.font-bold= "Questions · #{@lesson.title}"
+  %h1.text-2xl.font-bold= t("catalog_ui.questions_heading", title: @lesson.title)
   .flex.items-center.gap-2
-    = link_to course_lesson_path(@course, @lesson), class: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors" do
-      = t("catalog_ui.view_lesson", **terms)
     = link_to "New question", new_course_lesson_question_path(@course, @lesson), class: "inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
 
 = render "ai_generate", lesson: @lesson
@@ -13,7 +16,7 @@
   %ol.space-y-2{ data: { controller: "questions-sortable", "questions-sortable-url-value": reorder_course_lesson_questions_path(@course, @lesson) } }
     - @questions.each_with_index do |q, idx|
       %li.bg-white.border.border-gray-200.rounded.p-3.flex.items-center.gap-3{ data: { question_id: q.id } }
-        %span.cursor-grab.text-gray-400.select-none.text-lg.leading-none{ data: { sortable_handle: true }, title: "Drag to reorder" } ⋮⋮
+        %span.cursor-grab.text-gray-400.select-none.text-lg.leading-none{ data: { sortable_handle: true }, title: t("catalog_ui.lessons_drag_title") } ⋮⋮
         %span.font-mono.text-sm.text-gray-500.w-8.text-right.tabular-nums{ data: { question_number: true } }= "#{idx + 1}."
         .flex-1
           %p.font-medium= q.prompt

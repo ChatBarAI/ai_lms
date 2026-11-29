@@ -31,6 +31,7 @@ class LessonMaterialsController < ApplicationController
 
   def index
     @lesson_materials = @lesson.lesson_materials.accessible_by(current_ability)
+    @course_lessons = (can?(:update, @course) ? @course.lessons : @course.lessons.published).to_a
   end
 
   def show

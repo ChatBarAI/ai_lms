@@ -1,0 +1,72 @@
+- content_for :title, terms[:lessons]
+- pill = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors"
+- field = "border border-gray-300 rounded px-2 py-1 text-sm bg-white"
+
+.flex.items-center.justify-between.mb-4
+  %h1.text-2xl.font-bold= terms[:lessons]
+
+= form_with url: admin_lessons_path, method: :get, class: "mb-2 flex flex-wrap items-end justify-end gap-3" do
+  .flex.flex-col
+    = label_tag :q, t("catalog_ui.all_lessons_search"), class: "text-xs text-gray-500"
+    = search_field_tag :q, @query, placeholder: t("catalog_ui.all_lessons_search_placeholder", **terms), class: field
+  - if @subjects
+    .flex.flex-col
+      = label_tag :subject_id, terms[:subject], class: "text-xs text-gray-500"
+      = select_tag :subject_id, options_from_collection_for_select(@subjects, :id, :name, @selected_subject&.id), include_blank: t("catalog_ui.all_lessons_any"), class: field
+  .flex.flex-col
+    = label_tag :course_id, terms[:course], class: "text-xs text-gray-500"
+    = select_tag :course_id, options_from_collection_for_select(@courses, :id, :title, @selected_course&.id), include_blank: t("catalog_ui.all_lessons_any"), class: field
+  .flex.flex-col
+    = label_tag :status, t("catalog_ui.lessons_col_status"), class: "text-xs text-gray-500"
+    = select_tag :status, options_for_select([ [ t("common.published"), "published" ], [ t("common.draft"), "draft" ] ], @status), include_blank: t("catalog_ui.all_lessons_any"), class: field
+  .flex.gap-2
+    = submit_tag t("catalog_ui.all_lessons_apply"), name: nil, class: "px-3 py-1.5 rounded bg-indigo-600 text-white text-sm hover:bg-indigo-700 cursor-pointer"
+    = link_to t("catalog_ui.all_lessons_reset"), admin_lessons_path, class: "px-3 py-1.5 rounded bg-gray-100 text-gray-700 text-sm hover:bg-gray-200 border border-gray-200"
+
+- if @lessons.empty?
+  %p.text-gray-500.text-sm= t("catalog_ui.all_lessons_empty", **terms)
+- else
+  .overflow-x-auto
+    %table.w-full.bg-white.border.border-gray-200.rounded
+      %thead.bg-gray-50
+        %tr
+          %th.text-left.text-xs.font-medium.text-gray-500.px-3.py-2= t("catalog_ui.lessons_col_title")
+          %th.text-left.text-xs.font-medium.text-gray-500.px-3.py-2= terms[:course]
+          %th.text-left.text-xs.font-medium.text-gray-500.px-3.py-2 #
+          %th.text-left.text-xs.font-medium.text-gray-500.px-3.py-2= t("catalog_ui.lessons_col_video")
+          %th.text-left.text-xs.font-medium.text-gray-500.px-3.py-2= t("catalog_ui.lessons_col_tutor")
+          %th.text-left.text-xs.font-medium.text-gray-500.px-3.py-2= t("catalog_ui.lessons_col_questions")
+          %th.text-left.text-xs.font-medium.text-gray-500.px-3.py-2= t("catalog_ui.lessons_col_materials")
+          %th.text-left.text-xs.font-medium.text-gray-500.px-3.py-2= t("catalog_ui.lessons_col_status")
+          %th.text-right.text-xs.font-medium.text-gray-500.px-3.py-2
+            %span.sr-only= t("catalog_ui.lessons_col_actions")
+      %tbody
+        - @lessons.each do |lesson|
+          - course = lesson.course
+          %tr.border-t.border-gray-100.align-middle{ data: { lesson_id: lesson.id } }
+            %td.px-3.py-2.font-medium
+              = link_to lesson.title, edit_course_lesson_path(course, lesson), class: "hover:text-indigo-700 hover:underline"
+            %td.px-3.py-2.text-sm
+              = link_to course.title, admin_course_lessons_path(course), class: "text-indigo-600 hover:underline"
+            %td.px-3.py-2.text-sm.text-gray-500= lesson.position
+            %td.px-3.py-2.text-sm.text-gray-600
+              - if (video = lesson_video_source_label(lesson))
+                = video
+              - else
+                %span.text-gray-400 —
+            %td.px-3.py-2.text-sm.text-gray-600
+              - if (tutor = lesson_tutor_label(lesson))
+                = tutor
+              - else
+                %span.text-gray-400 —
+            %td.px-3.py-2.text-sm.text-gray-600
+              = link_to lesson.questions.size, course_lesson_questions_path(course, lesson), class: "font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
+            %td.px-3.py-2.text-sm.text-gray-600
+              = link_to lesson.lesson_materials.size, course_lesson_lesson_materials_path(course, lesson), class: "font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
+            %td.px-3.py-2.text-sm
+              %span{ class: "#{pill} #{lesson.published? ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}" }
+                = lesson.published? ? t("common.published") : t("common.draft")
+            %td.px-3.py-2.text-right
+              = render "admin/lessons/row_actions", course: course, lesson: lesson, return_to: "admin_all_lessons"
+
+  .mt-4= raw @pagy.series_nav if @pagy.pages > 1

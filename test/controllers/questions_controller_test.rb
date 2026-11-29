@@ -199,4 +199,12 @@ class QuestionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "select#question_correct_answer_true_false option[selected]", count: 0
     assert_equal "1", @question_one.reload.correct_answer
   end
+
+  test "index shows the lesson breadcrumb" do
+    sign_in users(:instructor)
+    get course_lesson_questions_path(@course, @lesson)
+    assert_response :success
+    assert_select "nav#lesson-breadcrumb a[href=?]", course_path(@course)
+    assert_select "nav#lesson-breadcrumb [aria-current='page']", text: /Intro to Algebra/
+  end
 end
