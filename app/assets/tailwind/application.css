@@ -93,6 +93,9 @@ html.theme-dark {
   .bg-red-100   { background-color: rgb(127 29 29 / 0.30); }
   .bg-blue-50   { background-color: rgb(23 37 84 / 0.25); }
   .bg-blue-100  { background-color: rgb(23 37 84 / 0.30); }
+  /* Violet = AI actions; tinted dark so the accent stays without glare */
+  .bg-violet-50  { background-color: rgb(76 29 149 / 0.20); }
+  .bg-violet-100 { background-color: rgb(76 29 149 / 0.45); }
 
   /* ── Borders ───────────────────────────────────────────────────── */
   .border-gray-100   { border-color: rgb(55 65 81); }
@@ -104,6 +107,10 @@ html.theme-dark {
   .border-red-200    { border-color: rgb(185 28 28 / 0.5); }
   .border-blue-200   { border-color: rgb(29 78 216 / 0.5); }
   .border-indigo-200 { border-color: rgb(99 102 241 / 0.5); }
+  .border-violet-100 { border-color: rgb(139 92 246 / 0.20); }
+  .border-violet-200 { border-color: rgb(139 92 246 / 0.35); }
+  .divide-gray-100 > :not(:last-child),
+  .divide-gray-200 > :not(:last-child) { border-color: rgb(55 65 81); }
 
   /* ── Text ──────────────────────────────────────────────────────── */
   .text-gray-900 { color: rgb(243 244 246); }  /* gray-100 */
@@ -123,6 +130,9 @@ html.theme-dark {
   .text-red-600    { color: rgb(252 165 165); }
   .text-red-800    { color: rgb(252 165 165); }
   .text-blue-800   { color: rgb(147 197 253); }
+  .text-violet-700 { color: rgb(196 181 253); }  /* violet-300 */
+  .text-violet-800 { color: rgb(221 214 254); }  /* violet-200 */
+  .text-violet-900 { color: rgb(237 233 254); }  /* violet-100 */
 
   /* ── Hover overrides ───────────────────────────────────────────── */
   .hover\:bg-gray-50:hover      { background-color: rgb(55 65 81); }
@@ -135,6 +145,11 @@ html.theme-dark {
   .hover\:text-indigo-800:hover { color: rgb(165 180 252); }
   .hover\:border-indigo-300:hover { border-color: rgb(99 102 241 / 0.7); }
   .hover\:border-indigo-400:hover { border-color: rgb(99 102 241); }
+  .hover\:bg-violet-50:hover,
+  .hover\:bg-violet-50\/50:hover  { background-color: rgb(76 29 149 / 0.25); }
+  .hover\:bg-violet-200:hover     { background-color: rgb(91 33 182 / 0.60); }
+  .hover\:text-violet-700:hover   { color: rgb(196 181 253); }
+  .hover\:border-violet-300:hover { border-color: rgb(139 92 246 / 0.60); }
 
   /* ── Form controls ─────────────────────────────────────────────── */
   input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
