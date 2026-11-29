@@ -253,6 +253,7 @@ de:
       enrol_now: "Jetzt einschreiben"
       view_required_materials: "Erforderliche Materialien ansehen"
       complete_materials_to_continue: "und alle als abgeschlossen markieren, um das %{quiz_l} freizuschalten."
+      quiz_preview_notice: "Vorschau: Du siehst dieses %{quiz_l}, weil du %{course} bearbeiten kannst. Schreibe dich ein, um Antworten abzugeben."
     flash:
       ai_marking_timeout: "Die KI-Bewertung hat nach 5 Minuten eine Zeitüberschreitung erreicht. Freitextantworten wurden mit 0 bewertet. Du kannst das %{quiz_l} erneut versuchen."
       complete_required_materials: "Schließe zuerst die erforderlichen Materialien ab."

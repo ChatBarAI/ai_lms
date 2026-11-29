@@ -247,6 +247,7 @@ en:
       enrol_now: "Enrol now"
       view_required_materials: "View required materials"
       complete_materials_to_continue: "and mark each as complete to unlock the %{quiz_l}."
+      quiz_preview_notice: "Preview: you can see this %{quiz_l} because you can edit this %{course_l}. Enrol to submit answers."
     flash:
       ai_marking_timeout: "AI marking timed out after 5 minutes. Free-text answers have been scored as 0 — you can retake the %{quiz_l}."
       complete_required_materials: "Complete the required materials first."

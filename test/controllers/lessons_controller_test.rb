@@ -72,6 +72,32 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#lesson-course-sidebar", text: /Draft Lesson/
   end
 
+  test "course owner previews the quiz without enrolling or completing required materials" do
+    lesson = lessons(:intro)
+    LessonMaterial.create!(lesson: lesson, title: "Reading", kind: :html, body: "Read me", required: true)
+    sign_in users(:instructor)
+
+    get course_lesson_path(courses(:algebra), lesson)
+
+    assert_response :success
+    assert_select "#lesson-quiz form[action='#{submit_quiz_course_lesson_path(courses(:algebra), lesson)}']"
+    assert_no_match "Complete the required materials", response.body
+    assert_no_match I18n.t("lessons.show.enrol_now"), response.body
+  end
+
+  test "unenrolled student still has to complete required materials before the quiz" do
+    lesson = lessons(:intro)
+    LessonMaterial.create!(lesson: lesson, title: "Reading", kind: :html, body: "Read me", required: true)
+    sign_in users(:other_student)
+
+    get course_lesson_path(courses(:algebra), lesson)
+
+    assert_response :success
+    assert_select "#lesson-quiz form", count: 0
+    assert_match "Complete the required materials", response.body
+    assert_match I18n.t("lessons.show.enrol_now"), response.body
+  end
+
   test "lesson sidebar progress ignores draft lessons like enrollment completion" do
     enrollment = enrollments(:student_in_algebra)
     Progress.find_or_initialize_by(enrollment: enrollment, lesson: lessons(:intro)).update!(status: :completed)
