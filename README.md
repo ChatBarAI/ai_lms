@@ -1468,7 +1468,9 @@ When a student switches tab or app while an Anam or Tavus tutor is open, the
 microphone is muted straight away. If they come back in time, the conversation
 carries on but the microphone stays muted: the mic button shows it as muted and a
 note under the avatar says "Your microphone was muted while you were away. Press
-the mic button to unmute." The note clears when they unmute. If the tab stays
+the mic button to unmute." The note clears when they unmute. Muting with the mic
+button shows a grey reminder instead ("Your microphone is muted. Press the mic button
+to unmute."), which also clears on unmute. If the tab stays
 hidden past the timeout, the session ends, which saves avatar minutes, and the
 lesson shows "The AI tutor closed because you left the tab." Set the timeout under
 **Admin -> Site settings -> Integration -> Avatar tutors**. The default is 30

@@ -4,6 +4,7 @@ import { AvatarTabGuard } from "controllers/avatar_tab_guard"
 import { showMessage } from "controllers/status_message"
 
 export const MUTED_WHILE_AWAY = "Your microphone was muted while you were away. Press the mic button to unmute."
+export const MUTED_BY_STUDENT = "Your microphone is muted. Press the mic button to unmute."
 
 // Shared shell for the avatar tutors (Anam, Tavus): launcher, popup/drawer/inline panel,
 // microphone permission check, mute button and hidden-tab guard.
@@ -149,8 +150,12 @@ export class AvatarTutorController extends Controller {
   }
 
   // Icon-only button: the label lives in aria-label/title, and aria-pressed swaps the icon.
+  // Muting shows a reminder under the avatar (the amber away notice takes precedence);
+  // unmuting clears either mute message.
   showMuted(muted) {
-    if (!muted && this.hasStatusTarget && this.statusTarget.textContent === MUTED_WHILE_AWAY) this.setStatus("")
+    const current = this.hasStatusTarget ? this.statusTarget.textContent : ""
+    if (muted && current !== MUTED_WHILE_AWAY) this.setStatus(MUTED_BY_STUDENT)
+    if (!muted && (current === MUTED_WHILE_AWAY || current === MUTED_BY_STUDENT)) this.setStatus("")
     const label = muted ? "Unmute microphone" : "Mute microphone"
     this.muteButtonTarget.setAttribute("aria-pressed", String(muted))
     this.muteButtonTarget.setAttribute("aria-label", label)

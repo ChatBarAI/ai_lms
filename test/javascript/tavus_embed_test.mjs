@@ -199,3 +199,15 @@ test("away message shows under the avatar and clears when the student unmutes", 
   assert.equal(status.textContent, "")
   await controller.stopStreaming()
 })
+
+test("Tavus shows the mute reminder and clears it on unmute", async () => {
+  const { controller } = setup()
+  const status = { textContent: "" }
+  Object.assign(controller, { hasStatusTarget: true, statusTarget: status, setStatus(text) { status.textContent = text || "" } })
+  await controller.startStreaming()
+  await controller.toggleMute()
+  assert.equal(status.textContent, "Your microphone is muted. Press the mic button to unmute.")
+  await controller.toggleMute()
+  assert.equal(status.textContent, "")
+  await controller.stopStreaming()
+})

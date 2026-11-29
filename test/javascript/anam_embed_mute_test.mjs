@@ -147,3 +147,36 @@ test("leaving the tab shows an amber notice under the launcher; mic errors stay 
   controller.setMicStatus("")
   assert.ok(classes.has("hidden"))
 })
+
+test("muting with the mic button shows a grey reminder that unmuting clears", async () => {
+  const { controller } = setup()
+  const classes = new Set(["hidden"])
+  const status = {
+    textContent: "",
+    classList: { toggle(name, on) { on ? classes.add(name) : classes.delete(name) } }
+  }
+  delete controller.setStatus
+  Object.assign(controller, { hasStatusTarget: true, statusTarget: status })
+  await controller.startStreaming()
+  controller.setStatus("Connected. Start speaking.", "success")
+
+  controller.toggleMute()
+  assert.equal(status.textContent, "Your microphone is muted. Press the mic button to unmute.")
+  assert.ok(classes.has("bg-gray-50") && !classes.has("bg-green-50"))
+
+  controller.toggleMute()
+  assert.equal(status.textContent, "")
+  assert.ok(classes.has("hidden"))
+})
+
+test("the amber away notice is not replaced by the mute reminder", async () => {
+  const { controller } = setup()
+  const status = { textContent: "", classList: { toggle() {} } }
+  delete controller.setStatus
+  Object.assign(controller, { hasStatusTarget: true, statusTarget: status })
+  await controller.startStreaming()
+  controller.setMuted(true)
+  controller.mutedWhileAway()
+  controller.showMuted(true)
+  assert.equal(status.textContent, "Your microphone was muted while you were away. Press the mic button to unmute.")
+})
