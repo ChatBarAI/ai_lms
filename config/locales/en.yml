@@ -46,6 +46,7 @@ en:
     draft: "draft"
     published: "published"
     edit: "Edit"
+    view: "View"
     delete: "Delete"
     unpublish: "Unpublish"
     publish_now: "Publish now"

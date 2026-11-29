@@ -972,4 +972,28 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
       chatbar_prompt: "Begin the interview", poster_image: poster_upload
     )
   end
+
+  test "index shows the lesson breadcrumb" do
+    sign_in users(:instructor)
+    get course_lesson_lesson_materials_path(@course, @lesson)
+    assert_response :success
+    assert_select "nav#lesson-breadcrumb a[href=?]", course_path(@course)
+    assert_select "nav#lesson-breadcrumb [aria-current='page']", text: /Intro to Algebra/
+  end
+
+  test "index is drag-sortable for the lesson owner" do
+    sign_in users(:instructor)
+    get course_lesson_lesson_materials_path(@course, @lesson)
+    assert_response :success
+    assert_select "ol[data-controller=materials-sortable][data-materials-sortable-url-value=?]",
+      reorder_course_lesson_lesson_materials_path(@course, @lesson)
+    assert_select "li[data-material-id=?] [data-sortable-handle]", @material.id.to_s
+  end
+
+  test "index is not drag-sortable for a guest" do
+    get course_lesson_lesson_materials_path(@course, @lesson)
+    assert_response :success
+    assert_select "[data-controller=materials-sortable]", count: 0
+    assert_select "[data-sortable-handle]", count: 0
+  end
 end

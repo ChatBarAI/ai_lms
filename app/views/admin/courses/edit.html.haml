@@ -14,6 +14,7 @@
     .flex.items-center.gap-2
       = "#{terms[:lessons]} in this #{terms[:course_l]}"
       = link_to "Add #{terms[:lesson_l]}", new_course_lesson_path(@course), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
+      = link_to t("catalog_ui.manage_lessons", **terms), admin_course_lessons_path(@course), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-100 transition-colors"
     = collapsible_icon_badge
   %div{data: { collapsible_target: "content" }}
     - if @lessons.any?

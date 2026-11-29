@@ -126,17 +126,17 @@ class LessonsController < ApplicationController
 
   def destroy
     @lesson.destroy
-    redirect_to (params[:return_to] == "admin" ? edit_admin_course_path(@course) : course_path(@course)), notice: t("lessons.flash.deleted", **helpers.terms), status: :see_other
+    redirect_to return_to_path(course_path(@course)), notice: t("lessons.flash.deleted", **helpers.terms), status: :see_other
   end
 
   def publish
     @lesson.update(published_at: Time.current)
-    redirect_to course_lesson_path(@course, @lesson), notice: t("lessons.flash.published", **helpers.terms)
+    redirect_to return_to_path(course_lesson_path(@course, @lesson)), notice: t("lessons.flash.published", **helpers.terms)
   end
 
   def unpublish
     @lesson.update(published_at: nil)
-    redirect_to course_lesson_path(@course, @lesson), notice: t("lessons.flash.unpublished", **helpers.terms)
+    redirect_to return_to_path(course_lesson_path(@course, @lesson)), notice: t("lessons.flash.unpublished", **helpers.terms)
   end
 
   def video_youtube_edit
@@ -233,6 +233,16 @@ class LessonsController < ApplicationController
   end
 
   private
+
+  # return_to is a fixed key, never a URL, so it can't be used as an open redirect.
+  def return_to_path(default)
+    case params[:return_to]
+    when "admin" then edit_admin_course_path(@course)
+    when "admin_lessons" then admin_course_lessons_path(@course)
+    when "admin_all_lessons" then admin_lessons_path
+    else default
+    end
+  end
 
   def load_cbai_name
     return if @lesson.cbai_api_key.blank?

@@ -889,4 +889,25 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to edit_admin_course_path(course)
   end
+
+  test "publish, unpublish and delete return to the admin lessons index when asked" do
+    course = courses(:algebra)
+    sign_in users(:admin)
+
+    post publish_course_lesson_path(course, lessons(:draft_lesson)), params: { return_to: "admin_lessons" }
+    assert_redirected_to admin_course_lessons_path(course)
+
+    post unpublish_course_lesson_path(course, lessons(:draft_lesson)), params: { return_to: "admin_lessons" }
+    assert_redirected_to admin_course_lessons_path(course)
+
+    delete course_lesson_path(course, lessons(:draft_lesson)), params: { return_to: "admin_lessons" }
+    assert_redirected_to admin_course_lessons_path(course)
+  end
+
+  test "unknown return_to falls back to the default redirect" do
+    course = courses(:algebra)
+    sign_in users(:instructor)
+    post publish_course_lesson_path(course, lessons(:draft_lesson)), params: { return_to: "https://evil.example" }
+    assert_redirected_to course_lesson_path(course, lessons(:draft_lesson))
+  end
 end

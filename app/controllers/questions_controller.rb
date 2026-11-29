@@ -6,6 +6,7 @@ class QuestionsController < ApplicationController
 
   def index
     @questions = @lesson.questions
+    @course_lessons = (can?(:update, @course) ? @course.lessons : @course.lessons.published).to_a
   end
 
   def show

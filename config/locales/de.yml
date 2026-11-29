@@ -52,6 +52,7 @@ de:
     draft: "Entwurf"
     published: "veröffentlicht"
     edit: "Bearbeiten"
+    view: "Ansehen"
     delete: "Löschen"
     unpublish: "Veröffentlichung aufheben"
     publish_now: "Jetzt veröffentlichen"

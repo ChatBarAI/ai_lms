@@ -144,12 +144,16 @@ Rails.application.routes.draw do
         patch "certificate_layout", to: "courses#update_certificate_layout"
       end
       resources :lessons, only: [ :index ] do
+        collection do
+          post :reorder
+        end
         member do
           get :report
           get "report/questions/:question_id", to: "lessons#question_report", as: :question_report
         end
       end
     end
+    resources :lessons, only: [ :index ], controller: "catalog_lessons"
     resources :tags
     resources :ai_model_configurations, except: :show
     resource  :site_setting, only: [ :edit, :update ]
