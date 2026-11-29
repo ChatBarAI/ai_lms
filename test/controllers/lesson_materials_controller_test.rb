@@ -703,6 +703,28 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{course_lesson_lesson_material_path(@course, @lesson, @material)}'][target='_blank']", text: "View material"
     assert_select "a.ai-design-action[href='#{course_lesson_lesson_material_material_design_revisions_path(@course, @lesson, @material)}']", text: "Design"
     assert_select "button", text: /Insert HTML/, count: 0
+    assert_select "#material-danger-zone button[data-status-modal-dialog-id-value=delete-material-dialog]", text: "Delete material"
+    assert_select "#delete-material-dialog" do
+      assert_select "h3", text: "Delete this material?"
+      assert_select "[data-delete-dialog-body]", text: /completion records/
+      assert_select "form[action='#{course_lesson_lesson_material_path(@course, @lesson, @material)}'] input[name='_method'][value='delete']"
+    end
+    assert_select "#material-danger-zone h2", text: "Danger zone"
+  end
+
+  test "material lists link to Edit but have no Delete button" do
+    sign_in users(:instructor)
+    delete_form = "form[action='#{course_lesson_lesson_material_path(@course, @lesson, @material)}'] input[name='_method'][value='delete']"
+
+    get course_lesson_lesson_materials_path(@course, @lesson)
+    assert_response :success
+    assert_select "a[href='#{edit_course_lesson_lesson_material_path(@course, @lesson, @material)}']", text: "Edit"
+    assert_select delete_form, count: 0
+
+    get edit_course_lesson_path(@course, @lesson)
+    assert_response :success
+    assert_select "li[data-material-id='#{@material.id}'] a", text: "Edit"
+    assert_select delete_form, count: 0
   end
 
   test "instructor can update own material" do

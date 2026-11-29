@@ -51,6 +51,42 @@ de:
         password_confirmation: "Passwortbestätigung"
         current_password: "Aktuelles Passwort"
 
+  delete_dialogs:
+    course:
+      label: "%{course} löschen"
+      title: "Diesen %{course} löschen?"
+      body: "Dadurch werden der %{course}, alle zugehörigen %{lessons}, Einschreibungen und der gesamte Lernfortschritt dauerhaft gelöscht. Links auf %{url} funktionieren dann nicht mehr. Dies kann nicht rückgängig gemacht werden."
+      blocked_title: "Dieser %{course} kann noch nicht gelöscht werden"
+      blocked_intro: "Er kann nicht gelöscht werden, weil:"
+      blocked_purchases: "es Kaufdatensätze dafür gibt"
+      blocked_entitlements: "Lernenden Zugriff darauf gewährt wurde"
+      blocked_certificates: "dafür Zertifikate ausgestellt wurden"
+      blocked_prerequisite: "andere %{courses} ihn als Voraussetzung haben (%{names})"
+      hidden_courses:
+        one: "1 für Sie nicht sichtbarer %{course}"
+        other: "%{count} für Sie nicht sichtbare %{courses}"
+      blocked_hint: "Sie können die Veröffentlichung stattdessen aufheben."
+    lesson:
+      label: "%{lesson} löschen"
+      title: "Diese %{lesson} löschen?"
+      body: "Dadurch werden die %{lesson}, ihre Materialien und %{quiz}-Fragen sowie der gesamte Lernfortschritt und alle Antworten dazu dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden."
+    material:
+      label: "Material löschen"
+      title: "Dieses Material löschen?"
+      body: "Dadurch werden das Material, seine Design-Versionen und die Abschlussdaten der Lernenden dazu dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden."
+    tag:
+      label: "Tag löschen"
+      title: "Diesen Tag löschen?"
+      body: "Der Tag wird von allen %{courses} und %{lessons} entfernt, die ihn verwenden. Dies kann nicht rückgängig gemacht werden."
+    subject:
+      label: "%{subject} löschen"
+      title: "Dieses %{subject} löschen?"
+      body: "Dadurch werden das %{subject} und seine öffentliche Seite dauerhaft gelöscht. Links auf %{url} funktionieren dann nicht mehr. Dies kann nicht rückgängig gemacht werden."
+      blocked_title: "Dieses %{subject} kann noch nicht gelöscht werden"
+      blocked_body:
+        one: "Dieses %{subject} hat noch 1 %{course}. Verschieben Sie ihn in ein anderes %{subject} oder löschen Sie ihn zuerst."
+        other: "Dieses %{subject} hat noch %{count} %{courses}. Verschieben Sie sie in ein anderes %{subject} oder löschen Sie sie zuerst."
+
   common:
     breadcrumb: "Navigationspfad"
     draft: "Entwurf"
@@ -58,9 +94,11 @@ de:
     edit: "Bearbeiten"
     view: "Ansehen"
     delete: "Löschen"
+    danger_zone: "Gefahrenbereich"
     unpublish: "Veröffentlichung aufheben"
     publish_now: "Jetzt veröffentlichen"
     cancel: "Abbrechen"
+    ok: "OK"
 
   layouts:
     application:
@@ -150,9 +188,6 @@ de:
       mark_complete: "Als abgeschlossen markieren"
       marked_complete: "Als abgeschlossen markiert"
       completion_failed: "Das Material konnte nicht als abgeschlossen markiert werden. Bitte versuche es erneut."
-    edit:
-      delete: "%{lesson} löschen"
-      delete_confirm: "%{lesson} und den gesamten Lernfortschritt dazu löschen? Dies kann nicht rückgängig gemacht werden."
     section_order:
       title: "Reihenfolge der Abschnitte"
       hint: "Verschiebe die Abschnitte per Ziehen oder mit den Pfeilen und speichere anschließend %{lesson}. Abschnitte erscheinen nur, wenn sie für Lernende verfügbar sind."
@@ -252,7 +287,6 @@ de:
     show:
       back: "← %{courses}"
       unpublish_confirm: "Diesen %{course_l} nicht mehr veröffentlichen?"
-      delete_confirm: "Diesen %{course_l} löschen?"
       published_on: "veröffentlicht am %{date}"
       enrolled: "Eingeschrieben · %{percent}%% abgeschlossen"
       unenrol: "Ausschreiben"

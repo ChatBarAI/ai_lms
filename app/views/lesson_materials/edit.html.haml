@@ -8,3 +8,7 @@
     = link_to "Design", course_lesson_lesson_material_material_design_revisions_path(@course, @lesson, @lesson_material), class: "ai-design-action inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-800 hover:bg-violet-200 transition-colors"
 .p-4.bg-white.border.border-gray-200.rounded-lg
   = render "form", course: @course, lesson: @lesson, material: @lesson_material, pending_chatbar_token: @pending_chatbar_token
+
+- if can?(:destroy, @lesson_material)
+  = render layout: "shared/danger_zone", locals: { id: "material-danger-zone" } do
+    = render "shared/delete_dialog", delete_dialog_for(@lesson_material, url: course_lesson_lesson_material_path(@course, @lesson, @lesson_material))

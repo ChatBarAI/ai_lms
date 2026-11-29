@@ -875,21 +875,27 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     get edit_course_lesson_path(course, lesson)
 
     assert_response :success
-    assert_select "#lesson-danger-zone form[action=?]", course_lesson_path(course, lesson) do
-      assert_select "input[name=_method][value=delete]", 1
-      assert_select "button[data-turbo-confirm]", text: "Delete lesson" do |buttons|
-        assert_match(/cannot be undone/, buttons.first["data-turbo-confirm"])
-      end
+    assert_select "#lesson-danger-zone h2", text: "Danger zone"
+    assert_select "#delete-lesson-dialog input[name=return_to]", 0
+    assert_select "#lesson-danger-zone button[data-status-modal-dialog-id-value=delete-lesson-dialog]", text: "Delete lesson"
+    assert_select "#delete-lesson-dialog" do
+      assert_select "h3", text: "Delete this lesson?"
+      assert_select "[data-delete-dialog-body]", text: /all student progress and answers for it. This cannot be undone/
+      assert_select "form[action=?] input[name=_method][value=delete]", course_lesson_path(course, lesson)
     end
   end
 
-  test "admin deletes a lesson from the admin course page and returns there" do
+  test "admin deletes a lesson from its edit page and returns to the admin course page" do
     course = courses(:algebra)
     lesson = lessons(:advanced)
     sign_in users(:admin)
 
     get edit_admin_course_path(course)
-    assert_select "form[action=?] button[data-turbo-confirm]", course_lesson_path(course, lesson), text: "Delete"
+    assert_select "a[href=?]", edit_course_lesson_path(course, lesson)
+    assert_select "form[action=?] input[name=_method][value=delete]", course_lesson_path(course, lesson), count: 0
+
+    get edit_course_lesson_path(course, lesson)
+    assert_select "#delete-lesson-dialog form[action=?] input[name=return_to][value=admin]", course_lesson_path(course, lesson)
 
     assert_difference -> { Lesson.count }, -1 do
       delete course_lesson_path(course, lesson, return_to: "admin")

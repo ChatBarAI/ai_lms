@@ -290,4 +290,76 @@ class Admin::CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav#course-breadcrumb a", count: 1
     assert_select "nav#course-breadcrumb li", count: 2
   end
+
+  test "edit page has a Danger zone with a Delete button and the index list has none" do
+    course = courses(:algebra)
+    sign_in users(:admin)
+
+    get edit_admin_course_path(course)
+    assert_response :success
+    assert_select "#course-danger-zone h2", text: "Danger zone"
+    assert_select "#course-danger-zone button[data-status-modal-dialog-id-value=delete-course-dialog]", text: "Delete course"
+    assert_select "#delete-course-dialog[role=dialog]" do
+      assert_select "h3", text: "Delete this course?"
+      assert_select "[data-delete-dialog-body]", text: /#{Regexp.escape(course_url(course))} will stop working. This cannot be undone/
+      assert_select "form[action=?] input[name=_method][value=delete]", admin_course_path(course)
+      assert_select "button", text: "Cancel"
+    end
+
+    get admin_courses_path
+    assert_response :success
+    assert_select "a[href=?]", edit_admin_course_path(course)
+    assert_select "form[action=?] input[name=_method][value=delete]", admin_course_path(course), count: 0
+  end
+
+  test "Danger zone lists every reason a course can't be deleted and offers no Delete" do
+    course = courses(:algebra)
+    CoursePrerequisite.create!(course: courses(:other_owner_course), prerequisite_course: course)
+    Certificate.create!(user: users(:student), course: course)
+    sign_in users(:admin)
+
+    get edit_admin_course_path(course)
+    assert_response :success
+    assert_select "#delete-course-dialog" do
+      assert_select "h3", text: "This course can't be deleted yet"
+      assert_select "[data-delete-dialog-body]", text: /certificates have been issued for it/
+      assert_select "[data-delete-dialog-body]", text: /require it as a prerequisite \(#{courses(:other_owner_course).title}\)/
+      assert_select "[data-delete-dialog-body]", text: /unpublish it instead/
+      assert_select "form[action=?]", admin_course_path(course), count: 0
+      assert_select "button", text: "OK"
+    end
+  end
+
+  test "a course with issued certificates is not deleted" do
+    course = courses(:draft_course)
+    Certificate.create!(user: users(:student), course: course)
+    sign_in users(:admin)
+
+    assert_no_difference -> { Course.count } do
+      delete admin_course_path(course)
+    end
+    assert_redirected_to edit_admin_course_path(course)
+    assert_match(/certificates/i, flash[:alert])
+  end
+
+  test "admin deletes a course and returns to the course list" do
+    sign_in users(:admin)
+
+    assert_difference -> { Course.count }, -1 do
+      delete admin_course_path(courses(:draft_course))
+    end
+    assert_redirected_to admin_courses_path
+  end
+
+  test "blocked course delete returns to the admin edit page with the reason" do
+    course = courses(:algebra)
+    CoursePrerequisite.create!(course: courses(:other_owner_course), prerequisite_course: course)
+    sign_in users(:admin)
+
+    assert_no_difference -> { Course.count } do
+      delete admin_course_path(course)
+    end
+    assert_redirected_to edit_admin_course_path(course)
+    assert flash[:alert].present?
+  end
 end

@@ -45,6 +45,42 @@ en:
         daily_sdk_version: "Daily SDK version"
         ai_tutor_hidden_tab_seconds: "End session after tab hidden"
 
+  delete_dialogs:
+    course:
+      label: "Delete %{course_l}"
+      title: "Delete this %{course_l}?"
+      body: "This permanently deletes the %{course_l}, all its %{lessons_l}, enrolments and student progress. Links to %{url} will stop working. This cannot be undone."
+      blocked_title: "This %{course_l} can't be deleted yet"
+      blocked_intro: "It can't be deleted because:"
+      blocked_purchases: "it has purchase records"
+      blocked_entitlements: "students have been granted access to it"
+      blocked_certificates: "certificates have been issued for it"
+      blocked_prerequisite: "other %{courses_l} require it as a prerequisite (%{names})"
+      hidden_courses:
+        one: "1 %{course_l} you can't view"
+        other: "%{count} %{courses_l} you can't view"
+      blocked_hint: "You can unpublish it instead."
+    lesson:
+      label: "Delete %{lesson_l}"
+      title: "Delete this %{lesson_l}?"
+      body: "This permanently deletes the %{lesson_l}, its materials and %{quiz_l} questions, and all student progress and answers for it. This cannot be undone."
+    material:
+      label: "Delete material"
+      title: "Delete this material?"
+      body: "This permanently deletes the material, its design revisions and students' completion records for it. This cannot be undone."
+    tag:
+      label: "Delete tag"
+      title: "Delete this tag?"
+      body: "The tag will be removed from every %{course_l} and %{lesson_l} that uses it. This cannot be undone."
+    subject:
+      label: "Delete %{subject_l}"
+      title: "Delete this %{subject_l}?"
+      body: "This permanently deletes the %{subject_l} and its public page. Links to %{url} will stop working. This cannot be undone."
+      blocked_title: "This %{subject_l} can't be deleted yet"
+      blocked_body:
+        one: "This %{subject_l} still has 1 %{course_l}. Move it to another %{subject_l} or delete it first."
+        other: "This %{subject_l} still has %{count} %{courses_l}. Move them to another %{subject_l} or delete them first."
+
   common:
     breadcrumb: "Breadcrumb"
     draft: "draft"
@@ -52,9 +88,11 @@ en:
     edit: "Edit"
     view: "View"
     delete: "Delete"
+    danger_zone: "Danger zone"
     unpublish: "Unpublish"
     publish_now: "Publish now"
     cancel: "Cancel"
+    ok: "OK"
 
   layouts:
     application:
@@ -144,9 +182,6 @@ en:
       mark_complete: "Mark as complete"
       marked_complete: "Marked as complete"
       completion_failed: "The material could not be marked complete. Please try again."
-    edit:
-      delete: "Delete %{lesson_l}"
-      delete_confirm: "Delete this %{lesson_l} and all learner progress for it? This cannot be undone."
     section_order:
       title: "Presentation order"
       hint: "Drag sections or use the arrows, then save the %{lesson_l}. Sections appear only when available to the learner."
@@ -246,7 +281,6 @@ en:
     show:
       back: "← %{courses}"
       unpublish_confirm: "Unpublish this %{course_l}?"
-      delete_confirm: "Delete this %{course_l}?"
       published_on: "published %{date}"
       enrolled: "Enrolled · %{percent}%% complete"
       unenrol: "Unenrol"

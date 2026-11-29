@@ -45,3 +45,6 @@
   %div{data: { collapsible_target: "content" }}
     = render "certificate_section", course: @course
 
+- if can?(:destroy, @course)
+  = render layout: "shared/danger_zone", locals: { id: "course-danger-zone" } do
+    = render "shared/delete_dialog", delete_dialog_for(@course, url: course_path(@course))

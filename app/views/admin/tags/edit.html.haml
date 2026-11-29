@@ -2,3 +2,6 @@
 
 %h1.text-2xl.font-bold.mb-6 Edit Tag
 = render "form", tag: @tag
+
+= render layout: "shared/danger_zone", locals: { id: "tag-danger-zone" } do
+  = render "shared/delete_dialog", delete_dialog_for(@tag, url: admin_tag_path(@tag))

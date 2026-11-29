@@ -86,7 +86,6 @@ de:
     recent_completions: "Zuletzt abgeschlossene %{lessons}"
     force_enrol: "Einschreibung in %{course} erzwingen"
     view_subject_courses: "%{courses} in %{subject_name} ansehen"
-    delete_tag: "Tag „%{name}“ löschen? Es wird aus allen Einträgen unter %{courses} und %{lessons} entfernt."
     lesson_overrides: "Einzelne %{lessons} können diese Einstellung überschreiben."
     attempt_sequence: "Reihenfolge der Versuche (alle %{lessons})"
     prerequisite_heading: "Zuerst diese %{courses} abschließen (Meilensteine)"

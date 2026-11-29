@@ -13,7 +13,7 @@ class Admin::SubjectsController < Admin::BaseController
   end
 
   def create
-    @subject = Subject.new(subject_params)
+    @subject = Subject.new(subject_params.merge(params.require(:subject).permit(:slug)))
     if @subject.save
       redirect_to admin_subjects_path, notice: "Subject created."
     else
@@ -33,10 +33,10 @@ class Admin::SubjectsController < Admin::BaseController
   end
 
   def destroy
-    @subject.destroy
+    unless @subject.destroy
+      return redirect_to edit_admin_subject_path(@subject), alert: @subject.errors.full_messages.to_sentence, status: :see_other
+    end
     redirect_to admin_subjects_path, notice: "Subject deleted.", status: :see_other
-  rescue ActiveRecord::RecordNotDestroyed => e
-    redirect_to admin_subjects_path, alert: e.record.errors.full_messages.to_sentence
   end
 
   private
@@ -46,6 +46,7 @@ class Admin::SubjectsController < Admin::BaseController
   end
 
   def subject_params
-    params.require(:subject).permit(:name, :slug, :description)
+    # The slug can only be set on create (see #create); it is part of public URLs.
+    params.require(:subject).permit(:name, :description)
   end
 end

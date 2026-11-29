@@ -10,6 +10,15 @@ class CourseTest < ActiveSupport::TestCase
     assert_includes course.errors[:learning_order], "must be greater than or equal to 0"
   end
 
+  # DeleteDialogsHelper#course_delete_blockers explains each of these in the
+  # Danger zone. Adding one here means adding a matching reason there.
+  test "delete blockers in the Danger zone dialog cover every restrict_with_error association" do
+    restricted = Course.reflect_on_all_associations
+                       .select { |a| a.options[:dependent] == :restrict_with_error }
+                       .map(&:name)
+    assert_equal %i[certificates course_entitlements inverse_course_prerequisites purchases], restricted.sort
+  end
+
   test "valid fixture" do
     assert courses(:algebra).valid?
   end

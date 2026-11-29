@@ -3,6 +3,7 @@ require "csv"
 class Course < ApplicationRecord
   has_many :purchases, dependent: :restrict_with_error
   has_many :course_entitlements, dependent: :restrict_with_error
+  has_many :certificates, dependent: :restrict_with_error
   validates :access_policy, inclusion: { in: %w[free entitlement_required] }
   validate :validate_course_price
   around_update :grandfather_paid_conversion

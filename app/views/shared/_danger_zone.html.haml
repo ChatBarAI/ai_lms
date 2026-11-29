@@ -1,0 +1,5 @@
+-# Wraps destructive actions (e.g. Delete) at the bottom of an edit page.
+-# Usage: = render layout: "shared/danger_zone", locals: { id: "lesson-danger-zone" } do ... end
+%section.mt-8.p-4.rounded-lg.border.border-red-200.bg-red-50.flex.flex-wrap.items-center.justify-between.gap-3{ id: id, aria: { labelledby: "#{id}-heading" } }
+  %h2.text-base.font-semibold.text-red-800{ id: "#{id}-heading" }= t("common.danger_zone")
+  = yield

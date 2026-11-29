@@ -86,7 +86,6 @@ en:
     recent_completions: "Recent %{lesson_l} completions"
     force_enrol: "Force-enrol in %{course_l}"
     view_subject_courses: "View %{courses_l} in %{subject_name}"
-    delete_tag: "Delete tag \"%{name}\"? It will be removed from all %{courses_l} and %{lessons_l}."
     lesson_overrides: "Individual %{lessons_l} can override this."
     attempt_sequence: "Attempt Sequence (All %{lessons})"
     prerequisite_heading: "Complete these %{courses_l} first (milestones)"

@@ -83,7 +83,6 @@
               %p.text-sm.font-medium= m.title
               %p.text-xs.text-gray-500= "#{m.kind_label}#{' · required' if m.required?}"
             = link_to "Edit", edit_course_lesson_lesson_material_path(@course, @lesson, m), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200"
-            = button_to "Delete", course_lesson_lesson_material_path(@course, @lesson, m), method: :delete, data: { turbo_confirm: "Delete material?" }, class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 hover:bg-red-200 cursor-pointer"
 
 .bg-white.border.border-gray-200.rounded-lg.p-4.mb-6{data: { controller: "collapsible" }}
   %h2.text-base.font-semibold.cursor-pointer.flex.items-center.justify-between{data: { action: "click->collapsible#toggle" }}
@@ -108,5 +107,5 @@
     = render "form", lesson: @lesson, course: @course
 
 - if can?(:destroy, @lesson)
-  #lesson-danger-zone.mt-6.flex.justify-end
-    = button_to t("lessons.edit.delete", **terms), course_lesson_path(@course, @lesson), method: :delete, data: { turbo_confirm: t("lessons.edit.delete_confirm", **terms) }, class: "px-4 py-2 rounded bg-red-600 text-white hover:bg-red-700 cursor-pointer text-sm"
+  = render layout: "shared/danger_zone", locals: { id: "lesson-danger-zone" } do
+    = render "shared/delete_dialog", delete_dialog_for(@lesson, url: course_lesson_path(@course, @lesson), params: (current_user.admin? ? { return_to: "admin" } : {}))
