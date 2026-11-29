@@ -97,6 +97,36 @@ class KindeAuthControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "callback preserves selected course across session reset" do
+    course = courses(:algebra)
+    get course_path(course)
+    assert_response :success
+    get new_user_session_path
+
+    stub_auth_url { get kinde_login_path(provider: "microsoft") }
+    stub_callback(KINDE_USER_PAYLOAD) do
+      get kinde_callback_path, params: { code: "test_code", state: session[:kinde_transaction]["state"] }
+      assert_redirected_to course_path(course)
+      assert_nil session["user_return_to"]
+      assert_nil session[:kinde_transaction]
+    end
+  end
+
+  test "organization callback preserves selected course across session reset" do
+    course = courses(:algebra)
+    get course_path(course)
+    assert_response :success
+    org = organizations(:sso_required_org)
+
+    stub_auth_url { get org_sso_login_path(org_slug: org.slug) }
+    stub_callback(KINDE_USER_PAYLOAD) do
+      get kinde_callback_path, params: { code: "test_code", state: session[:kinde_transaction]["state"] }
+      assert_redirected_to course_path(course)
+      assert_equal org.id, session[:sso_authentication]["organization_id"]
+      assert_nil session["user_return_to"]
+    end
+  end
+
   test "login blocks explicit Google provider when Google sign-in is disabled" do
     SiteSetting.current.update!(kinde_google_sign_in_enabled: false)
 

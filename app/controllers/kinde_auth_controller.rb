@@ -158,8 +158,11 @@ class KindeAuthController < ApplicationController
       if @user.mandatory_sso? && @user.organization_id != organization&.id
         raise ArgumentError, "Required organization SSO flow was not used"
       end
+      # Keep Devise's destination while rotating the authentication session.
+      return_path = stored_location_for(@user)
       reset_session
       sign_in @user, event: :authentication, force: true
+      store_location_for(@user, return_path) if return_path.present?
       session[:sso_authentication] = {
         "user_id" => @user.id, "organization_id" => organization&.id,
         "connection_id" => verified_connection, "expires_at" => identity.fetch("exp")
