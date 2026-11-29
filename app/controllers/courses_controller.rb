@@ -10,6 +10,7 @@ class CoursesController < ApplicationController
   end
 
   def show
+    store_location_for(:user, course_path(@course)) if !user_signed_in? && request.get? && request.format.html?
     @enrollment = current_enrollment
     visible_lessons = can?(:update, @course) ? @course.lessons : @course.lessons.published
     @lessons = visible_lessons.includes(:tags)
