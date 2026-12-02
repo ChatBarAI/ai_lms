@@ -104,6 +104,7 @@ de:
     application:
       subjects: "%{subjects}"
       courses: "%{courses}"
+      navigator: "Navigator"
       my_learning: "Mein Lernen"
       my_profile: "Mein Profil"
       my_courses: "Meine %{courses}"
@@ -117,6 +118,36 @@ de:
       not_now: "Nicht jetzt"
 
   home:
+    your_path:
+      eyebrow_continue: "Dein Lernpfad"
+      eyebrow_start: "Hier starten"
+      heading_continue: "Mach dort weiter, wo du aufgehört hast"
+      heading_start: "Dein erster Schritt"
+      how_it_works: "Im Navigator erkunden"
+      see_all_in_subject: "Alle %{courses} darin ansehen"
+      lessons_done: "%{done} von %{total} %{lessons_l} erledigt"
+      lessons_count:
+        one: "1 %{lessons_l}"
+        other: "%{count} %{lessons_l}"
+      next_lesson: "Nächste %{lesson}"
+      lesson_n_of: "%{lesson} %{n} von %{total}"
+      continue: "Weiter"
+      start: "Starten"
+      inside: "In dieser %{lesson_l}"
+      inside_hint: "Dein Fortschritt wird automatisch gespeichert."
+      materials:
+        one: "1 Material"
+        other: "%{count} Materialien"
+      questions:
+        one: "1 Frage"
+        other: "%{count} Fragen"
+      ai_tutor: "KI-Tutor"
+      also_in_progress: "Ebenfalls in Arbeit"
+      states:
+        done: "erledigt"
+        current: "als Nächstes"
+        open: "offen"
+        locked: "gesperrt"
     index:
       title: "Start"
       hero_heading: "Lerne mit einem KI-Tutor"
@@ -321,6 +352,82 @@ de:
     show:
       back: "← %{subjects}"
       empty: "Noch keine veröffentlichten %{courses_l} in diesem %{subject_l}."
+
+  navigator:
+    title: "Navigator"
+    eyebrow: "Navigator"
+    about_level: "Über die Ebene %{level}"
+    heading: "Finde deinen Weg"
+    intro: "Alles ist in vier Ebenen gegliedert: %{subjects}, %{courses}, %{lessons} und ihre Inhalte. Arbeite die %{lessons} der Reihe nach durch."
+    levels:
+      subject:
+        title: "%{subject}"
+        tag: "Das große Thema"
+        body: "Das übergeordnete Thema, das du hier lernst."
+      course:
+        title: "%{course}"
+        tag: "Mehrere pro %{subject}"
+        body: "Ein fokussiertes Programm zu einem Thema. Jedes vermittelt eine Fähigkeit und kann mit einem Zertifikat abschließen."
+      lesson:
+        title: "%{lesson}"
+        tag: "Mehrere pro %{course}"
+        body: "Ein kurzer Schritt. Arbeite sie der Reihe nach durch, dein Fortschritt wird laufend gespeichert."
+      inside:
+        title: "%{lesson}: Inhalte"
+        tag: "Was du konkret tust"
+        body: "Hier findest du Material, Fragen zum Beantworten, eine kurze Bewertung und deinen Fortschritt."
+    chips:
+      materials: "Material"
+      questions: "Fragen"
+      rating: "Bewertung"
+      progress: "Fortschritt"
+    intro_explore: "Alles ist in vier Ebenen gegliedert. Wähle ein %{subject}, um die %{courses} zu sehen, wähle einen %{course}, um die %{lessons} zu sehen, und schau in jede %{lesson} hinein."
+    scroll_back: "Zurückblättern"
+    scroll_forward: "Weiterblättern"
+    open_subject: "%{subject} öffnen →"
+    open_course: "%{course} öffnen →"
+    open_lesson_card: "%{lesson} öffnen →"
+    open_lesson: "Diese %{lesson} öffnen"
+    back_to_here: "Zurück zu meiner Stelle"
+    you_are_here: "Du bist hier"
+    pick_a_lesson: "Wähle oben eine %{lesson}, um ihren Inhalt zu sehen."
+    empty_lessons: "Noch keine %{lessons} veröffentlicht."
+    ai_tutor_hint: "Stell unterwegs Fragen"
+    rating_hint: "Sag uns, wie es war"
+    captions:
+      subjects:
+        one: "1 %{subject}"
+        other: "%{count} %{subjects}"
+      courses:
+        one: "1 %{course} in %{name}"
+        other: "%{count} %{courses} in %{name}"
+      lessons:
+        one: "1 %{lesson} in %{name}"
+        other: "%{count} %{lessons} in %{name}"
+      inside: "In „%{name}“"
+    states:
+      completed: "Erledigt"
+      in_progress: "Begonnen"
+      locked: "Gesperrt"
+    progress_states:
+      completed: "Abgeschlossen ✓"
+      in_progress: "In Arbeit"
+      not_started: "Noch nicht begonnen"
+    material_kinds:
+      pdf: "PDF"
+      html: "Lesetext"
+      raw_html: "Interaktiv"
+      audio_upload: "Audio"
+      audio_url: "Audio"
+      image_upload: "Bild"
+      video_upload: "Video"
+      video_url: "Video"
+      google_doc: "Dokument"
+      raw_html_iframe: "Interaktiv"
+      web_page: "Webseite"
+      chatbar: "KI-Chat"
+    path_label: "Dein Weg:"
+    path: "%{subject} → %{course} → %{lesson}."
 
   enrollments:
     flash:

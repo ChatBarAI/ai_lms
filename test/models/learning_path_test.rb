@@ -1,0 +1,46 @@
+require "test_helper"
+
+class LearningPathTest < ActiveSupport::TestCase
+  test "points an enrolled student at the first lesson they have not completed" do
+    path = LearningPath.for(users(:student)).first
+
+    assert_equal courses(:algebra), path.course
+    assert_equal lessons(:intro), path.next_lesson
+    assert_equal 1, path.next_lesson_number
+    assert_equal [ :current, :open ], path.lesson_states.map(&:last)
+  end
+
+  test "moves on once a lesson is complete and skips draft lessons" do
+    progresses(:student_intro).update!(status: :completed)
+
+    path = LearningPath.for(users(:student)).first
+
+    assert_equal lessons(:advanced), path.next_lesson
+    assert_equal 1, path.completed_count
+    assert_equal 2, path.lessons.size
+  end
+
+  test "never points at a lesson the lesson order still locks" do
+    courses(:algebra).update!(sequential_lessons: true)
+
+    path = LearningPath.for(users(:student)).first
+
+    assert_equal lessons(:intro), path.next_lesson
+    assert_equal :locked, path.lesson_states.last.last
+  end
+
+  test "leaves out finished and archived enrolments" do
+    enrollments(:student_in_algebra).update!(archived_at: Time.current)
+
+    assert_empty LearningPath.for(users(:student))
+  end
+
+  test "starter suggests a visible published course with no prerequisites" do
+    path = LearningPath.starter(users(:student))
+
+    assert_not path.started?
+    assert path.course.published_at <= Time.current
+    assert_empty path.course.prerequisite_courses
+    assert path.next_lesson
+  end
+end

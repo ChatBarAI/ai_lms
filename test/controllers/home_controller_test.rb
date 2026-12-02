@@ -150,9 +150,10 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
-    assert_no_match(/Algebra/, response.body)
-    assert_no_match(/Intro to Algebra/, response.body)
-    assert_match(/Physics 101/, response.body)
+    # Language filters the catalogue; an existing enrolment still shows under "Your path".
+    recent = css_select("#recent-publications").text
+    assert_no_match(/Algebra/, recent)
+    assert_match(/Physics 101/, recent)
   end
 
   test "signed in student does not see future-scheduled items" do
@@ -179,5 +180,29 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_no_match(/Future Course/, response.body)
     assert_no_match(/Future Lesson/, response.body)
+  end
+
+  test "your path links an enrolled student to their subject, course and next lesson" do
+    sign_in users(:student)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path" do
+      assert_select "a[href=?]", subject_path(subjects(:math))
+      assert_select "a[href=?]", course_path(courses(:algebra))
+      assert_select "a[href=?]", course_lesson_path(courses(:algebra), lessons(:intro)), minimum: 2
+      assert_select "a[aria-current=step]", count: 1
+    end
+  end
+
+  test "your path suggests a first step when the student has no enrolment" do
+    enrollments(:student_in_algebra).destroy!
+    sign_in users(:student)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path", text: /Start here/
   end
 end
