@@ -11,9 +11,7 @@
           %span= t("lessons.course_sidebar.course", course_l: terms[:course_l])
         %h2.mt-1.text-xl.font-bold.text-gray-900.dark:text-gray-100{ id: title_id }= @course.title
       %button.w-8.h-8.inline-flex.items-center.justify-center.rounded-full.bg-red-500.hover:bg-red-600.text-white.cursor-pointer.transition-colors.focus:outline-none.focus-visible:ring-2.focus-visible:ring-red-400.focus-visible:ring-offset-1{ type: "button", data: { action: "lesson-sidebar#close", lesson_sidebar_target: "closeButton" }, "aria-label": t("lessons.course_sidebar.close", **terms) }
-        %svg{ xmlns: "http://www.w3.org/2000/svg", viewbox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2.5", "stroke-linecap": "round", "stroke-linejoin": "round", width: "16", height: "16", "aria-hidden": "true" }
-          %line{ x1: "18", y1: "6", x2: "6", y2: "18" }
-          %line{ x1: "6", y1: "6", x2: "18", y2: "18" }
+        = content_icon(:close, size_class: "h-4 w-4")
 
     .flex-1.overflow-y-auto{ data: { lesson_sidebar_target: "scrollArea" } }
       - if @course.cover_image.attached?
@@ -41,7 +39,8 @@
         .space-y-2{ data: { controller: "lesson-accordion" } }
           - @course_lessons.each_with_index do |lesson, index|
             - current = lesson == @lesson
-            - progress = @lesson_progress_by_id[lesson.id]
+            - state = @sidebar_path.display_state(lesson)
+            - state_label = lesson_state_label(state)
             - item_classes = current ? "border-indigo-200 bg-indigo-50 text-indigo-900 dark:border-indigo-800 dark:bg-indigo-950 dark:text-indigo-100" : "border-gray-200 bg-white text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
             - panel_id = "lesson-sidebar-details-#{lesson.id}"
             - locked_by = @locked_lessons[lesson.id]
@@ -49,7 +48,7 @@
             .overflow-hidden.rounded-lg.border{ class: item_classes }
               .flex.w-full.items-stretch
                 = tag.a(**row_options) do
-                  %span.flex.h-6.w-6.shrink-0.items-center.justify-center.rounded-full.text-xs.font-semibold{ class: (current ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300") }= index + 1
+                  %span.flex.size-6.shrink-0.items-center.justify-center.rounded-full.text-xs.font-bold{ class: lesson_state_badge_class(state), title: state_label }= lesson_state_badge_content(state, index + 1, label: state_label)
                   .min-w-0.flex-1
                     .flex.items-start.gap-2
                       .flex.flex-1.flex-wrap.items-baseline.gap-x-2
@@ -58,19 +57,10 @@
                           %span.text-xs.font-normal.text-gray-500.dark:text-gray-400= t("lessons.course_sidebar.duration", count: lesson.duration_minutes)
                       - unless lesson.published?
                         %span.shrink-0.rounded.bg-amber-100.text-xs.text-amber-800{ class: "px-1.5 py-0.5" }= t("common.draft")
-                  - if locked_by
-                    %span.shrink-0.text-amber-500= padlock_icon(label: t("locked.label"))
-                  - elsif @enrollment
-                    %span.shrink-0
-                      - if progress&.completed?
-                        %span.text-green-600{ title: t("lessons.course_sidebar.completed") }= content_icon(:completed, label: t("lessons.course_sidebar.completed"), size_class: "h-4 w-4")
-                      - elsif progress&.in_progress?
-                        %span.text-indigo-600{ title: t("lessons.course_sidebar.in_progress") }= content_icon(:in_progress, label: t("lessons.course_sidebar.in_progress"), size_class: "h-4 w-4")
-                      - else
-                        %span.text-gray-400{ title: t("lessons.course_sidebar.not_started") }= content_icon(:not_started, label: t("lessons.course_sidebar.not_started"), size_class: "h-4 w-4")
+                    - if state_label && state != :locked
+                      %span.sr-only= state_label
                 %button.my-auto.mr-2.rounded.p-1.text-gray-400.transition-colors.hover:text-gray-700.cursor-pointer.dark:hover:text-gray-200{ class: "hover:bg-black/5 dark:hover:bg-white/5", type: "button", data: { action: "lesson-accordion#toggle", lesson_accordion_target: "button" }, "aria-controls": panel_id, "aria-expanded": current.to_s, "aria-label": t("lessons.course_sidebar.details_for", title: lesson.title) }
-                  %svg.h-4.w-4.transition-transform{ class: (current ? "rotate-180" : ""), xmlns: "http://www.w3.org/2000/svg", fill: "none", viewbox: "0 0 24 24", stroke: "currentColor", "stroke-width": "2", "aria-hidden": "true", data: { lesson_accordion_chevron: true } }
-                    %path{ "stroke-linecap": "round", "stroke-linejoin": "round", d: "m6 9 6 6 6-6" }
+                  = tag.span(content_icon(:chevron_down, size_class: "h-4 w-4"), class: ["flex transition-transform", ("rotate-180" if current)], data: { lesson_accordion_chevron: true })
 
               .border-t.border-gray-200.p-3.dark:border-gray-700{ id: panel_id, class: (current ? "" : "hidden"), data: { lesson_accordion_target: "panel" } }
                 - if lesson.cover_image.attached?

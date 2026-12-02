@@ -50,8 +50,7 @@
                 - if pending_marking_summary
                   %span.absolute.-top-0.5.left-5.h-2.5.w-2.5.rounded-full.bg-amber-500.ring-2.ring-white{ title: t("catalog_ui.marking_alert", count: pending_marking_summary[:answers]) }
                 %span{ class: "hidden sm:inline text-sm max-w-[12rem] truncate opacity-80" }= current_user.display_name
-                %svg.w-4.h-4.opacity-50{ xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 20 20", fill: "currentColor" }
-                  %path{ "fill-rule": "evenodd", d: "M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06z", "clip-rule": "evenodd" }
+                = content_icon(:chevron_down, size_class: "h-4 w-4", class_name: "opacity-50")
               .absolute.right-0.top-full.z-50.mt-1.w-52.rounded-lg.border.border-gray-200.bg-white.py-1.shadow-lg.hidden{ id: "user-menu", role: "menu", data: { dropdown_target: "menu" } }
                 = link_to t("layouts.application.my_learning"), me_path, class: "block px-4 py-2 text-sm hover:bg-gray-50"
                 = link_to t("layouts.application.my_profile"), profile_path, class: "block px-4 py-2 text-sm hover:bg-gray-50"

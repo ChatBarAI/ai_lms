@@ -250,9 +250,6 @@ en:
       lesson_navigation: "%{lessons} in this %{course_l}"
       duration: "%{count} min"
       details_for: "Show or hide details for %{title}"
-      completed: "Completed"
-      in_progress: "In progress"
-      not_started: "Not started"
       back: "Back to %{course_l}"
     breadcrumb:
       position: "%{lesson} %{number} of %{total}"
@@ -262,9 +259,7 @@ en:
       empty: "No %{lessons_l} yet."
     card:
       duration: "%{count} min"
-      done: "✓ completed"
-      in_progress: "in progress"
-      queued_for_marking: "queued for marking"
+      queued_for_marking: "Queued for marking"
     show:
       edit: "Edit %{lesson_l}"
       questions: "Edit questions"

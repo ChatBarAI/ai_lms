@@ -11,7 +11,7 @@ class SiteIcon < ApplicationRecord
     subject course lesson learning_path prerequisite locked completed in_progress not_started
     quiz quiz_feedback multiple_choice true_false free_text marking certificate
     materials pdf rich_text code embed audio image video video_link google_doc web_page chatbar
-    ai_tutor add upload download recording settings rating progress duration expand
+    ai_tutor add upload download recording settings rating progress duration expand chevron_down close
   ].freeze
 
   attr_reader :source

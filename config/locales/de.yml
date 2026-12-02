@@ -256,9 +256,6 @@ de:
       lesson_navigation: "%{lessons} innerhalb von %{course}"
       duration: "%{count} Min."
       details_for: "Details für %{title} ein- oder ausblenden"
-      completed: "Abgeschlossen"
-      in_progress: "In Bearbeitung"
-      not_started: "Nicht begonnen"
       back: "Zurück zum %{course_l}"
     breadcrumb:
       position: "%{lesson} %{number} von %{total}"
@@ -268,9 +265,7 @@ de:
       empty: "Noch keine %{lessons_l}."
     card:
       duration: "%{count} Min."
-      done: "✓ abgeschlossen"
-      in_progress: "in Bearbeitung"
-      queued_for_marking: "wartet auf Bewertung"
+      queued_for_marking: "Wartet auf Bewertung"
     show:
       edit: "%{lesson_l} bearbeiten"
       questions: "Fragen bearbeiten"

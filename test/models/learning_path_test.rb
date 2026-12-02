@@ -94,4 +94,29 @@ class LearningPathTest < ActiveSupport::TestCase
     assert_equal :locked, path.state_for(lessons(:advanced))
     assert_nil path.next_lesson
   end
+
+  test "display_state shows the next lesson as up next and keeps other states" do
+    courses(:algebra).update!(sequential_lessons: true)
+    path = LearningPath.for(users(:student)).first
+
+    assert_equal :current, path.display_state(lessons(:intro))
+    assert_equal :locked, path.display_state(lessons(:advanced))
+
+    path = LearningPath.new(courses(:algebra), enrollments(:student_in_algebra),
+                            progress: { lessons(:intro).id => :completed, lessons(:advanced).id => :in_progress }, locked_lesson_ids: Set.new)
+
+    assert_equal :completed, path.display_state(lessons(:intro))
+    assert_equal :current, path.display_state(lessons(:advanced))
+
+    path = LearningPath.new(courses(:algebra), enrollments(:student_in_algebra),
+                            progress: { lessons(:intro).id => :in_progress, lessons(:advanced).id => :in_progress }, locked_lesson_ids: Set.new)
+
+    assert_equal :in_progress, path.display_state(lessons(:advanced))
+  end
+
+  test "display_state shows no up next lesson before enrolling" do
+    path = LearningPath.new(courses(:algebra), nil, locked_lesson_ids: Set.new)
+
+    assert_equal :open, path.display_state(lessons(:intro))
+  end
 end

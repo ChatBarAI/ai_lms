@@ -1,5 +1,6 @@
 # The round lesson badge (✓, padlock or the lesson number) shared by the home
-# "Your path" panel and the Navigator. States come from LearningPath:
+# "Your path" panel, the Navigator, the course page lesson cards and the lesson
+# sidebar. States come from LearningPath (see LearningPath#display_state):
 # :completed, :in_progress, :current (up next), :locked and :open.
 module LessonStateHelper
   LESSON_STATE_BADGE = {

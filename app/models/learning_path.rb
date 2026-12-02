@@ -1,6 +1,7 @@
 # Where a student is in one course: its subject, how far through they are and
 # the next lesson they can open. The single source for lesson state and
-# progress, used by the home page's "Your path" panel and by the Navigator.
+# progress, used by the home page's "Your path" panel, the Navigator, the
+# course page and the lesson sidebar.
 #
 # `next_lesson` is the first published lesson not yet completed that is not
 # locked. By default locks follow the course's lesson order (enrolled students
@@ -75,6 +76,16 @@ class LearningPath
     return :locked if locked_lesson_ids.include?(lesson.id) && progress[lesson.id].nil?
 
     progress[lesson.id]
+  end
+
+  # The state a lesson badge shows (see LessonStateHelper): :completed,
+  # :locked, :current (the next lesson, once enrolled), :in_progress or :open.
+  def display_state(lesson)
+    state = state_for(lesson)
+    return state if state == :completed || state == :locked
+    return :current if started? && lesson == next_lesson
+
+    state || :open
   end
 
   def next_lesson

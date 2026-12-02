@@ -18,7 +18,7 @@ module Admin::SiteSettingsHelper
     "Progress and status" => %w[progress in_progress not_started completed locked prerequisite duration certificate],
     "Quizzes and marking" => %w[quiz quiz_feedback multiple_choice true_false free_text marking rating],
     "Materials" => %w[materials pdf rich_text code embed audio image video video_link google_doc web_page chatbar],
-    "Tutor, media and actions" => %w[ai_tutor recording add upload download settings expand]
+    "Tutor, media and actions" => %w[ai_tutor recording add upload download settings expand chevron_down close]
   }.freeze
 
   def site_settings_section_nav_items

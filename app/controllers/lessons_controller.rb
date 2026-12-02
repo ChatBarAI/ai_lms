@@ -279,6 +279,9 @@ class LessonsController < ApplicationController
 
     @course_progress_percentage = @enrollment ? @enrollment.completion_percentage.to_i : 0
     @locked_lessons = locked_lessons_for_viewer(@course)
+    @sidebar_path = LearningPath.new(@course, @enrollment,
+      progress: @lesson_progress_by_id.reject { |_id, progress| progress.not_started? }.transform_values { |progress| progress.status.to_sym },
+      locked_lesson_ids: @locked_lessons.keys.to_set)
   end
 
   def submission_answers
