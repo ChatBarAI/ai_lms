@@ -111,37 +111,43 @@ en:
       install: "Install"
       not_now: "Not now"
 
+  # Lesson and progress words shared by the home "Your path" panel and the Navigator.
+  learning_path:
+    lessons_count:
+      one: "1 %{lessons_l}"
+      other: "%{count} %{lessons_l}"
+    materials:
+      one: "1 material"
+      other: "%{count} materials"
+    questions:
+      one: "1 question"
+      other: "%{count} questions"
+    ai_tutor: "AI tutor"
+    states:
+      completed: "Done"
+      in_progress: "Started"
+      current: "Up next"
+      open: "Open"
+      locked: "Locked"
+    progress:
+      completed: "Completed ✓"
+      in_progress: "In progress"
+      not_started: "Not started yet"
+
   home:
     your_path:
-      eyebrow_continue: "Your path"
-      eyebrow_start: "Start here"
-      heading_continue: "Pick up where you left off"
-      heading_start: "Your first step"
+      label_continue: "Pick up where you left off"
+      label_start: "Start here"
       how_it_works: "Explore in the navigator"
       see_all_in_subject: "See every %{course_l} in it"
       lessons_done: "%{done} of %{total} %{lessons_l} done"
-      lessons_count:
-        one: "1 %{lessons_l}"
-        other: "%{count} %{lessons_l}"
       next_lesson: "Next %{lesson}"
       lesson_n_of: "%{lesson} %{n} of %{total}"
       continue: "Continue"
       start: "Start"
       inside: "Inside this %{lesson_l}"
       inside_hint: "Your progress saves as you go."
-      materials:
-        one: "1 material"
-        other: "%{count} materials"
-      questions:
-        one: "1 question"
-        other: "%{count} questions"
-      ai_tutor: "AI tutor"
       also_in_progress: "Also in progress"
-      states:
-        done: "done"
-        current: "up next"
-        open: "open"
-        locked: "locked"
     index:
       title: "Home"
       hero_heading: "Learn with an AI tutor"
@@ -350,9 +356,8 @@ en:
   navigator:
     title: "Navigator"
     eyebrow: "Navigator"
+    no_image: "No image"
     about_level: "About the %{level} level"
-    heading: "Find your way"
-    intro: "Everything sits in four levels. Start with a %{subject_l}, pick a %{course_l}, then work through its %{lessons_l} one at a time."
     levels:
       subject:
         title: "%{subject}"
@@ -375,7 +380,6 @@ en:
       questions: "Questions"
       rating: "Rating"
       progress: "Progress"
-    intro_explore: "Everything sits in four levels. Pick a %{subject_l} to see its %{courses_l}, pick a %{course_l} to see its %{lessons_l}, and look inside any %{lesson_l}."
     scroll_back: "Scroll back"
     scroll_forward: "Scroll forward"
     open_subject: "Open %{subject_l} →"
@@ -399,14 +403,6 @@ en:
         one: "1 %{lesson_l} in %{name}"
         other: "%{count} %{lessons_l} in %{name}"
       inside: "Inside “%{name}”"
-    states:
-      completed: "Done"
-      in_progress: "Started"
-      locked: "Locked"
-    progress_states:
-      completed: "Completed ✓"
-      in_progress: "In progress"
-      not_started: "Not started yet"
     material_kinds:
       pdf: "PDF"
       html: "Reading"

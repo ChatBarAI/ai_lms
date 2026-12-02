@@ -1,7 +1,7 @@
 -# locals: level, parent (id or nil), shown (bool), caption. Yields the strip's <li> items.
--# The caption is shown in the layer's label column (see navigator#showGroup).
 -# One horizontally scrolling strip inside a navigator layer; the navigator shows the group whose parent is selected.
-%div{ class: ("hidden" unless shown), data: { navigator_target: "group", level: level, parent: parent, caption: caption } }
+-# The caption is shown in the layer's top row (see navigator#showGroup).
+%div{ hidden: !shown, data: { navigator_target: "group", level: level, parent: parent, caption: caption } }
   .flex.items-center.gap-1
     %button.invisible.flex.size-7.shrink-0.items-center.justify-center.rounded-full.border.border-gray-300.bg-white.text-gray-600.shadow-sm.hover:bg-gray-50.disabled:opacity-30.cursor-pointer{ type: "button", "aria-label": t("navigator.scroll_back"), class: "dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200", data: { direction: "-1", action: "navigator#scroll" } } ‹
     %ul.flex.min-w-0.flex-1.snap-x.gap-2.overflow-x-auto.scroll-smooth.py-1{ class: "px-0.5 [scrollbar-width:thin]", data: { navigator_target: "strip", action: "scroll->navigator#updateScrollButtons" } }

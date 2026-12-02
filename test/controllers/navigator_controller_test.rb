@@ -6,7 +6,7 @@ class NavigatorControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "a[href=?]", navigator_path, text: "Navigator"
-    assert_select "#navigator h1", text: "Find your way"
+    assert_select "#navigator h1", text: "Navigator"
   end
 
   test "navigator asks guests to sign in when guest access is off" do
@@ -27,7 +27,7 @@ class NavigatorControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#navigator ol > li span", text: "Module"
     assert_select "#navigator [role=tooltip] strong", text: "Several per module"
-    assert_select "#navigator p", text: /pick a module to see its lessons/
+    assert_select "[data-navigator-target=caption][data-level=course]", text: /modules? in Mathematics/
   ensure
     setting.update!(terminology: original_terminology)
     TerminologyApplier.call
@@ -41,7 +41,8 @@ class NavigatorControllerTest < ActionDispatch::IntegrationTest
     get navigator_path
 
     assert_response :success
-    assert_select "#navigator h1", text: "Finde deinen Weg"
+    assert_select "#navigator h1", text: "Navigator"
+    assert_select "#navigator h1", text: "Finde deinen Weg", count: 0
     assert_select "#navigator [role=tooltip] strong", text: "Mehrere pro Fach"
   end
 
@@ -51,15 +52,15 @@ class NavigatorControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#navigator [data-controller=navigator]" do
       assert_select "li[data-level=subject][data-name=Mathematics] button[aria-pressed=true]"
-      assert_select "[data-navigator-target=group][data-level=course][data-parent=?]:not(.hidden)", subjects(:math).id.to_s do
+      assert_select "[data-navigator-target=group][data-level=course][data-parent=?]:not([hidden])", subjects(:math).id.to_s do
         assert_select "li[data-name=Algebra] button[aria-pressed=true]"
         assert_select "li[data-name='Draft Course']", count: 0
       end
-      assert_select "[data-level=lesson][data-parent=?]:not(.hidden)", courses(:algebra).id.to_s do
+      assert_select "[data-level=lesson][data-parent=?]:not([hidden])", courses(:algebra).id.to_s do
         assert_select "li[data-level=lesson]", count: 2
         assert_select "a[href=?]", course_lesson_path(courses(:algebra), lessons(:intro))
       end
-      assert_select "[data-level=inside][data-parent=?]:not(.hidden)", lessons(:intro).id.to_s
+      assert_select "[data-level=inside][data-parent=?]:not([hidden])", lessons(:intro).id.to_s
       assert_select "a[data-navigator-target=crumb][data-level=course][href=?]", course_path(courses(:algebra))
       assert_select "[data-navigator-target=caption][data-level=lesson]", text: "2 lessons in Algebra"
     end
@@ -78,5 +79,28 @@ class NavigatorControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "li[data-level=lesson][data-name='Intro to Algebra'] span", text: "Done"
     assert_select "button[data-navigator-target=home]", text: "Back to where I am"
+  end
+
+  test "navigator shows the same course progress as the home page" do
+    sign_in users(:student)
+    expected = LearningPath.for(users(:student)).first.percentage
+
+    get navigator_path
+
+    assert_response :success
+    assert_select "li[data-level=course][data-name=Algebra] span", text: "#{expected}%"
+  end
+
+  test "navigator locks every lesson of a course whose prerequisites are unmet" do
+    enrollments(:student_in_algebra).destroy!
+    CoursePrerequisite.create!(course: courses(:algebra), prerequisite_course: courses(:other_owner_course))
+    sign_in users(:student)
+
+    get navigator_path
+
+    assert_response :success
+    assert_select "[data-level=lesson][data-parent=?] li[data-level=lesson]", courses(:algebra).id.to_s, count: 2 do |cards|
+      cards.each { |card| assert_select card, "span", text: "Locked" }
+    end
   end
 end

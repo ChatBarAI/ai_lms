@@ -43,4 +43,27 @@ class LearningPathTest < ActiveSupport::TestCase
     assert_empty path.course.prerequisite_courses
     assert path.next_lesson
   end
+
+  test "state_for reports completed, in progress, locked and open lessons" do
+    courses(:algebra).update!(sequential_lessons: true)
+    path = LearningPath.for(users(:student)).first
+
+    assert_equal :in_progress, path.state_for(lessons(:intro))
+    assert_equal :locked, path.state_for(lessons(:advanced))
+
+    progresses(:student_intro).update!(status: :completed)
+    path = LearningPath.for(users(:student)).first
+
+    assert_equal :completed, path.state_for(lessons(:intro))
+    assert_nil path.state_for(lessons(:advanced))
+  end
+
+  test "uses progress and locks passed in instead of loading them" do
+    path = LearningPath.new(courses(:algebra), enrollments(:student_in_algebra),
+                            progress: { lessons(:intro).id => :completed }, locked_lesson_ids: Set[lessons(:advanced).id])
+
+    assert_equal :completed, path.state_for(lessons(:intro))
+    assert_equal :locked, path.state_for(lessons(:advanced))
+    assert_nil path.next_lesson
+  end
 end

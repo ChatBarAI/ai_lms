@@ -29,7 +29,7 @@
           %span.mt-1.block.h-2.overflow-hidden.rounded-full.bg-gray-200.dark:bg-gray-700
             %span.block.h-full.rounded-full.bg-emerald-500{ style: "width: #{path.percentage}%" }
         - else
-          %span.text-xs.text-gray-500= t("home.your_path.lessons_count", count: path.lessons.size, lessons_l: terms[:lessons_l])
+          %span.text-xs.text-gray-500= t("learning_path.lessons_count", count: path.lessons.size, lessons_l: terms[:lessons_l])
   %li.contents= arrow
 
   %li
@@ -42,15 +42,12 @@
       -# One dot per lesson: click any open one to jump there.
       %ul.mt-3.flex.flex-wrap{ class: "gap-1.5", "aria-label": terms[:lessons] }
         - path.lesson_states.each_with_index do |(item, state), index|
-          - tip = "#{index + 1}. #{item.title} — #{t("home.your_path.states.#{state}")}"
+          - tip = "#{index + 1}. #{item.title} — #{lesson_state_label(state)}"
           %li
-            - dot = { done: "bg-emerald-500 text-white", current: "bg-amber-400 text-indigo-950 ring-2 ring-amber-200 dark:ring-amber-700", open: "bg-white text-indigo-700 border border-indigo-300 dark:bg-gray-800", locked: "bg-gray-200 text-gray-400 dark:bg-gray-700" }[state]
             - if state == :locked
-              %span.flex.size-6.items-center.justify-center.rounded-full{ class: dot, title: tip }
-                = padlock_icon(label: tip, size_class: "h-3 w-3")
+              %span.flex.size-6.items-center.justify-center.rounded-full{ class: lesson_state_badge_class(state), title: tip }= lesson_state_badge_content(state, index + 1, label: tip)
             - else
-              = link_to course_lesson_path(course, item), class: "flex size-6 items-center justify-center rounded-full text-[10px] font-bold transition hover:scale-125 #{dot}", title: tip, "aria-label": tip, "aria-current": (state == :current ? "step" : nil) do
-                = state == :done ? "✓" : index + 1
+              = link_to lesson_state_badge_content(state, index + 1), course_lesson_path(course, item), class: "flex size-6 items-center justify-center rounded-full text-[10px] font-bold transition hover:scale-125 #{lesson_state_badge_class(state)}", title: tip, "aria-label": tip, "aria-current": (state == :current ? "step" : nil)
       - if lesson
         = link_to course_lesson_path(course, lesson), class: "mt-4 inline-flex items-center justify-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700" do
           = path.started? && path.completed_count.positive? ? t("home.your_path.continue") : t("home.your_path.start")
@@ -65,9 +62,9 @@
         %span{ class: label_class }= "#{show_subject ? 4 : 3} · #{t('home.your_path.inside', lesson_l: terms[:lesson_l])}"
         %ul.mt-2.flex.flex-wrap.gap-2
           - if materials.positive?
-            %li{ class: chip }= t("home.your_path.materials", count: materials)
+            %li{ class: chip }= t("learning_path.materials", count: materials)
           - if questions.positive?
-            %li{ class: chip }= t("home.your_path.questions", count: questions)
+            %li{ class: chip }= t("learning_path.questions", count: questions)
           - if lesson.cbai_token.present?
-            %li{ class: chip }= t("home.your_path.ai_tutor")
+            %li{ class: chip }= t("learning_path.ai_tutor")
         %p.mt-auto.pt-3.text-xs.text-gray-500= t("home.your_path.inside_hint")

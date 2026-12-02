@@ -205,4 +205,34 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#your-path", text: /Start here/
   end
+
+  test "signed in student with a path sees the your path panel instead of the welcome hero" do
+    sign_in users(:student)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path"
+    assert_no_match(/Learn with an AI tutor/, response.body)
+    assert_no_match(/Browse subjects/, response.body)
+  end
+
+  test "signed in student with nothing to start still sees the welcome hero" do
+    sign_in users(:student)
+    Lesson.update_all(published_at: nil)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path", count: 0
+    assert_match(/Learn with an AI tutor/, response.body)
+  end
+
+  test "signed out visitors see the welcome hero and no path panel" do
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path", count: 0
+    assert_match(/Learn with an AI tutor/, response.body)
+  end
 end

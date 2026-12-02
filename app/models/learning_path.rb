@@ -1,9 +1,11 @@
 # Where a student is in one course: its subject, how far through they are and
-# the next lesson they can open. Built for the "Your path" panel on the home page.
+# the next lesson they can open. The single source for lesson state and
+# progress, used by the home page's "Your path" panel and by the Navigator.
 #
-# `next_lesson` respects the same rules as LessonGating: it is the first
-# published lesson not yet completed that the course's lesson order does not
-# lock. Enrolled students are never blocked by prerequisites.
+# `next_lesson` is the first published lesson not yet completed that is not
+# locked. By default locks follow the course's lesson order (enrolled students
+# are never blocked by prerequisites); the Navigator passes the viewer's own
+# locks from LessonGating instead, which also cover prerequisites and editors.
 class LearningPath
   attr_reader :course, :enrollment
 
@@ -35,9 +37,13 @@ class LearningPath
     course && new(course, nil)
   end
 
-  def initialize(course, enrollment)
+  # progress: { lesson_id => :completed | :in_progress }, and locked_lesson_ids,
+  # can be passed in when the caller has already loaded them for many courses.
+  def initialize(course, enrollment, progress: nil, locked_lesson_ids: nil)
     @course = course
     @enrollment = enrollment
+    @progress = progress
+    @locked_lesson_ids = locked_lesson_ids
   end
 
   def subject
@@ -48,22 +54,22 @@ class LearningPath
     enrollment.present?
   end
 
+  # Published lessons in order. Uses already-loaded lessons when there are any.
   def lessons
-    @lessons ||= course.lessons.published.to_a
+    @lessons ||= course.lessons.loaded? ? course.lessons.select(&:published?) : course.lessons.published.to_a
   end
 
-  def completed_lesson_ids
-    @completed_lesson_ids ||= enrollment ? enrollment.progresses.completed.pluck(:lesson_id).to_set : Set.new
-  end
+  # :completed, :in_progress, :locked or nil (not started and open).
+  def state_for(lesson)
+    return :locked if locked_lesson_ids.include?(lesson.id) && progress[lesson.id].nil?
 
-  def locked_lesson_ids
-    @locked_lesson_ids ||= course.locked_lessons_for(enrollment).keys.to_set
+    progress[lesson.id]
   end
 
   def next_lesson
     return @next_lesson if defined?(@next_lesson)
 
-    @next_lesson = lessons.find { |lesson| !completed_lesson_ids.include?(lesson.id) && !locked_lesson_ids.include?(lesson.id) }
+    @next_lesson = lessons.find { |lesson| !completed?(lesson) && !locked_lesson_ids.include?(lesson.id) }
   end
 
   def next_lesson_number
@@ -71,7 +77,7 @@ class LearningPath
   end
 
   def completed_count
-    lessons.count { |lesson| completed_lesson_ids.include?(lesson.id) }
+    lessons.count { |lesson| completed?(lesson) }
   end
 
   def percentage
@@ -82,15 +88,34 @@ class LearningPath
     enrollment.present? && (enrollment.fully_completed? || next_lesson.nil?)
   end
 
-  # Lesson ids in order with their state, for the step dots.
+  # Lessons in order with their state for the step dots on the home page:
+  # :completed, :current (the next lesson), :locked or :open.
   def lesson_states
     lessons.map do |lesson|
-      state = if completed_lesson_ids.include?(lesson.id) then :done
+      state = if completed?(lesson) then :completed
       elsif lesson == next_lesson then :current
       elsif locked_lesson_ids.include?(lesson.id) then :locked
       else :open
       end
       [ lesson, state ]
     end
+  end
+
+  private
+
+  def completed?(lesson)
+    progress[lesson.id] == :completed
+  end
+
+  def progress
+    @progress ||= if enrollment
+      enrollment.progresses.where(status: [ :in_progress, :completed ]).pluck(:lesson_id, :status).to_h { |id, status| [ id, status.to_sym ] }
+    else
+      {}
+    end
+  end
+
+  def locked_lesson_ids
+    @locked_lesson_ids ||= course.locked_lessons_for(enrollment).keys.to_set
   end
 end

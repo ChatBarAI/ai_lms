@@ -117,37 +117,43 @@ de:
       install: "Installieren"
       not_now: "Nicht jetzt"
 
+  # Lektions- und Fortschrittswörter für das Panel „Dein Weg“ und den Navigator.
+  learning_path:
+    lessons_count:
+      one: "1 %{lessons_l}"
+      other: "%{count} %{lessons_l}"
+    materials:
+      one: "1 Material"
+      other: "%{count} Materialien"
+    questions:
+      one: "1 Frage"
+      other: "%{count} Fragen"
+    ai_tutor: "KI-Tutor"
+    states:
+      completed: "Erledigt"
+      in_progress: "Begonnen"
+      current: "Als Nächstes"
+      open: "Offen"
+      locked: "Gesperrt"
+    progress:
+      completed: "Abgeschlossen ✓"
+      in_progress: "In Arbeit"
+      not_started: "Noch nicht begonnen"
+
   home:
     your_path:
-      eyebrow_continue: "Dein Lernpfad"
-      eyebrow_start: "Hier starten"
-      heading_continue: "Mach dort weiter, wo du aufgehört hast"
-      heading_start: "Dein erster Schritt"
+      label_continue: "Mach dort weiter, wo du aufgehört hast"
+      label_start: "Hier starten"
       how_it_works: "Im Navigator erkunden"
       see_all_in_subject: "Alle %{courses} darin ansehen"
       lessons_done: "%{done} von %{total} %{lessons_l} erledigt"
-      lessons_count:
-        one: "1 %{lessons_l}"
-        other: "%{count} %{lessons_l}"
       next_lesson: "Nächste %{lesson}"
       lesson_n_of: "%{lesson} %{n} von %{total}"
       continue: "Weiter"
       start: "Starten"
       inside: "In dieser %{lesson_l}"
       inside_hint: "Dein Fortschritt wird automatisch gespeichert."
-      materials:
-        one: "1 Material"
-        other: "%{count} Materialien"
-      questions:
-        one: "1 Frage"
-        other: "%{count} Fragen"
-      ai_tutor: "KI-Tutor"
       also_in_progress: "Ebenfalls in Arbeit"
-      states:
-        done: "erledigt"
-        current: "als Nächstes"
-        open: "offen"
-        locked: "gesperrt"
     index:
       title: "Start"
       hero_heading: "Lerne mit einem KI-Tutor"
@@ -356,9 +362,8 @@ de:
   navigator:
     title: "Navigator"
     eyebrow: "Navigator"
+    no_image: "Kein Bild"
     about_level: "Über die Ebene %{level}"
-    heading: "Finde deinen Weg"
-    intro: "Alles ist in vier Ebenen gegliedert: %{subjects}, %{courses}, %{lessons} und ihre Inhalte. Arbeite die %{lessons} der Reihe nach durch."
     levels:
       subject:
         title: "%{subject}"
@@ -381,7 +386,6 @@ de:
       questions: "Fragen"
       rating: "Bewertung"
       progress: "Fortschritt"
-    intro_explore: "Alles ist in vier Ebenen gegliedert. Wähle ein %{subject}, um die %{courses} zu sehen, wähle einen %{course}, um die %{lessons} zu sehen, und schau in jede %{lesson} hinein."
     scroll_back: "Zurückblättern"
     scroll_forward: "Weiterblättern"
     open_subject: "%{subject} öffnen →"
@@ -405,14 +409,6 @@ de:
         one: "1 %{lesson} in %{name}"
         other: "%{count} %{lessons} in %{name}"
       inside: "In „%{name}“"
-    states:
-      completed: "Erledigt"
-      in_progress: "Begonnen"
-      locked: "Gesperrt"
-    progress_states:
-      completed: "Abgeschlossen ✓"
-      in_progress: "In Arbeit"
-      not_started: "Noch nicht begonnen"
     material_kinds:
       pdf: "PDF"
       html: "Lesetext"
