@@ -30,7 +30,8 @@ class HomeController < ApplicationController
   end
 
   def me
-    @enrollments = current_user.enrollments.includes(course: :lessons).order(:enrolled_at)
+    @enrollment_groups = group_enrollments(current_user.enrollments.includes(course: :lessons).to_a)
+    @enrollments = @enrollment_groups.values.flatten
 
     @completion_percentages = @enrollments.to_h { |enrollment| [ enrollment.id, enrollment.completion_percentage ] }
     enrollment_ids = @enrollments.map(&:id)
@@ -49,5 +50,25 @@ class HomeController < ApplicationController
                                       .where(status: Progress.statuses[:completed])
                                       .group_by_week(:completed_at, last: 12)
                                       .count
+  end
+
+  private
+
+  # In progress first (most recent activity first, not-started courses last), then
+  # completed (most recently finished first), then archived (most recently archived first).
+  # "Completed" uses Enrollment.completed, the same rule the enrolment card's badge uses.
+  def group_enrollments(enrollments)
+    ids = enrollments.map(&:id)
+    completed_ids = Enrollment.completed.where(id: ids).pluck(:id).to_set
+    last_activity = Progress.where(enrollment_id: ids).group(:enrollment_id).maximum(:updated_at)
+
+    archived, current = enrollments.partition(&:archived_at?)
+    completed, in_progress = current.partition { |enrollment| completed_ids.include?(enrollment.id) }
+
+    {
+      in_progress: in_progress.sort_by { |e| [ last_activity[e.id] ? 0 : 1, -(last_activity[e.id] || e.enrolled_at).to_f ] },
+      completed: completed.sort_by { |e| -(e.completed_at || last_activity[e.id] || e.enrolled_at).to_f },
+      archived: archived.sort_by { |e| -e.archived_at.to_f }
+    }
   end
 end

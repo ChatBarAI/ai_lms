@@ -177,7 +177,6 @@ de:
       title: "Mein Lernen"
       heading: "Mein Lernen"
       not_enrolled: "Du bist noch in keinen %{courses_l} eingeschrieben."
-      browse_courses: "%{courses} durchsuchen"
       progress: "Fortschritt"
       lessons_completed: "%{lessons} abgeschlossen"
       avg_score: "Durchschnitt"
@@ -187,6 +186,11 @@ de:
       course_completion_hint: "% abgeschlossene %{lessons_l} je eingeschriebenem %{course_l}"
       lessons_per_week: "%{lessons} pro Woche abgeschlossen"
       last_12_weeks: "Letzte 12 Wochen"
+      groups:
+        in_progress: "In Bearbeitung"
+        completed: "Abgeschlossen"
+        archived: "Archiviert"
+        archived_hint: "%{courses}, die du verlassen hast. Du kannst jederzeit erneut beitreten."
 
   profiles:
     show:

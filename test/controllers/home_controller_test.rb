@@ -265,6 +265,39 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", course_lesson_path(courses(:algebra), lessons(:intro)), text: /Continue: Lesson 1 of 2/
   end
 
+  test "my learning groups enrolments as in progress, completed and archived" do
+    student = users(:student)
+    Enrollment.create!(user: student, course: courses(:other_owner_course), enrolled_at: 1.day.ago, completed_at: Time.current)
+    archived_course = Course.create!(title: "Old Geometry", subject: subjects(:math), owner: users(:instructor), published_at: 1.month.ago)
+    Enrollment.create!(user: student, course: archived_course, enrolled_at: 2.weeks.ago, archived_at: 1.day.ago)
+    sign_in student
+
+    get me_path
+
+    assert_response :success
+    assert_select "#my-learning-in-progress-heading", text: /In progress\s*1/
+    assert_select "a[href=?]", courses_path, text: /Browse/, count: 0
+    assert_select "#my-learning-in-progress h3", text: "Algebra"
+    assert_select "#my-learning-in-progress h3", count: 1
+    assert_select "#my-learning-completed h3", text: "Physics 101"
+    assert_select "#my-learning-completed h3", count: 1
+    assert_select "details#my-learning-archived:not([open]) h3", text: "Old Geometry"
+    assert_select "section, details" do |groups|
+      ids = groups.map { |group| group["id"] }.grep(/\Amy-learning-/)
+      assert_equal %w[my-learning-in-progress my-learning-completed my-learning-archived], ids
+    end
+  end
+
+  test "my learning hides groups with no enrolments" do
+    sign_in users(:student)
+
+    get me_path
+
+    assert_select "#my-learning-in-progress"
+    assert_select "#my-learning-completed", count: 0
+    assert_select "#my-learning-archived", count: 0
+  end
+
   test "signed in student with a path sees the your path panel instead of the welcome hero" do
     sign_in users(:student)
 

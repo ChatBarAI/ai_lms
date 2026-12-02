@@ -6,7 +6,7 @@
   .grid.grid-cols-1.items-start.gap-6.p-5.sm:p-6.lg:grid-cols-3.lg:gap-8
     .min-w-0.lg:col-span-2
       .flex.flex-wrap.items-center.gap-x-3.gap-y-2
-        %h2.flex.min-w-0.items-center.gap-2.text-xl.font-semibold.leading-snug.break-words
+        %h3.flex.min-w-0.items-center.gap-2.text-xl.font-semibold.leading-snug.break-words
           = content_icon(:course, class_name: "text-indigo-600 dark:text-indigo-400")
           = link_to course.title, course_path(course), class: "hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
         - if completed

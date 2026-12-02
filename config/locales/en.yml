@@ -171,7 +171,6 @@ en:
       title: "My learning"
       heading: "My learning"
       not_enrolled: "You're not enrolled in any %{courses_l} yet."
-      browse_courses: "Browse %{courses_l}"
       progress: "Progress"
       lessons_completed: "%{lessons} completed"
       avg_score: "Avg score"
@@ -181,6 +180,11 @@ en:
       course_completion_hint: "% of %{lessons_l} completed in each enrolled %{course_l}"
       lessons_per_week: "%{lessons} completed per week"
       last_12_weeks: "Last 12 weeks"
+      groups:
+        in_progress: "In progress"
+        completed: "Completed"
+        archived: "Archived"
+        archived_hint: "%{courses} you have left. Rejoin from the %{course_l} page."
 
   profiles:
     show:
