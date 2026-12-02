@@ -27,6 +27,7 @@ Rails.application.routes.draw do
   resources :subjects, only: [ :index, :show ] do
     resources :courses, only: [ :index ]
   end
+  get "navigator" => "navigator#show", as: :navigator
 
   post "stripe/webhook", to: "stripe_webhooks#create", as: :stripe_webhook
   resources :purchases, only: :show

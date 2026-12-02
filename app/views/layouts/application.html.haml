@@ -33,6 +33,8 @@
           - if subjects_enabled?
             = link_to t("layouts.application.subjects", **terms), subjects_path, class: "text-sm hover:opacity-80"
           = link_to t("layouts.application.courses", **terms), courses_path, class: "text-sm hover:opacity-80"
+          - if subjects_enabled?
+            = link_to t("layouts.application.navigator"), navigator_path, class: "text-sm hover:opacity-80", "aria-current": (current_page?(navigator_path) ? "page" : nil)
         .flex.flex-wrap.items-center.gap-3
           = yield :header_actions
           - if user_signed_in?

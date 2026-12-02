@@ -1,0 +1,158 @@
+- content_for :title, t("navigator.title")
+-# The Navigator: four stacked layers (subject, course, lesson, inside a lesson), each a
+-# scrolling strip of the real catalogue. Picking an item fills the layer below.
+-# The starting selection is the viewer's own place (see Navigator#current_path).
+- navigator = @navigator
+- layers = [{ key: "subject", tint: "bg-amber-50 dark:bg-amber-900/25" }, { key: "course", tint: "bg-indigo-50 dark:bg-indigo-950/50" }, { key: "lesson", tint: "bg-indigo-100 dark:bg-indigo-900/40" }, { key: "inside", tint: "bg-indigo-200 dark:bg-indigo-800/50" }]
+- card = "group/card relative flex h-full flex-col rounded-lg border border-gray-200 bg-white text-left shadow-sm transition dark:border-gray-700 dark:bg-gray-900 has-[[aria-pressed=true]]:border-indigo-500 has-[[aria-pressed=true]]:ring-2 has-[[aria-pressed=true]]:ring-indigo-400/60 has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-indigo-500"
+-# Keyboard focus rings the whole card (has-[button:focus-visible]), not just the select button inside it.
+- select_button = "flex flex-1 cursor-pointer flex-col items-start gap-1 rounded-lg p-3 text-left focus:outline-none"
+- open_link = "mx-3 mb-3 hidden items-center gap-1 self-start rounded-full bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 group-has-[[aria-pressed=true]]/card:inline-flex"
+
+%section#navigator.rounded-xl.border.border-gray-200.bg-white.p-6.shadow-sm.dark:border-gray-700{ "aria-labelledby": "navigator-heading" }
+  %p.text-xs.font-semibold.uppercase.tracking-widest.text-amber-700= t("navigator.eyebrow")
+  %h1#navigator-heading.mt-1.text-2xl.font-bold.text-indigo-950.dark:text-gray-100= t("navigator.heading")
+  %p.mt-2.text-gray-600= t(navigator.any? ? "navigator.intro_explore" : "navigator.intro", **terms)
+
+  - if navigator.any?
+    - subject = navigator.selected_subject
+    - course = navigator.selected_course
+    - lesson = course && navigator.selected_lesson_for(course)
+    %div{ data: { controller: "navigator", action: "keydown@window->navigator#keydown" } }
+      -# Live breadcrumb at the top so the current path and "Open this lesson" are always in view.
+      -# Fixed height: crumbs stay on one line and truncate, and the button area keeps its height when buttons hide.
+      .mt-4.flex.flex-col.gap-2.rounded-lg.border.border-gray-200.bg-gray-50.px-4.py-2.text-sm.text-gray-600.dark:border-gray-700.dark:text-gray-300{ class: "dark:bg-gray-800/60 sm:h-14 sm:flex-row sm:items-center sm:gap-4 sm:py-0" }
+        %p.flex.h-9.min-w-0.flex-1.items-center.gap-2.whitespace-nowrap
+          %strong.shrink-0.text-indigo-950.dark:text-gray-100= t("navigator.path_label")
+          - crumb = "truncate font-medium text-indigo-700 hover:underline dark:text-indigo-300"
+          = link_to subject.name, subject_path(subject), class: crumb, title: subject.name, data: { navigator_target: "crumb", level: "subject" }
+          %span.min-w-0{ class: ("hidden" unless course), data: { navigator_target: "crumbItem", level: "course" } }
+            %span.flex.min-w-0.items-center.gap-2
+              %span.shrink-0{ "aria-hidden": "true" } →
+              = link_to course&.title, (course ? course_path(course) : "#"), class: crumb, title: course&.title, data: { navigator_target: "crumb", level: "course" }
+          %span.min-w-0{ class: ("hidden" unless lesson), data: { navigator_target: "crumbItem", level: "lesson" } }
+            %span.flex.min-w-0.items-center.gap-2
+              %span.shrink-0{ "aria-hidden": "true" } →
+              = link_to lesson&.title, (lesson ? course_lesson_path(course, lesson) : "#"), class: crumb, title: lesson&.title, data: { navigator_target: "crumb", level: "lesson" }
+        .flex.h-9.shrink-0.items-center.justify-end.gap-2
+          - if navigator.here_lesson_id
+            %button.hidden.rounded-full.border.border-gray-300.bg-white.px-3.py-1.text-xs.font-medium.hover:bg-gray-50.cursor-pointer{ type: "button", class: "dark:border-gray-600 dark:bg-gray-900 dark:hover:bg-gray-800", data: { navigator_target: "home", action: "navigator#goHome" } }= t("navigator.back_to_here")
+          %span{ class: ("hidden" unless lesson), data: { navigator_target: "openLesson" } }
+            = link_to (lesson ? course_lesson_path(course, lesson) : "#"), class: "inline-flex items-center gap-1 rounded-full bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700" do
+              = t("navigator.open_lesson", **terms)
+              %span{ "aria-hidden": "true" } ▶
+      %ol.mt-3.flex.flex-col{ class: "gap-1.5" }
+        - captions = { "subject" => t("navigator.captions.subjects", count: navigator.subjects.size, **terms), "course" => t("navigator.captions.courses", count: navigator.courses_for(subject).size, name: subject.name, **terms), "lesson" => (course ? t("navigator.captions.lessons", count: navigator.lessons_for(course).size, name: course.title, **terms) : ""), "inside" => (lesson ? t("navigator.captions.inside", name: lesson.title) : "") }
+        - layers.each_with_index do |layer, index|
+          - key = layer[:key]
+          - title = t("navigator.levels.#{key}.title", **terms)
+          %li.rounded-lg{ class: layer[:tint] }
+            .flex.flex-col.gap-2.px-4.py-3{ class: "lg:flex-row lg:items-center lg:gap-3" }
+              .shrink-0{ class: "lg:w-56" }
+                %p.flex.items-center.gap-2
+                  %span.flex.size-6.shrink-0.items-center.justify-center.rounded-full.bg-indigo-900.text-xs.font-bold.text-white{ "aria-hidden": "true" }= index + 1
+                  %span.font-semibold.text-gray-900.dark:text-gray-100= title
+                  = info_tip(t("navigator.levels.#{key}.body", **terms), label: t("navigator.about_level", level: title), heading: t("navigator.levels.#{key}.tag", **terms))
+                -# What this layer is showing right now, e.g. "4 modules in Leading with Empathy".
+                %p.mt-1.text-xs.text-gray-600.dark:text-gray-300{ "aria-live": "polite", data: { navigator_target: "caption", level: key } }= captions[key]
+              .min-w-0.flex-1
+                - case key
+                - when "subject"
+                  = render layout: "navigator/strip", locals: { level: "subject", parent: nil, shown: true, caption: t("navigator.captions.subjects", count: navigator.subjects.size, **terms) } do
+                    - navigator.subjects.each do |item|
+                      - courses = navigator.courses_for(item)
+                      %li.shrink-0.snap-start{ class: "w-48 sm:w-56", data: { navigator_target: "item", level: "subject", id: item.id, name: item.name, url: subject_path(item) } }
+                        %div{ class: card }
+                          %button{ type: "button", class: select_button, "aria-pressed": (item == subject).to_s, data: { action: "navigator#select" } }
+                            %span.font-semibold.text-gray-900.dark:text-gray-100= item.name
+                            %span.text-xs.text-gray-500= t("subjects.index.courses_count", count: courses.size, **terms)
+                            - if item.description.present?
+                              %span.line-clamp-2.text-xs.text-gray-600.dark:text-gray-400= item.description
+                          = link_to t("navigator.open_subject", **terms), subject_path(item), class: open_link
+
+                - when "course"
+                  - navigator.subjects.each do |parent|
+                    - courses = navigator.courses_for(parent)
+                    - chosen = navigator.selected_course_for(parent)
+                    = render layout: "navigator/strip", locals: { level: "course", parent: parent.id, shown: parent == subject, caption: t("navigator.captions.courses", count: courses.size, name: parent.name, **terms) } do
+                      - courses.each do |item|
+                        - lessons = navigator.lessons_for(item)
+                        - done = navigator.completed_count(item)
+                        - prerequisites_missing = missing_prerequisites_for_viewer(item).any?
+                        %li.shrink-0.snap-start{ class: "w-52 sm:w-64", data: { navigator_target: "item", level: "course", id: item.id, name: item.title, url: course_path(item) } }
+                          %div{ class: card }
+                            %button{ type: "button", class: select_button, "aria-pressed": (item == chosen).to_s, data: { action: "navigator#select" } }
+                              %span.flex.w-full.items-start.justify-between.gap-2
+                                %span.font-semibold.text-gray-900.dark:text-gray-100= item.title
+                                - if prerequisites_missing
+                                  %span.text-gray-400= padlock_icon(label: t("navigator.states.locked"))
+                              %span.text-xs.text-gray-500= t("home.your_path.lessons_count", count: lessons.size, lessons_l: terms[:lessons_l])
+                              - if navigator.enrolled?(item) && lessons.any?
+                                - pct = lessons.empty? ? 0 : (done * 100 / lessons.size)
+                                %span.mt-1.flex.w-full.items-center.gap-2
+                                  %span.block.flex-1.overflow-hidden.rounded-full.bg-gray-200.dark:bg-gray-700{ class: "h-1.5" }
+                                    %span.block.h-full.rounded-full.bg-emerald-500{ style: "width: #{pct}%" }
+                                  %span.text-xs.font-semibold.text-emerald-700.dark:text-emerald-300= "#{done}/#{lessons.size}"
+                            = link_to t("navigator.open_course", **terms), course_path(item), class: open_link
+
+                - when "lesson"
+                  - navigator.subjects.each do |grand|
+                    - navigator.courses_for(grand).each do |parent|
+                      - lessons = navigator.lessons_for(parent)
+                      - chosen = navigator.selected_lesson_for(parent)
+                      - locks = locked_lessons_for_viewer(parent)
+                      = render layout: "navigator/strip", locals: { level: "lesson", parent: parent.id, shown: parent == course, caption: t("navigator.captions.lessons", count: lessons.size, name: parent.title, **terms) } do
+                        - if lessons.empty?
+                          %li.py-3.text-sm.text-gray-500= t("navigator.empty_lessons", **terms)
+                        - lessons.each_with_index do |item, position|
+                          - state = locks[item.id] ? :locked : navigator.progress_for(item)
+                          %li.shrink-0.snap-start{ class: "w-44 sm:w-52", data: { navigator_target: "item", level: "lesson", id: item.id, name: item.title, url: course_lesson_path(parent, item) } }
+                            %div{ class: card }
+                              %button{ type: "button", class: select_button, "aria-pressed": (item == chosen).to_s, data: { action: "navigator#select" } }
+                                %span.flex.w-full.items-center.justify-between.gap-2
+                                  %span.flex.size-6.items-center.justify-center.rounded-full.text-xs.font-bold{ class: { completed: "bg-emerald-500 text-white", in_progress: "bg-amber-400 text-indigo-950", locked: "bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-300" }.fetch(state, "bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-100") }
+                                    - if state == :completed
+                                      ✓
+                                    - elsif state == :locked
+                                      = padlock_icon(size_class: "h-3 w-3")
+                                    - else
+                                      = position + 1
+                                  - if item.id == navigator.here_lesson_id
+                                    %span.rounded-full.bg-amber-400.px-2.font-bold.uppercase.tracking-wide.text-indigo-950{ class: "py-0.5 text-[10px]" }= t("navigator.you_are_here")
+                                  - elsif state
+                                    %span.font-medium.text-gray-500{ class: "text-[11px]" }= t("navigator.states.#{state}")
+                                %span.line-clamp-2.text-sm.font-semibold.text-gray-900.dark:text-gray-100= item.title
+                              = link_to t("navigator.open_lesson_card", **terms), course_lesson_path(parent, item), { class: open_link }.deep_merge(locked_lesson_link_attributes(parent, locks[item.id]))
+
+                - when "inside"
+                  -# Shown while no lesson is picked (for example a course with no lessons yet).
+                  %div{ class: ("hidden" if lesson), data: { navigator_target: "group", level: "inside", parent: "none" } }
+                    %p.py-3.text-sm.text-gray-600.dark:text-gray-300= t("navigator.pick_a_lesson", **terms)
+                  - navigator.subjects.each do |grand|
+                    - navigator.courses_for(grand).each do |parent|
+                      - locks = locked_lessons_for_viewer(parent)
+                      - navigator.lessons_for(parent).each do |item|
+                        - state = navigator.progress_for(item)
+                        - tile = "flex w-40 shrink-0 snap-start flex-col gap-0.5 rounded-lg border border-gray-200 bg-white p-3 text-xs shadow-sm dark:border-gray-700 dark:bg-gray-900"
+                        = render layout: "navigator/strip", locals: { level: "inside", parent: item.id, shown: item == lesson, caption: t("navigator.captions.inside", name: item.title) } do
+                          - item.lesson_materials.each do |material|
+                            %li{ class: tile }
+                              %span.font-semibold.uppercase.tracking-wide.text-amber-700.dark:text-amber-300= t("navigator.material_kinds.#{material.kind}", default: t("navigator.chips.materials"))
+                              %span.line-clamp-2.text-gray-800.dark:text-gray-200= material.title
+                          - if item.questions.any?
+                            %li{ class: tile }
+                              %span.font-semibold.uppercase.tracking-wide.text-amber-700.dark:text-amber-300= t("navigator.chips.questions")
+                              %span.text-gray-800.dark:text-gray-200= t("home.your_path.questions", count: item.questions.size)
+                          - if item.cbai_token.present?
+                            %li{ class: tile }
+                              %span.font-semibold.uppercase.tracking-wide.text-amber-700.dark:text-amber-300= t("home.your_path.ai_tutor")
+                              %span.text-gray-800.dark:text-gray-200= t("navigator.ai_tutor_hint")
+                          %li{ class: tile }
+                            %span.font-semibold.uppercase.tracking-wide.text-amber-700.dark:text-amber-300= t("navigator.chips.rating")
+                            %span.text-gray-800.dark:text-gray-200= t("navigator.rating_hint")
+                          %li{ class: tile }
+                            %span.font-semibold.uppercase.tracking-wide.text-amber-700.dark:text-amber-300= t("navigator.chips.progress")
+                            %span.text-gray-800.dark:text-gray-200= locks[item.id] ? t("navigator.states.locked") : t("navigator.progress_states.#{state || 'not_started'}")
+
+  - else
+    %p.mt-4.text-sm.text-gray-500= t("navigator.path", **terms)

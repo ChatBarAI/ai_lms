@@ -2,8 +2,6 @@
 
 %h1.text-2xl.font-bold.mb-4= terms[:subjects]
 
-= render "subjects/guide", example_subject: @subjects.first
-
 .grid.grid-cols-1.sm:grid-cols-2.md:grid-cols-3.gap-4
   - @subjects.each do |subject|
     = render "subjects/card", subject: subject
