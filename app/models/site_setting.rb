@@ -73,7 +73,7 @@ class SiteSetting < ApplicationRecord
   THEME_MODES = %w[system light dark].freeze
   COLOR_FIELDS = %w[
     page_bg_light page_fg_light nav_bg_light nav_fg_light admin_nav_bg_light admin_nav_fg_light
-    card_bg_light card_bg_dark
+    card_bg_light card_bg_dark lead_accent_light lead_accent_dark
     page_bg_dark page_fg_dark nav_bg_dark nav_fg_dark admin_nav_bg_dark admin_nav_fg_dark btn_primary_bg_light btn_primary_fg_light btn_primary_bg_dark btn_primary_fg_dark
     btn_success_bg_light btn_success_fg_light btn_success_bg_dark btn_success_fg_dark
     btn_danger_bg_light btn_danger_fg_light btn_danger_bg_dark btn_danger_fg_dark  ].freeze
