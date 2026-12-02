@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_11_29_120000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_02_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -522,6 +522,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_29_120000) do
     t.string "anam_sdk_version"
     t.string "daily_sdk_version"
     t.integer "ai_tutor_hidden_tab_seconds"
+    t.string "lead_accent_light", default: "#f59e0b"
+    t.string "lead_accent_dark", default: "#f59e0b"
   end
 
   create_table "subjects", force: :cascade do |t|
