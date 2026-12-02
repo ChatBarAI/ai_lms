@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* Content-type icons (see ContentIconsHelper). The SVG file is used as a mask, so the
+   icon takes its colour from the text colour and an uploaded file is never executed. */
+.cb-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  background-color: currentColor;
+  -webkit-mask: var(--cb-icon) center / contain no-repeat;
+  mask: var(--cb-icon) center / contain no-repeat;
+}
+
 /* Shared switch-style checkbox used by toggle_switch_field/toggle_switch_tag. */
 .cb-toggle-track {
   position: relative;

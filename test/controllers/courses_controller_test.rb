@@ -168,6 +168,17 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_select "img[class~=h-40]", count: 0
   end
 
+  test "course page shows the subject and course breadcrumb" do
+    get course_path(courses(:algebra))
+
+    assert_response :success
+    assert_select "nav#course-breadcrumb" do
+      assert_select "a[href=?]", subject_path(subjects(:math)), text: "Mathematics"
+      assert_select "[aria-current='page']", text: "Algebra"
+      assert_select "[aria-current='page'] .cb-icon[style*='icons/default/course']"
+    end
+  end
+
   test "owner edit page shows subject and course breadcrumb" do
     sign_in users(:instructor)
 

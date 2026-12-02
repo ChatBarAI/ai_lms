@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_02_120000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_02_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -440,6 +440,14 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_02_120000) do
     t.index ["lesson_id"], name: "index_ratings_on_lesson_id"
     t.index ["user_id", "lesson_id"], name: "index_ratings_on_user_id_and_lesson_id", unique: true
     t.index ["user_id"], name: "index_ratings_on_user_id"
+  end
+
+  create_table "site_icons", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "svg", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_site_icons_on_name", unique: true
   end
 
   create_table "site_settings", force: :cascade do |t|

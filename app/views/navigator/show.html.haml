@@ -5,7 +5,15 @@
 - navigator = @navigator
 
 %section#navigator.lead-card.rounded-xl.border.border-gray-200.bg-white.p-6.shadow-sm.dark:border-gray-700{ "aria-labelledby": "navigator-heading" }
-  %h1#navigator-heading.text-xs.font-semibold.uppercase.tracking-widest.text-amber-700= t("navigator.eyebrow")
+  .flex.flex-wrap.items-center.justify-between.gap-3
+    %h1#navigator-heading.inline-flex.items-center.text-xs.font-semibold.uppercase.tracking-widest.text-amber-700{ class: "gap-1.5" }
+      = content_icon(:navigator, size_class: "h-4 w-4")
+      %span= t("navigator.eyebrow")
+    -# The way back to the home page's "Your path" panel (which links here with "Explore in the navigator").
+    - if user_signed_in?
+      = link_to root_path, class: "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1.5 text-sm font-medium text-indigo-950 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-800" do
+        = content_icon(:learning_path, size_class: "h-4 w-4")
+        = navigator.here_lesson_id ? t("home.your_path.label_continue") : t("home.your_path.label_start")
 
   - if navigator.any?
     - subject = navigator.selected_subject
@@ -22,6 +30,7 @@
             -# Top row: the level and its info tip on the left; what the layer shows right now (e.g. "4 modules in Leading with Empathy") on the right.
             .flex.flex-wrap.items-center.gap-x-2.gap-y-1
               %span.flex.size-6.shrink-0.items-center.justify-center.rounded-full.bg-indigo-900.text-xs.font-bold.text-white{ "aria-hidden": "true" }= index + 1
+              = content_icon(layer[:icon], class_name: "text-indigo-700 dark:text-indigo-300")
               %span.font-semibold.text-gray-900.dark:text-gray-100= title
               = info_tip(t("navigator.levels.#{key}.body", **terms), label: t("navigator.about_level", level: title), heading: t("navigator.levels.#{key}.tag", **terms))
               %p.ml-auto.text-right.text-xs.text-gray-600.dark:text-gray-300{ "aria-live": "polite", data: { navigator_target: "caption", level: key } }= captions[key]

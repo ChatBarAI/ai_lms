@@ -5,9 +5,13 @@
 - if primary
   %section#your-path.lead-card.mb-8.rounded-xl.border.border-gray-200.dark:border-gray-700.bg-white.p-6.shadow-sm{ "aria-labelledby": "your-path-heading" }
     .flex.flex-wrap.items-center.justify-between.gap-3
-      %h2#your-path-heading.text-xs.font-semibold.uppercase.tracking-widest.text-amber-700= primary.started? ? t("home.your_path.label_continue") : t("home.your_path.label_start")
+      %h2#your-path-heading.inline-flex.items-center.text-xs.font-semibold.uppercase.tracking-widest.text-amber-700{ class: "gap-1.5" }
+        = content_icon(:learning_path, size_class: "h-4 w-4")
+        %span= primary.started? ? t("home.your_path.label_continue") : t("home.your_path.label_start")
       - if subjects_enabled?
-        = link_to t("home.your_path.how_it_works", **terms), navigator_path, class: "inline-flex shrink-0 items-center rounded-full border border-gray-300 px-3 py-1.5 text-sm font-medium text-indigo-950 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-800"
+        = link_to navigator_path, class: "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1.5 text-sm font-medium text-indigo-950 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-800" do
+          = content_icon(:navigator, size_class: "h-4 w-4")
+          = t("home.your_path.how_it_works", **terms)
 
     = render "home/your_path_steps", path: primary
 
@@ -19,7 +23,7 @@
           - others.each do |path|
             %details.group.rounded-lg.border.border-gray-200.dark:border-gray-700
               %summary.flex.cursor-pointer.list-none.items-center.gap-3.px-4.py-3
-                %span.text-gray-400.transition-transform.group-open:rotate-90{ "aria-hidden": "true" } ▶
+                = content_icon(:expand, size_class: "h-4 w-4", class_name: "text-gray-400 transition-transform group-open:rotate-90")
                 %span.min-w-0.flex-1
                   %span.block.truncate.font-medium.text-gray-900.dark:text-gray-100= path.course.title
                   - if path.subject && subjects_enabled?
@@ -29,6 +33,8 @@
                     %span.block.h-full.rounded-full.bg-emerald-500{ style: "width: #{path.percentage}%" }
                 %span.w-10.text-right.text-xs.font-semibold.text-gray-600.dark:text-gray-300= "#{path.percentage}%"
                 - if path.next_lesson
-                  = link_to t("home.your_path.continue"), course_lesson_path(path.course, path.next_lesson), class: "rounded-full bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700"
+                  = link_to course_lesson_path(path.course, path.next_lesson), class: "inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700" do
+                    = content_icon(:lesson, size_class: "h-3.5 w-3.5")
+                    = t("home.your_path.continue")
               .border-t.border-gray-200.px-4.pb-4.dark:border-gray-700
                 = render "home/your_path_steps", path: path

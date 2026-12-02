@@ -81,6 +81,22 @@ class NavigatorControllerTest < ActionDispatch::IntegrationTest
     assert_select "button[data-navigator-target=home]", text: "Back to where I am"
   end
 
+  test "navigator links back to the home page's Your path panel" do
+    sign_in users(:student)
+
+    get navigator_path
+
+    assert_response :success
+    assert_select "#navigator a[href=?]", root_path, text: "Pick up where you left off"
+  end
+
+  test "guests get no link back to Your path" do
+    get navigator_path
+
+    assert_response :success
+    assert_select "#navigator a[href=?]", root_path, count: 0
+  end
+
   test "navigator shows the same course progress as the home page" do
     sign_in users(:student)
     expected = LearningPath.for(users(:student)).first.percentage

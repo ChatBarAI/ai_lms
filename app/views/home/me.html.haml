@@ -2,9 +2,13 @@
 
 .mb-8.flex.flex-wrap.items-end.justify-between.gap-4
   %div
-    %h1.text-3xl.font-bold.tracking-tight= t(".heading")
+    %h1.flex.items-center.gap-2.text-3xl.font-bold.tracking-tight
+      = content_icon(:learning_path, size_class: "h-8 w-8", class_name: "text-indigo-600 dark:text-indigo-400")
+      %span= t(".heading")
     %p.mt-2.text-sm.text-gray-500= t(".subtitle")
-  = link_to t(".browse_courses", **terms), courses_path, class: "inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
+  = link_to courses_path, class: "inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-indigo-500" do
+    = content_icon(:course, size_class: "h-4 w-4")
+    = t(".browse_courses", **terms)
 
 - if @enrollments.empty?
   .bg-white.border.border-gray-200.rounded-xl.p-8.text-center
@@ -16,7 +20,9 @@
 
   .grid.grid-cols-1.gap-6.lg:grid-cols-2
     .min-w-0.rounded-xl.border.border-gray-200.bg-white.p-5.sm:p-6
-      %h2.font-semibold= t(".course_completion", **terms)
+      %h2.flex.items-center.gap-2.font-semibold
+        = content_icon(:completed, class_name: "text-indigo-600 dark:text-indigo-400")
+        %span= t(".course_completion", **terms)
       %p.mt-1.text-xs.text-gray-500= t(".course_completion_hint", **terms)
       .mt-6.space-y-5
         - @enrollments.each do |enrollment|
@@ -29,6 +35,8 @@
               .h-full.rounded-full.bg-indigo-500{ style: "width: #{percentage.clamp(0, 100)}%" }
 
     .min-w-0.rounded-xl.border.border-gray-200.bg-white.p-5.sm:p-6
-      %h2.font-semibold= t(".lessons_per_week", **terms)
+      %h2.flex.items-center.gap-2.font-semibold
+        = content_icon(:progress, class_name: "text-indigo-600 dark:text-indigo-400")
+        %span= t(".lessons_per_week", **terms)
       %p.mt-1.mb-4.text-xs.text-gray-500= t(".last_12_weeks")
       = svg_chart @completed_per_week, type: :line, color: "#10b981", height: 180

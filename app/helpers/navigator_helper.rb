@@ -1,10 +1,10 @@
 # Shared pieces of the Navigator page (app/views/navigator).
 module NavigatorHelper
   NAVIGATOR_LAYERS = [
-    { key: "subject", tint: "bg-amber-50 dark:bg-amber-900/25" },
-    { key: "course", tint: "bg-indigo-50 dark:bg-indigo-950/50" },
-    { key: "lesson", tint: "bg-indigo-100 dark:bg-indigo-900/40" },
-    { key: "inside", tint: "bg-indigo-200 dark:bg-indigo-800/50" }
+    { key: "subject", icon: :subject, tint: "bg-amber-50 dark:bg-amber-900/25" },
+    { key: "course", icon: :course, tint: "bg-indigo-50 dark:bg-indigo-950/50" },
+    { key: "lesson", icon: :lesson, tint: "bg-indigo-100 dark:bg-indigo-900/40" },
+    { key: "inside", icon: :materials, tint: "bg-indigo-200 dark:bg-indigo-800/50" }
   ].freeze
 
   # A selectable card. Selected: indigo border and ring. Keyboard focus rings the

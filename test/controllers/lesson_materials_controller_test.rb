@@ -1001,6 +1001,8 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "nav#lesson-breadcrumb a[href=?]", course_path(@course)
     assert_select "nav#lesson-breadcrumb [aria-current='page']", text: /Intro to Algebra/
+    assert_select "nav#lesson-breadcrumb a[href=?] .cb-icon[aria-hidden='true']", course_path(@course)
+    assert_select "nav#lesson-breadcrumb [aria-current='page'] .cb-icon[style*='icons/default/lesson']"
   end
 
   test "index is drag-sortable for the lesson owner" do

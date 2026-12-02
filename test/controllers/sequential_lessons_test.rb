@@ -76,13 +76,13 @@ class SequentialLessonsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href=?]:not([data-controller])", course_lesson_path(@course, @intro)
     assert_select locked_link, course_lesson_path(@course, @advanced), course_lesson_path(@course, @intro)
-    assert_select "svg[aria-label=?]", I18n.t("locked.label")
+    assert_select ".cb-icon[aria-label=?]", I18n.t("locked.label")
     assert_select "#locked-dialog[role=dialog].hidden"
 
     get course_lesson_path(@course, @intro)
     assert_response :success
     assert_select "#lesson-course-sidebar #{locked_link}", course_lesson_path(@course, @advanced), course_lesson_path(@course, @intro)
-    assert_select "#lesson-course-sidebar svg[aria-label=?]", I18n.t("locked.label")
+    assert_select "#lesson-course-sidebar .cb-icon[aria-label=?]", I18n.t("locked.label")
     assert_select "#locked-dialog [data-dialog-fill=link]"
   end
 

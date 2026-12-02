@@ -1,7 +1,9 @@
 - content_for :title, t(".title", **terms)
 
 .flex.items-center.justify-between.mb-4
-  %h1.text-2xl.font-bold= terms[:courses]
+  %h1.flex.items-center.gap-2.text-2xl.font-bold
+    = content_icon(:course, size_class: "h-7 w-7", class_name: "text-indigo-600 dark:text-indigo-400")
+    %span= terms[:courses]
   .flex.items-center.gap-2
     = form_with url: courses_path, method: :get, class: "flex items-center gap-2" do |f|
       - if params[:mine].present?
@@ -9,7 +11,9 @@
       = f.label :sort, t(".sort_by"), class: "text-sm font-medium text-gray-700"
       = f.select :sort, [[t(".publication_date"), "published_at"], [t(".learning_order"), "learning_order"]], { selected: @sort }, { onchange: "this.form.requestSubmit()", class: "border border-gray-300 rounded px-3 py-2 bg-white text-sm" }
     - if user_signed_in? && (current_user.instructor? || current_user.admin?)
-      = link_to t(".new", **terms), new_course_path, class: "px-3 py-1.5 rounded bg-indigo-600 text-white hover:bg-indigo-700 text-sm"
+      = link_to new_course_path, class: "inline-flex items-center gap-1 px-3 py-1.5 rounded-full font-medium bg-indigo-600 text-white hover:bg-indigo-700 text-sm" do
+        = content_icon(:add, size_class: "h-4 w-4")
+        = t(".new", **terms)
 
 - if @courses.any?
   .grid.grid-cols-1.sm:grid-cols-2.lg:grid-cols-3.gap-4

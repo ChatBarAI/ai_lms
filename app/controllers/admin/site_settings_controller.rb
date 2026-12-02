@@ -41,8 +41,13 @@ class Admin::SiteSettingsController < Admin::BaseController
     "terminology" => "Terminology",
     "hero" => "Home page hero",
     "certificates" => "Certificates",
-    "integration" => "Integration"
+    "integration" => "Integration",
+    "icons" => "Icons"
   }.freeze
+
+  # Tabs whose forms post to their own controller (Icons → Admin::SiteIconsController),
+  # so they can be opened with ?section= but are never saved through #update.
+  OWN_FORM_SECTIONS = %w[icons].freeze
 
   SECTION_ATTACHMENT_PURGE_FLAGS = {
     "branding" => {
@@ -60,7 +65,8 @@ class Admin::SiteSettingsController < Admin::BaseController
   PURGEABLE_ATTACHMENTS = SECTION_ATTACHMENT_PURGE_FLAGS.values.flat_map(&:keys).freeze
 
   def edit
-    @active_section = current_section
+    requested = params[:section].to_s
+    @active_section = OWN_FORM_SECTIONS.include?(requested) ? requested : current_section
     @current_base_url = request.base_url
     @redis_info = probe_redis
     @sidekiq_status = SidekiqStatus.current

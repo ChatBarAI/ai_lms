@@ -1,22 +1,33 @@
 -# locals: lesson, path (LearningPath). What a lesson contains, one tile each.
 - tile_label = "font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300"
 - tile_text = "text-gray-800 dark:text-gray-200"
+- tile_icon = "text-amber-700 dark:text-amber-300"
 - lesson.lesson_materials.each do |material|
   %li{ class: NavigatorHelper::NAVIGATOR_TILE }
-    %span{ class: tile_label }= t("navigator.material_kinds.#{material.kind}", default: t("navigator.chips.materials"))
+    %span.inline-flex.items-center{ class: "gap-1.5 #{tile_label}" }
+      = lesson_material_icon(material, size_class: "h-3.5 w-3.5", class_name: tile_icon)
+      = t("navigator.material_kinds.#{material.kind}", default: t("navigator.chips.materials"))
     %span.line-clamp-2{ class: tile_text }= material.title
 - if lesson.questions.any?
   %li{ class: NavigatorHelper::NAVIGATOR_TILE }
-    %span{ class: tile_label }= t("navigator.chips.questions")
+    %span.inline-flex.items-center{ class: "gap-1.5 #{tile_label}" }
+      = content_icon(:quiz, size_class: "h-3.5 w-3.5", class_name: tile_icon)
+      = t("navigator.chips.questions")
     %span{ class: tile_text }= t("learning_path.questions", count: lesson.questions.size)
 - if lesson.cbai_token.present?
   %li{ class: NavigatorHelper::NAVIGATOR_TILE }
-    %span{ class: tile_label }= t("learning_path.ai_tutor")
+    %span.inline-flex.items-center{ class: "gap-1.5 #{tile_label}" }
+      = content_icon(:ai_tutor, size_class: "h-3.5 w-3.5", class_name: tile_icon)
+      = t("learning_path.ai_tutor")
     %span{ class: tile_text }= t("navigator.ai_tutor_hint")
 %li{ class: NavigatorHelper::NAVIGATOR_TILE }
-  %span{ class: tile_label }= t("navigator.chips.rating")
+  %span.inline-flex.items-center{ class: "gap-1.5 #{tile_label}" }
+    = content_icon(:rating, size_class: "h-3.5 w-3.5", class_name: tile_icon)
+    = t("navigator.chips.rating")
   %span{ class: tile_text }= t("navigator.rating_hint")
 %li{ class: NavigatorHelper::NAVIGATOR_TILE }
-  %span{ class: tile_label }= t("navigator.chips.progress")
+  %span.inline-flex.items-center{ class: "gap-1.5 #{tile_label}" }
+    = content_icon(:progress, size_class: "h-3.5 w-3.5", class_name: tile_icon)
+    = t("navigator.chips.progress")
   - state = path.state_for(lesson)
   %span{ class: tile_text }= state == :locked ? lesson_state_label(:locked) : t("learning_path.progress.#{state || 'not_started'}")
