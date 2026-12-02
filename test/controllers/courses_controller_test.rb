@@ -31,6 +31,32 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_operator response.body.index("Physics 101"), :<, response.body.index("Algebra")
   end
 
+  test "index pages the catalogue and keeps the sort across pages" do
+    CoursesController::CATALOGUE_PAGE_SIZE.times do |index|
+      courses(:algebra).dup.update!(title: "Extra #{index}", slug: "extra-#{index}", published_at: index.days.ago)
+    end
+
+    get courses_path
+
+    assert_response :success
+    assert_match(/Extra 0/, response.body)
+    assert_no_match(/Algebra/, response.body)
+    assert_select "a[href*='page=2']"
+
+    get courses_path(page: 2, sort: "published_at")
+
+    assert_response :success
+    assert_match(/Algebra/, response.body)
+    assert_no_match(/Extra 0/, response.body)
+    assert_select "select[name=sort] option[selected][value=published_at]"
+  end
+
+  test "index sends a page past the end to the last page" do
+    get courses_path(page: 9)
+
+    assert_redirected_to courses_path(page: 1)
+  end
+
   test "index defaults to publication date and ignores unknown sorts" do
     get courses_path(sort: "not-a-column")
 

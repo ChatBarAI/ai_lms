@@ -2,18 +2,25 @@
 # courses in learning order, and a LearningPath per course for its published
 # lessons, lesson state, progress and next lesson.
 #
-# The starting selection is the viewer's current path (their most recent
+# The viewer's own place ("home") is their current path (their most recent
 # unfinished enrolment and its next lesson), otherwise the first lesson of the
 # first course with lessons in the first subject.
+#
+# The starting selection is home, unless the URL asks for a course (and lesson)
+# with ?course=<slug>&lesson=<id>, so a selection can be shared and survives Back.
+# A course or lesson the viewer cannot see is ignored.
 class Navigator
   attr_reader :user
 
   # locks: ->(course) { { lesson_id => blocker } } — the viewer's locks from
   # LessonGating#locked_lessons_for_viewer (prerequisites, lesson order, editors).
-  def initialize(user, locks:, subjects_enabled: true)
+  # course_param / lesson_param: the ?course= slug (or id) and ?lesson= id.
+  def initialize(user, locks:, subjects_enabled: true, course_param: nil, lesson_param: nil)
     @user = user
     @locks = locks
     @subjects_enabled = subjects_enabled
+    @course_param = course_param.to_s.presence
+    @lesson_param = lesson_param.to_s.presence
   end
 
   def subjects_enabled?
@@ -61,22 +68,29 @@ class Navigator
   def selected_subject
     return unless subjects_enabled?
 
-    @selected_subject ||= subjects.find { |subject| subject.id == current_path&.subject&.id } || subjects.first
+    @selected_subject ||= subjects.find { |subject| subject.id == requested_course&.subject_id } || home_subject
   end
 
   def selected_course
     @selected_course ||= selected_course_for(selected_subject)
   end
 
+  # The course a subject's strip starts on: the requested course, else the viewer's own, else the first with lessons.
   def selected_course_for(subject)
     courses = courses_for(subject)
-    (courses.find { |course| course.id == current_path&.course&.id } if subject == selected_subject) ||
-      courses.find { |course| path_for(course).lessons.any? } || courses.first
+    (requested_course if courses.include?(requested_course)) || home_course_for(subject)
   end
 
   def selected_lesson_for(course)
-    path = path_for(course)
-    path.next_lesson || path.lessons.first
+    (requested_lesson if course == requested_course) || home_lesson_for(course)
+  end
+
+  # Ids of the viewer's own place, top level first (subject, course, lesson), for "Back to where I am".
+  def home_ids
+    subject = home_subject if subjects_enabled?
+    course = home_course_for(subject)
+    lesson = course && home_lesson_for(course)
+    [ subject, course, lesson ].compact.map { |record| record.id.to_s }
   end
 
   # The viewer's "you are here" lesson, if they have started something.
@@ -85,6 +99,33 @@ class Navigator
   end
 
   private
+
+  def home_subject
+    subjects.find { |subject| subject.id == current_path&.subject&.id } || subjects.first
+  end
+
+  def home_course_for(subject)
+    courses = courses_for(subject)
+    courses.find { |course| course.id == current_path&.course&.id } ||
+      courses.find { |course| path_for(course).lessons.any? } || courses.first
+  end
+
+  def home_lesson_for(course)
+    path = path_for(course)
+    path.next_lesson || path.lessons.first
+  end
+
+  def requested_course
+    return @requested_course if defined?(@requested_course)
+
+    @requested_course = @course_param && courses.find { |course| [ course.to_param, course.id.to_s ].include?(@course_param) }
+  end
+
+  def requested_lesson
+    return @requested_lesson if defined?(@requested_lesson)
+
+    @requested_lesson = @lesson_param && requested_course && path_for(requested_course).lessons.find { |lesson| lesson.id.to_s == @lesson_param }
+  end
 
   def courses_by_subject
     @courses_by_subject ||= courses.group_by(&:subject_id)

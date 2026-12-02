@@ -19,5 +19,6 @@
   .grid.grid-cols-1.sm:grid-cols-2.lg:grid-cols-3.gap-4
     - @courses.each do |course|
       = render "courses/card", course: course
+  .mt-6= raw @pagy.series_nav if @pagy.pages > 1
 - else
   %p.text-gray-500= t(".empty", **terms)

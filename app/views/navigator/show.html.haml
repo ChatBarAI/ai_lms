@@ -1,7 +1,7 @@
 - content_for :title, t("navigator.title")
 -# The Navigator: four stacked layers (subject, course, lesson, inside a lesson), each a
 -# scrolling strip of the real catalogue. Picking an item fills the layer below.
--# The starting selection is the viewer's own place (see Navigator#current_path).
+-# The starting selection is the viewer's own place, or ?course=<slug>&lesson=<id> (see Navigator).
 - navigator = @navigator
 
 %section#navigator.lead-card.rounded-xl.border.border-gray-200.bg-white.p-6.shadow-sm.dark:border-gray-700{ "aria-labelledby": "navigator-heading" }
@@ -20,7 +20,7 @@
     - course = navigator.selected_course
     - lesson = course && navigator.selected_lesson_for(course)
     - captions = navigator_start_captions(navigator, subject, course, lesson)
-    %div{ data: { controller: "navigator", action: "keydown@window->navigator#keydown" } }
+    %div{ data: { controller: "navigator", action: "keydown@window->navigator#keydown", navigator_home_value: navigator.home_ids.to_json } }
       = render "navigator/path_bar", navigator:, subject:, course:, lesson:
       %ol.mt-3.flex.flex-col{ class: "gap-1.5" }
         - navigator_layers(navigator).each_with_index do |layer, index|

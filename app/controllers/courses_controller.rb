@@ -1,12 +1,18 @@
 class CoursesController < ApplicationController
-  include LearningReports
+  include LearningReports # also brings in Pagy::Method
+
+  # 24 fills whole rows in both the two- and three-column grid.
+  CATALOGUE_PAGE_SIZE = 24
   before_action :authenticate_user!, only: [ :report, :new, :create, :edit, :update, :destroy, :certificate_layout, :update_certificate_layout ]
   load_and_authorize_resource find_by: :slug
 
   def index
     @sort = params[:sort] == "learning_order" ? "learning_order" : "published_at"
     scope = params[:mine] && current_user ? current_user.owned_courses : Course.catalog_visible_to(current_user)
-    @courses = scope.includes(:tags, :prerequisite_courses).merge(Course.catalog_order(@sort))
+    @pagy, @courses = pagy(:offset, scope.includes(:tags, :prerequisite_courses).merge(Course.catalog_order(@sort)),
+                           limit: CATALOGUE_PAGE_SIZE)
+    # A page past the end (e.g. an old link after courses were unpublished) goes to the last page.
+    redirect_to url_for(request.query_parameters.merge(page: @pagy.last)) if @courses.empty? && @pagy.page > 1 && @pagy.count.positive?
   end
 
   def show

@@ -5,6 +5,7 @@ class NavigatorController < ApplicationController
 
   def show
     @navigator = Navigator.new(current_user, locks: method(:locked_lessons_for_viewer),
-                                            subjects_enabled: SiteSetting.current.subjects_enabled?)
+                                            subjects_enabled: SiteSetting.current.subjects_enabled?,
+                                            course_param: params[:course], lesson_param: params[:lesson])
   end
 end

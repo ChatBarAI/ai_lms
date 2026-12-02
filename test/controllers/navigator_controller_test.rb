@@ -167,4 +167,47 @@ class NavigatorControllerTest < ActionDispatch::IntegrationTest
       cards.each { |card| assert_select card, "span", text: "Locked" }
     end
   end
+
+  test "navigator starts on the course and lesson named in the URL" do
+    courses(:other_owner_course).update!(public_access_enabled: true)
+
+    get navigator_path(course: courses(:other_owner_course).slug, lesson: lessons(:physics_lesson).id)
+
+    assert_response :success
+    assert_select "li[data-level=subject][data-name=Science] button[aria-pressed=true]"
+    assert_select "li[data-level=course][data-name='Physics 101'][data-param=?] button[aria-pressed=true]", courses(:other_owner_course).slug
+    assert_select "[data-level=lesson][data-parent=?]:not([hidden])", courses(:other_owner_course).id.to_s do
+      assert_select "li[data-level=lesson][data-id=?] button[aria-pressed=true]", lessons(:physics_lesson).id.to_s
+    end
+    assert_select "a[data-navigator-target=crumb][data-level=course][href=?]", course_path(courses(:other_owner_course))
+    # "Back to where I am" still points at the viewer's own place, not the URL's.
+    home = [ subjects(:math), courses(:algebra), lessons(:intro) ].map { |record| record.id.to_s }
+    assert_select "[data-controller=navigator][data-navigator-home-value=?]", home.to_json
+  end
+
+  test "navigator picks a lesson from the URL within the course" do
+    get navigator_path(course: courses(:algebra).slug, lesson: lessons(:advanced).id)
+
+    assert_response :success
+    assert_select "li[data-level=lesson][data-id=?] button[aria-pressed=true]", lessons(:advanced).id.to_s
+    assert_select "li[data-level=lesson][data-id=?] button[aria-pressed=false]", lessons(:intro).id.to_s
+    assert_select "[data-level=inside][data-parent=?]:not([hidden])", lessons(:advanced).id.to_s
+  end
+
+  test "navigator ignores a URL course or lesson the viewer cannot see" do
+    get navigator_path(course: courses(:draft_course).slug)
+
+    assert_response :success
+    assert_select "li[data-level=course][data-name=Algebra] button[aria-pressed=true]"
+
+    get navigator_path(course: courses(:algebra).slug, lesson: lessons(:draft_lesson).id)
+
+    assert_response :success
+    assert_select "li[data-level=lesson][data-id=?] button[aria-pressed=true]", lessons(:intro).id.to_s
+
+    get navigator_path(course: courses(:algebra).slug, lesson: lessons(:physics_lesson).id)
+
+    assert_response :success
+    assert_select "li[data-level=lesson][data-id=?] button[aria-pressed=true]", lessons(:intro).id.to_s
+  end
 end

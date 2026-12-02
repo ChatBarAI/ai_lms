@@ -1,6 +1,6 @@
 -# locals: course, path (LearningPath), selected (bool)
 -# Progress uses the same LearningPath numbers as the home page's "Your path" panel.
-%li.shrink-0.snap-start{ class: "w-52 sm:w-64", data: { navigator_target: "item", level: "course", id: course.id, name: course.title, url: course_path(course), image: navigator_cover_url(course) } }
+%li.shrink-0.snap-start{ class: "w-52 sm:w-64", data: { navigator_target: "item", level: "course", id: course.id, param: course.to_param, name: course.title, url: course_path(course), image: navigator_cover_url(course) } }
   %div{ class: NavigatorHelper::NAVIGATOR_CARD }
     %button{ type: "button", class: NavigatorHelper::NAVIGATOR_SELECT_BUTTON, "aria-pressed": selected.to_s, data: { action: "navigator#select" } }
       %span.flex.w-full.items-start.justify-between.gap-2

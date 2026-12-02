@@ -4,13 +4,17 @@ import { Controller } from "@hotwired/stimulus"
 // inside the lesson). Picking an item in one layer shows its children in the
 // layer below and picks the remembered or first child, all the way down.
 // The server renders the starting selection, so the navigator works without JS.
+// The URL keeps the selection (?course=<slug>&lesson=<id>, left out at the viewer's
+// own place), so it can be shared and comes back when the student presses Back.
 const LEVELS = ["subject", "course", "lesson", "inside"]
 
 export default class extends Controller {
   static targets = ["item", "group", "caption", "preview", "crumb", "crumbItem", "strip", "openLesson", "home"]
+  // Ids of the viewer's own place, top level first, from the server (the page may start elsewhere via the URL).
+  static values = { home: Array }
 
   connect() {
-    this.homeIds = this.pressedItems().map(item => item.dataset.id)
+    this.homeIds = this.homeValue
     this.resizeObserver = new ResizeObserver(() => this.updateScrollButtons())
     this.stripTargets.forEach(strip => this.resizeObserver.observe(strip))
     this.pressedItems().forEach(item => this.revealInStrip(item, "instant"))
@@ -36,6 +40,7 @@ export default class extends Controller {
     const deepest = this.pressedItems().at(-1)
     if (deepest) this.choose(deepest)
     this.updateHomeButton()
+    this.updateUrl()
   }
 
   // Bound on window. Left and right move along a level, even before any card has focus
@@ -102,6 +107,7 @@ export default class extends Controller {
     this.choose(item)
     this.focusItem(item, focusOptions)
     this.updateHomeButton()
+    this.updateUrl()
   }
 
   // Focus a card's button and remember its level for the arrow keys.
@@ -204,11 +210,27 @@ export default class extends Controller {
   }
 
   updateHomeButton() {
-    if (!this.hasHomeTarget) return
+    if (this.hasHomeTarget) this.homeTarget.hidden = !this.isAwayFromHome()
+  }
 
+  // Put the selection in the URL without adding a history entry (each arrow key would
+  // otherwise be one), keeping Turbo's history state so Back and Forward still work.
+  updateUrl() {
+    const url = new URL(window.location.href)
+    url.searchParams.delete("course")
+    url.searchParams.delete("lesson")
+    if (this.isAwayFromHome()) {
+      const course = this.pressedIn("course")
+      const lesson = this.pressedIn("lesson")
+      if (course) url.searchParams.set("course", course.dataset.param)
+      if (course && lesson) url.searchParams.set("lesson", lesson.dataset.id)
+    }
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url)
+  }
+
+  isAwayFromHome() {
     const current = this.pressedItems().map(item => item.dataset.id)
-    const away = this.homeIds.some((id, index) => current[index] !== id)
-    this.homeTarget.hidden = !away
+    return this.homeIds.length !== current.length || this.homeIds.some((id, index) => current[index] !== id)
   }
 
   pressedIn(level) {
