@@ -1,15 +1,18 @@
-# Data for the Navigator page: every subject
-# with visible courses, their courses in learning order, each course's
-# published lessons and what is inside them, plus the viewer's progress.
+# Data for the Navigator page: every subject with visible courses, their
+# courses in learning order, and a LearningPath per course for its published
+# lessons, lesson state, progress and next lesson.
 #
 # The starting selection is the viewer's current path (their most recent
 # unfinished enrolment and its next lesson), otherwise the first lesson of the
-# first course of the first subject.
+# first course with lessons in the first subject.
 class Navigator
   attr_reader :user
 
-  def initialize(user)
+  # locks: ->(course) { { lesson_id => blocker } } — the viewer's locks from
+  # LessonGating#locked_lessons_for_viewer (prerequisites, lesson order, editors).
+  def initialize(user, locks:)
     @user = user
+    @locks = locks
   end
 
   def subjects
@@ -24,21 +27,11 @@ class Navigator
     courses_by_subject.fetch(subject.id, [])
   end
 
-  def lessons_for(course)
-    course.lessons.select { |lesson| lesson.published_at&.<=(Time.current) }
-  end
-
-  # :completed, :in_progress or nil for the viewer.
-  def progress_for(lesson)
-    progress_by_lesson[lesson.id]
-  end
-
-  def completed_count(course)
-    lessons_for(course).count { |lesson| progress_for(lesson) == :completed }
-  end
-
-  def enrolled?(course)
-    enrolled_course_ids.include?(course.id)
+  def path_for(course)
+    @paths ||= {}
+    @paths[course.id] ||= LearningPath.new(course, enrollments_by_course[course.id],
+                                           progress: progress_by_lesson,
+                                           locked_lesson_ids: @locks.call(course).keys.to_set)
   end
 
   def current_path
@@ -52,21 +45,18 @@ class Navigator
   end
 
   def selected_course
-    @selected_course ||= begin
-      courses = courses_for(selected_subject)
-      courses.find { |course| course.id == current_path&.course&.id } || first_with_lessons(courses)
-    end
+    @selected_course ||= selected_course_for(selected_subject)
   end
 
   def selected_course_for(subject)
-    subject == selected_subject ? selected_course : first_with_lessons(courses_for(subject))
+    courses = courses_for(subject)
+    (courses.find { |course| course.id == current_path&.course&.id } if subject == selected_subject) ||
+      courses.find { |course| path_for(course).lessons.any? } || courses.first
   end
 
   def selected_lesson_for(course)
-    lessons = lessons_for(course)
-    return current_path.next_lesson if current_path&.course&.id == course.id && lessons.include?(current_path.next_lesson)
-
-    lessons.find { |lesson| progress_for(lesson) != :completed } || lessons.first
+    path = path_for(course)
+    path.next_lesson || path.lessons.first
   end
 
   # The viewer's "you are here" lesson, if they have started something.
@@ -76,29 +66,26 @@ class Navigator
 
   private
 
-  def first_with_lessons(courses)
-    courses.find { |course| lessons_for(course).any? } || courses.first
-  end
-
   def courses_by_subject
     @courses_by_subject ||= Course.catalog_visible_to(user)
       .where.not(subject_id: nil)
-      .includes(lessons: [ :lesson_materials, :questions ])
+      .includes(cover_image_attachment: :blob, lessons: [ :lesson_materials, :questions, { cover_image_attachment: :blob } ])
       .order(Arel.sql("learning_order ASC NULLS LAST"), published_at: :asc)
       .group_by(&:subject_id)
   end
 
+  # One query for the viewer's progress across all their enrolments.
   def progress_by_lesson
     @progress_by_lesson ||= if user
       Progress.joins(:enrollment).where(enrollments: { user_id: user.id, archived_at: nil })
-        .where(status: [ Progress.statuses[:in_progress], Progress.statuses[:completed] ])
+        .where(status: [ :in_progress, :completed ])
         .pluck(:lesson_id, :status).to_h { |id, status| [ id, status.to_sym ] }
     else
       {}
     end
   end
 
-  def enrolled_course_ids
-    @enrolled_course_ids ||= user ? user.enrollments.where(archived_at: nil).pluck(:course_id).to_set : Set.new
+  def enrollments_by_course
+    @enrollments_by_course ||= user ? user.enrollments.where(archived_at: nil).index_by(&:course_id) : {}
   end
 end

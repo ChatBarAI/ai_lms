@@ -7,7 +7,7 @@ import { Controller } from "@hotwired/stimulus"
 const LEVELS = ["subject", "course", "lesson", "inside"]
 
 export default class extends Controller {
-  static targets = ["item", "group", "caption", "crumb", "crumbItem", "strip", "openLesson", "home"]
+  static targets = ["item", "group", "caption", "preview", "crumb", "crumbItem", "strip", "openLesson", "home"]
 
   connect() {
     this.homeIds = this.pressedItems().map(item => item.dataset.id)
@@ -23,12 +23,8 @@ export default class extends Controller {
   }
 
   select(event) {
-    const item = event.currentTarget.closest("[data-navigator-target~='item']")
-    this.choose(item)
-    this.activeLevel = item.dataset.level
     // Some browsers do not focus a button on click; focus it so the arrow keys carry on from here.
-    this.button(item).focus({ preventScroll: true })
-    this.updateHomeButton()
+    this.pick(this.itemFor(event.currentTarget), { preventScroll: true })
   }
 
   // Back to the viewer's own place (the selection the page loaded with).
@@ -50,7 +46,7 @@ export default class extends Controller {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return
 
     const focused = document.activeElement
-    const focusedItem = focused && this.element.contains(focused) ? focused.closest("[data-navigator-target~='item']") : null
+    const focusedItem = focused && this.element.contains(focused) ? this.itemFor(focused) : null
     const pageHasFocus = !focused || focused === document.body
     if (!focusedItem && !pageHasFocus) return
     if (!focusedItem && event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
@@ -67,8 +63,7 @@ export default class extends Controller {
       if (!next) return
 
       event.preventDefault()
-      this.activeLevel = next.dataset.level
-      this.button(next).focus()
+      this.focusItem(next)
       return
     }
 
@@ -78,10 +73,7 @@ export default class extends Controller {
     if (!target) return
 
     event.preventDefault()
-    this.choose(target)
-    this.activeLevel = level
-    this.button(target).focus()
-    this.updateHomeButton()
+    this.pick(target)
   }
 
   scroll(event) {
@@ -92,7 +84,7 @@ export default class extends Controller {
 
   updateScrollButtons() {
     this.stripTargets.forEach(strip => {
-      const group = strip.closest("[data-navigator-target~='group']")
+      const group = this.groupFor(strip)
       const overflow = strip.scrollWidth > strip.clientWidth + 2
       group.querySelectorAll("[data-direction]").forEach(button => {
         button.classList.toggle("invisible", !overflow)
@@ -105,11 +97,25 @@ export default class extends Controller {
 
   // private
 
+  // Select an item the viewer chose (click or arrow key), keep focus on it and refresh "Back to where I am".
+  pick(item, focusOptions = {}) {
+    this.choose(item)
+    this.focusItem(item, focusOptions)
+    this.updateHomeButton()
+  }
+
+  // Focus a card's button and remember its level for the arrow keys.
+  focusItem(item, focusOptions = {}) {
+    this.activeLevel = item.dataset.level
+    this.button(item).focus(focusOptions)
+  }
+
   choose(item, { cascade = true } = {}) {
     const level = item.dataset.level
     this.visibleItems(level).forEach(candidate => this.button(candidate).setAttribute("aria-pressed", String(candidate === item)))
     this.revealInStrip(item)
     this.setCrumb(level, item)
+    this.setPreview(level, item.dataset.image)
 
     const childLevel = LEVELS[LEVELS.indexOf(level) + 1]
     if (!childLevel) return
@@ -119,7 +125,7 @@ export default class extends Controller {
     if (!cascade) return
 
     const children = this.visibleItems(childLevel)
-    const child = children.find(candidate => this.button(candidate).getAttribute("aria-pressed") === "true") || children[0]
+    const child = children.find(candidate => this.isPressed(candidate)) || children[0]
     if (child) this.choose(child)
     else this.clearFrom(childLevel)
   }
@@ -127,39 +133,63 @@ export default class extends Controller {
   // Nothing to pick at this level (an empty course): empty the layers below and the crumbs that pointed into them.
   clearFrom(level) {
     LEVELS.slice(LEVELS.indexOf(level)).forEach(deeper => {
-      this.crumbItemTargets.filter(item => item.dataset.level === deeper).forEach(item => item.classList.add("hidden"))
-      if (deeper === level) return
-
-      this.showGroup(deeper, "none")
+      this.ofLevel(this.crumbItemTargets, deeper).forEach(item => { item.hidden = true })
+      this.setPreview(deeper, null)
+      if (deeper !== level) this.showGroup(deeper, "none")
     })
-    if (this.hasOpenLessonTarget && LEVELS.indexOf(level) <= LEVELS.indexOf("lesson")) this.openLessonTarget.classList.add("hidden")
+    if (this.hasOpenLessonTarget && LEVELS.indexOf(level) <= LEVELS.indexOf("lesson")) this.openLessonTarget.hidden = true
   }
 
   // Show the level's group for this parent, hide the rest, and put its caption in the label column.
   showGroup(level, parentId) {
     let shown
-    this.groupTargets
-      .filter(group => group.dataset.level === level)
-      .forEach(group => {
-        const match = group.dataset.parent === parentId
-        group.classList.toggle("hidden", !match)
-        if (match) shown = group
-      })
-    const caption = this.captionTargets.find(candidate => candidate.dataset.level === level)
+    this.ofLevel(this.groupTargets, level).forEach(group => {
+      const match = group.dataset.parent === parentId
+      group.hidden = !match
+      if (match) shown = group
+    })
+    const caption = this.ofLevel(this.captionTargets, level)[0]
     if (caption) caption.textContent = shown?.dataset.caption || ""
   }
 
+  // The selected item's cover in the layer's label column, or the "no image" placeholder.
+  setPreview(level, url) {
+    const preview = this.ofLevel(this.previewTargets, level)[0]
+    if (!preview) return
+
+    const image = preview.querySelector("[data-preview-image]")
+    preview.querySelector("[data-preview-empty]").hidden = Boolean(url)
+    if (!url) {
+      image.hidden = true
+      return
+    }
+    if (image.getAttribute("src") === url && !image.hidden) return
+
+    // Fade the new cover in: jump to transparent with no transition, then let the img's
+    // transition-opacity animate back to full once the image has loaded (or straight away if cached).
+    image.style.transition = "none"
+    image.style.opacity = "0"
+    image.hidden = false
+    void image.offsetWidth
+    image.style.transition = ""
+    const reveal = () => requestAnimationFrame(() => { image.style.opacity = "" })
+    image.onload = reveal
+    image.onerror = reveal
+    image.src = url
+    if (image.complete) reveal()
+  }
+
   setCrumb(level, item) {
-    const crumb = this.crumbTargets.find(candidate => candidate.dataset.level === level)
+    const crumb = this.ofLevel(this.crumbTargets, level)[0]
     if (crumb) {
       crumb.textContent = item.dataset.name
       crumb.title = item.dataset.name
       crumb.href = item.dataset.url
     }
-    this.crumbItemTargets.filter(wrapper => wrapper.dataset.level === level).forEach(wrapper => wrapper.classList.remove("hidden"))
+    this.ofLevel(this.crumbItemTargets, level).forEach(wrapper => { wrapper.hidden = false })
     if (level === "lesson" && this.hasOpenLessonTarget) {
-      this.openLessonTarget.querySelector("a").href = item.dataset.url
-      this.openLessonTarget.classList.remove("hidden")
+      this.openLessonTarget.href = item.dataset.url
+      this.openLessonTarget.hidden = false
     }
   }
 
@@ -178,11 +208,11 @@ export default class extends Controller {
 
     const current = this.pressedItems().map(item => item.dataset.id)
     const away = this.homeIds.some((id, index) => current[index] !== id)
-    this.homeTarget.classList.toggle("hidden", !away)
+    this.homeTarget.hidden = !away
   }
 
   pressedIn(level) {
-    return this.visibleItems(level).find(item => this.button(item).getAttribute("aria-pressed") === "true")
+    return this.visibleItems(level).find(item => this.isPressed(item))
   }
 
   deepestLevel() {
@@ -190,19 +220,36 @@ export default class extends Controller {
   }
 
   pressedItems() {
-    return LEVELS.map(level => this.visibleItems(level).find(item => this.button(item).getAttribute("aria-pressed") === "true")).filter(Boolean)
+    return LEVELS.map(level => this.pressedIn(level)).filter(Boolean)
   }
 
   visibleItems(level) {
-    return this.itemTargets.filter(item => item.dataset.level === level && this.isShown(item))
+    return this.ofLevel(this.itemTargets, level).filter(item => this.isShown(item))
+  }
+
+  // The targets (items, groups, captions, crumbs…) that belong to one level.
+  ofLevel(targets, level) {
+    return targets.filter(target => target.dataset.level === level)
   }
 
   isShown(item) {
-    return !item.closest("[data-navigator-target~='group']")?.classList.contains("hidden")
+    return !this.groupFor(item)?.hidden
+  }
+
+  isPressed(item) {
+    return this.button(item).getAttribute("aria-pressed") === "true"
+  }
+
+  itemFor(element) {
+    return element.closest("[data-navigator-target~='item']")
+  }
+
+  groupFor(element) {
+    return element.closest("[data-navigator-target~='group']")
   }
 
   stripFor(element) {
-    return element.closest("[data-navigator-target~='group']")?.querySelector("[data-navigator-target~='strip']")
+    return this.groupFor(element)?.querySelector("[data-navigator-target~='strip']")
   }
 
   button(item) {

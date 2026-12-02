@@ -1,0 +1,13 @@
+-# locals: lesson, course, path (LearningPath), position (1-based), selected (bool), here (bool), blocker (from locked_lessons_for_viewer, or nil)
+- state = path.state_for(lesson)
+%li.shrink-0.snap-start{ class: "w-44 sm:w-52", data: { navigator_target: "item", level: "lesson", id: lesson.id, name: lesson.title, url: course_lesson_path(course, lesson), image: navigator_cover_url(lesson) } }
+  %div{ class: NavigatorHelper::NAVIGATOR_CARD }
+    %button{ type: "button", class: NavigatorHelper::NAVIGATOR_SELECT_BUTTON, "aria-pressed": selected.to_s, data: { action: "navigator#select" } }
+      %span.flex.w-full.items-center.justify-between.gap-2
+        %span.flex.size-6.items-center.justify-center.rounded-full.text-xs.font-bold{ class: lesson_state_badge_class(state) }= lesson_state_badge_content(state, position)
+        - if here
+          %span.rounded-full.bg-amber-400.px-2.font-bold.uppercase.tracking-wide.text-indigo-950{ class: "py-0.5 text-[10px]" }= t("navigator.you_are_here")
+        - elsif state
+          %span.font-medium.text-gray-500{ class: "text-[11px]" }= lesson_state_label(state)
+      %span.line-clamp-2.min-h-10.text-sm.font-semibold.text-gray-900.dark:text-gray-100= lesson.title
+    = link_to t("navigator.open_lesson_card", **terms), course_lesson_path(course, lesson), { class: NavigatorHelper::NAVIGATOR_OPEN_LINK }.deep_merge(locked_lesson_link_attributes(course, blocker))
