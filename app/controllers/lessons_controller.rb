@@ -55,8 +55,12 @@ class LessonsController < ApplicationController
 
     prepare_course_sidebar
     current_lesson_index = @course_lessons.index(@lesson)
-    next_lesson = @course_lessons[current_lesson_index + 1] if current_lesson_index
-    @next_lesson = next_lesson unless next_lesson.nil? || @locked_lessons.key?(next_lesson.id)
+    if current_lesson_index
+      @previous_lesson = @course_lessons[current_lesson_index - 1] if current_lesson_index.positive?
+      @following_lesson = @course_lessons[current_lesson_index + 1]
+    end
+    # The completed-lesson call to action only offers a lesson that is open.
+    @next_lesson = @following_lesson unless @following_lesson.nil? || @locked_lessons.key?(@following_lesson.id)
   end
 
   def start

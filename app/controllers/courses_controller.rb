@@ -15,6 +15,9 @@ class CoursesController < ApplicationController
     visible_lessons = can?(:update, @course) ? @course.lessons : @course.lessons.published
     @lessons = visible_lessons.includes(:tags)
     @queued_for_marking_lesson_ids = @enrollment ? @enrollment.lesson_ids_awaiting_marking : Set.new
+    if @enrollment
+      @learning_path = LearningPath.new(@course, @enrollment, locked_lesson_ids: locked_lessons_for_viewer(@course).keys.to_set)
+    end
 
     if can?(:report, @course)
       @pending_marking_count = QuestionAnswer.pending_marking.merge(Lesson.manually_marked)

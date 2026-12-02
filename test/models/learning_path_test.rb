@@ -44,6 +44,34 @@ class LearningPathTest < ActiveSupport::TestCase
     assert path.next_lesson
   end
 
+  test "starter skips a course the student has finished" do
+    courses(:algebra).update!(learning_order: 1)
+    courses(:other_owner_course).update!(learning_order: 2)
+    enrollments(:student_in_algebra).update!(completed_at: Time.current)
+
+    assert_equal courses(:other_owner_course), LearningPath.starter(users(:student)).course
+  end
+
+  test "starter offers a course once its prerequisites are met" do
+    courses(:other_owner_course).update!(learning_order: 1)
+    courses(:algebra).update!(learning_order: 2)
+    CoursePrerequisite.create!(course: courses(:other_owner_course), prerequisite_course: courses(:algebra))
+
+    assert_equal courses(:algebra), LearningPath.starter(users(:student)).course
+
+    enrollments(:student_in_algebra).update!(completed_at: Time.current)
+
+    assert_equal courses(:other_owner_course), LearningPath.starter(users(:student)).course
+  end
+
+  test "starter is nil once the student has finished every course" do
+    enrollments(:student_in_algebra).update!(completed_at: Time.current)
+    Enrollment.create!(user: users(:student), course: courses(:other_owner_course), enrolled_at: 1.day.ago, completed_at: Time.current)
+
+    assert_nil LearningPath.starter(users(:student))
+    assert_equal Set[courses(:algebra).id, courses(:other_owner_course).id], LearningPath.finished_course_ids(users(:student))
+  end
+
   test "state_for reports completed, in progress, locked and open lessons" do
     courses(:algebra).update!(sequential_lessons: true)
     path = LearningPath.for(users(:student)).first

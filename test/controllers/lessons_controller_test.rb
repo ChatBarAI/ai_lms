@@ -949,4 +949,43 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     post publish_course_lesson_path(course, lessons(:draft_lesson)), params: { return_to: "https://evil.example" }
     assert_redirected_to course_lesson_path(course, lessons(:draft_lesson))
   end
+
+  test "show links to the previous and next lessons for a student who is not enrolled" do
+    enrollments(:student_in_algebra).destroy!
+    sign_in users(:student)
+
+    get course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    assert_select "nav[aria-label=?]", "Lesson navigation" do
+      assert_select "a[rel=next][href=?]", course_lesson_path(courses(:algebra), lessons(:advanced)), text: /Quadratic equations/
+      assert_select "a[rel=prev]", count: 0
+    end
+
+    get course_lesson_path(courses(:algebra), lessons(:advanced))
+
+    assert_select "nav[aria-label=?] a[rel=prev][href=?]", "Lesson navigation", course_lesson_path(courses(:algebra), lessons(:intro))
+  end
+
+  test "show marks a locked next lesson with a padlock that opens the locked dialog" do
+    courses(:algebra).update!(sequential_lessons: true)
+    sign_in users(:student)
+
+    get course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    assert_select "nav[aria-label=?] a[rel=next][aria-controls=?]", "Lesson navigation", "locked-dialog" do
+      assert_select "span.cb-icon[role=img][aria-label=?]", I18n.t("locked.label")
+    end
+  end
+
+  test "show gives editors previous and next links through draft lessons" do
+    sign_in users(:instructor)
+
+    get course_lesson_path(courses(:algebra), lessons(:advanced))
+
+    assert_response :success
+    assert_select "nav[aria-label=?] a[rel=next][href=?]", "Lesson navigation", course_lesson_path(courses(:algebra), lessons(:draft_lesson))
+    assert_select "nav[aria-label=?] a[rel=next][aria-controls]", "Lesson navigation", count: 0
+  end
 end

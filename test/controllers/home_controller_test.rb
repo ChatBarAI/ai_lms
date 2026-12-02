@@ -229,6 +229,42 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "#your-path a[href=?]", navigator_path, count: 1
   end
 
+  test "your path does not send a student back to a course they have finished" do
+    courses(:algebra).update!(learning_order: 1)
+    courses(:other_owner_course).update!(learning_order: 2)
+    enrollments(:student_in_algebra).update!(completed_at: Time.current)
+    sign_in users(:student)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path", text: /Start here/
+    assert_select "#your-path a[href=?]", course_path(courses(:other_owner_course))
+    assert_select "#your-path a[href=?]", course_path(courses(:algebra)), count: 0
+  end
+
+  test "your path says so when the student has finished everything" do
+    enrollments(:student_in_algebra).update!(completed_at: Time.current)
+    Enrollment.create!(user: users(:student), course: courses(:other_owner_course), enrolled_at: 1.day.ago, completed_at: Time.current)
+    sign_in users(:student)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path", text: /You've finished everything/
+    assert_select "#your-path a[href=?]", courses_path
+    assert_no_match(/Learn with an AI tutor/, response.body)
+  end
+
+  test "my learning links an unfinished enrolment to its next lesson" do
+    sign_in users(:student)
+
+    get me_path
+
+    assert_response :success
+    assert_select "a[href=?]", course_lesson_path(courses(:algebra), lessons(:intro)), text: /Continue: Lesson 1 of 2/
+  end
+
   test "signed in student with a path sees the your path panel instead of the welcome hero" do
     sign_in users(:student)
 

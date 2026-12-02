@@ -39,6 +39,8 @@
             = t("home.me.avg_score")
           %p.mt-2.text-2xl.font-semibold.tabular-nums
             = average_score ? "#{number_with_precision(average_score, precision: 1, strip_insignificant_zeros: true)}%" : "—"
+      - if !completed && access_available && enrollment.archived_at.nil? && course.published?
+        .mt-5= render "learning/continue_button", path: LearningPath.new(course, enrollment)
     .min-w-0
       %p.mb-2.flex.items-center.text-sm.text-gray-500{ class: "gap-1.5" }
         = content_icon(:quiz, size_class: "h-4 w-4", class_name: "text-gray-400")

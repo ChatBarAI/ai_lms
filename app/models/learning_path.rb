@@ -26,15 +26,26 @@ class LearningPath
       .first(limit)
   end
 
-  # A suggested first step for someone with no enrolment: the first visible
-  # course in learning order, optionally inside the given subject.
+  # A suggested next step for someone with no unfinished enrolment: the first
+  # visible course in learning order that they have not finished and whose
+  # prerequisites they have met, optionally inside the given subject. Nil when
+  # there is none (see finished_course_ids to tell "finished everything" apart).
   def self.starter(user, subject: nil)
-    scope = Course.catalog_visible_to(user).includes(:subject)
-      .where.not(id: CoursePrerequisite.select(:course_id))
+    scope = Course.catalog_visible_to(user).includes(:subject, :prerequisite_courses)
       .where(id: Lesson.published.select(:course_id))
     scope = scope.where(subject:) if subject
-    course = scope.order(Arel.sql("learning_order ASC NULLS LAST"), published_at: :asc).first
+    finished = finished_course_ids(user)
+    course = scope.order(Arel.sql("learning_order ASC NULLS LAST"), published_at: :asc).find do |candidate|
+      !finished.include?(candidate.id) && candidate.missing_prerequisites_for(user).empty?
+    end
     course && new(course, nil)
+  end
+
+  # Ids of the courses the user has finished, archived enrolments included.
+  def self.finished_course_ids(user)
+    return Set.new unless user
+
+    user.enrollments.select(&:fully_completed?).to_set(&:course_id)
   end
 
   # progress: { lesson_id => :completed | :in_progress }, and locked_lesson_ids,

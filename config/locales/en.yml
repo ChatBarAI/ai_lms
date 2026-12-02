@@ -123,6 +123,8 @@ en:
       one: "1 question"
       other: "%{count} questions"
     ai_tutor: "AI tutor"
+    start_lesson: "Start: %{lesson} %{n} of %{total}"
+    continue_lesson: "Continue: %{lesson} %{n} of %{total}"
     states:
       completed: "Done"
       in_progress: "Started"
@@ -148,6 +150,9 @@ en:
       inside: "Inside this %{lesson_l}"
       inside_hint: "Your progress saves as you go."
       also_in_progress: "Also in progress"
+      finished_heading: "You've finished everything"
+      finished_body: "You've completed every %{course_l} open to you. New ones will appear here when they're published."
+      browse: "Browse %{courses_l}"
     index:
       title: "Home"
       hero_heading: "Learn with an AI tutor"
@@ -280,6 +285,8 @@ en:
       confirm_mark_complete: "Mark this %{lesson_l} as completed?"
       completed: "✓ completed"
       next_lesson: "Next %{lesson_l} →"
+      previous_lesson: "← Previous %{lesson_l}"
+      lesson_nav: "%{lesson} navigation"
       enrol_prompt: "Enrol in this %{course_l} to track progress and rate %{lessons_l}."
       enrol_now: "Enrol now"
       view_required_materials: "View required materials"

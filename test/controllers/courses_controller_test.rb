@@ -291,4 +291,25 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_course_path(course)
     assert flash[:alert].present?
   end
+
+  test "show gives an enrolled student a link to their next lesson" do
+    progresses(:student_intro).update!(status: :completed)
+    sign_in users(:student)
+
+    get course_path(courses(:algebra))
+
+    assert_response :success
+    assert_select "a[href=?]", course_lesson_path(courses(:algebra), lessons(:advanced)), text: /Continue: Lesson 2 of 2/
+  end
+
+  test "show has no continue link for a student who is not enrolled" do
+    enrollments(:student_in_algebra).destroy!
+    sign_in users(:student)
+
+    get course_path(courses(:algebra))
+
+    assert_response :success
+    assert_no_match(/Continue: Lesson/, response.body)
+    assert_no_match(/Start: Lesson/, response.body)
+  end
 end

@@ -3,11 +3,11 @@
 - if (marking = pending_marking_summary)
   = render "shared/marking_alert", summary: marking, path: marking_queue_path
 
-= render "home/your_path", paths: @learning_paths, starter: @starter_path
+= render "home/your_path", paths: @learning_paths, starter: @starter_path, finished: @finished_everything
 
 -# The welcome hero (admin hero text, browse buttons, sign-in) is for visitors who are not signed in,
 -# or students with nothing to start yet. A signed-in student gets the "Your path" panel instead.
-- unless @learning_paths.present? || @starter_path
+- unless @learning_paths.present? || @starter_path || @finished_everything
   .lead-card.bg-white.border.border-gray-200.rounded-lg.p-8.mb-8
     .flex.flex-col.items-start.gap-4.sm:flex-row.sm:items-center.sm:justify-between
       - hero = render_hero_content(site_setting)
