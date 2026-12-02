@@ -315,6 +315,38 @@ en:
     show:
       back: "← %{subjects}"
       empty: "No published %{courses_l} in this %{subject_l} yet."
+    guide:
+      eyebrow: "Getting started"
+      heading: "How everything is organised"
+      intro: "Everything sits in four levels. Start with a %{subject_l}, pick a %{course_l}, then work through its %{lessons_l} one at a time."
+      hide: "Hide guide"
+      show: "Show guide"
+      levels:
+        subject:
+          title: "%{subject}"
+          tag: "The big theme"
+          body: "The overall topic you are here to learn."
+        course:
+          title: "%{course}"
+          tag: "Several per %{subject_l}"
+          body: "A focused programme inside the %{subject_l}. Each one builds one capability and can earn a certificate."
+        lesson:
+          title: "%{lesson}"
+          tag: "Several per %{course_l}"
+          body: "One short step inside a %{course_l}. Work through them in order and your progress is saved as you go."
+        inside:
+          title: "Inside each %{lesson_l}"
+          tag: "What you actually do"
+          body: "Every %{lesson_l} can carry supporting material, questions for you to answer, a quick rating and your progress tick."
+      chips:
+        materials: "Materials"
+        questions: "Questions"
+        rating: "Rating"
+        progress: "Progress"
+      example: "For example: %{name}"
+      path_label: "Your path:"
+      path: "%{subject} → %{course} → %{lesson}."
+      path_open: "Open %{name} below to see its %{courses_l}."
 
   enrollments:
     flash:

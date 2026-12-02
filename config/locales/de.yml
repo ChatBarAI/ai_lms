@@ -321,6 +321,38 @@ de:
     show:
       back: "← %{subjects}"
       empty: "Noch keine veröffentlichten %{courses_l} in diesem %{subject_l}."
+    guide:
+      eyebrow: "Erste Schritte"
+      heading: "So ist alles aufgebaut"
+      intro: "Alles ist in vier Ebenen gegliedert: %{subjects}, %{courses}, %{lessons} und ihre Inhalte. Arbeite die %{lessons} der Reihe nach durch."
+      hide: "Anleitung ausblenden"
+      show: "Anleitung einblenden"
+      levels:
+        subject:
+          title: "%{subject}"
+          tag: "Das große Thema"
+          body: "Das übergeordnete Thema, das du hier lernst."
+        course:
+          title: "%{course}"
+          tag: "Mehrere pro %{subject}"
+          body: "Ein fokussiertes Programm zu einem Thema. Jedes vermittelt eine Fähigkeit und kann mit einem Zertifikat abschließen."
+        lesson:
+          title: "%{lesson}"
+          tag: "Mehrere pro %{course}"
+          body: "Ein kurzer Schritt. Arbeite sie der Reihe nach durch, dein Fortschritt wird laufend gespeichert."
+        inside:
+          title: "%{lesson}: Inhalte"
+          tag: "Was du konkret tust"
+          body: "Hier findest du Material, Fragen zum Beantworten, eine kurze Bewertung und deinen Fortschritt."
+      chips:
+        materials: "Material"
+        questions: "Fragen"
+        rating: "Bewertung"
+        progress: "Fortschritt"
+      example: "Zum Beispiel: %{name}"
+      path_label: "Dein Weg:"
+      path: "%{subject} → %{course} → %{lesson}."
+      path_open: "Öffne %{name} unten, um die %{courses} zu sehen."
 
   enrollments:
     flash:
