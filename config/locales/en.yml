@@ -93,6 +93,8 @@ en:
     publish_now: "Publish now"
     cancel: "Cancel"
     ok: "OK"
+    report: "Report"
+    notice: "Notice"
 
   layouts:
     application:
@@ -110,6 +112,7 @@ en:
       pwa_safari: "Use Safari to install: open this site in Safari, tap Share (square with up arrow), then tap Add to Home Screen."
       install: "Install"
       not_now: "Not now"
+      admin: "Admin"
 
   # Lesson and progress words shared by the home "Your path" panel and the Navigator.
   learning_path:
@@ -277,6 +280,9 @@ en:
       quiz_scores: "%{quiz} scores"
       pass_mark: "Pass mark: %{percent}%"
       no_attempts: "No attempts yet"
+      queued_for_marking: "Queued for marking…"
+      awaiting_manual_marking: "Awaiting manual marking…"
+      attempt_number: "Attempt Number"
       attempts:
         one: "1 attempt"
         other: "%{count} attempts"

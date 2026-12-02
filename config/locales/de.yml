@@ -99,6 +99,8 @@ de:
     publish_now: "Jetzt veröffentlichen"
     cancel: "Abbrechen"
     ok: "OK"
+    report: "Bericht"
+    notice: "Hinweis"
 
   layouts:
     application:
@@ -116,6 +118,7 @@ de:
       pwa_safari: "Installation mit Safari: Öffne diese Seite in Safari, tippe auf Teilen und dann auf Zum Home-Bildschirm."
       install: "Installieren"
       not_now: "Nicht jetzt"
+      admin: "Verwaltung"
 
   # Lektions- und Fortschrittswörter für das Panel „Dein Weg“ und den Navigator.
   learning_path:
@@ -283,6 +286,9 @@ de:
       quiz_scores: "%{quiz}: Punktzahlen"
       pass_mark: "Bestehensgrenze: %{percent}%"
       no_attempts: "Noch keine Versuche"
+      queued_for_marking: "Zur Bewertung eingereiht…"
+      awaiting_manual_marking: "Wartet auf manuelle Bewertung…"
+      attempt_number: "Versuch Nr."
       attempts:
         one: "1 Versuch"
         other: "%{count} Versuche"
