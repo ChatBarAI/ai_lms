@@ -23,7 +23,7 @@
     %div{ data: { controller: "navigator", action: "keydown@window->navigator#keydown" } }
       = render "navigator/path_bar", navigator:, subject:, course:, lesson:
       %ol.mt-3.flex.flex-col{ class: "gap-1.5" }
-        - NavigatorHelper::NAVIGATOR_LAYERS.each_with_index do |layer, index|
+        - navigator_layers(navigator).each_with_index do |layer, index|
           - key = layer[:key]
           - title = t("navigator.levels.#{key}.title", **terms)
           %li.rounded-lg.px-4.py-3{ class: layer[:tint] }
@@ -32,7 +32,8 @@
               %span.flex.size-6.shrink-0.items-center.justify-center.rounded-full.bg-indigo-900.text-xs.font-bold.text-white{ "aria-hidden": "true" }= index + 1
               = content_icon(layer[:icon], class_name: "text-indigo-700 dark:text-indigo-300")
               %span.font-semibold.text-gray-900.dark:text-gray-100= title
-              = info_tip(t("navigator.levels.#{key}.body", **terms), label: t("navigator.about_level", level: title), heading: t("navigator.levels.#{key}.tag", **terms))
+              - info_key = key == "course" && !navigator.subjects_enabled? ? "course_standalone" : key
+              = info_tip(t("navigator.levels.#{info_key}.body", **terms), label: t("navigator.about_level", level: title), heading: t("navigator.levels.#{info_key}.tag", **terms))
               %p.ml-auto.text-right.text-xs.text-gray-600.dark:text-gray-300{ "aria-live": "polite", data: { navigator_target: "caption", level: key } }= captions[key]
             .mt-2.flex.flex-col.gap-2{ class: "lg:flex-row lg:items-center lg:gap-3" }
               -# Desktop column for the cover preview; empty on the other levels so the strips line up.
@@ -49,15 +50,15 @@
                       = render "navigator/subject_card", subject: item, course_count: navigator.courses_for(item).size, selected: item == subject
 
                 - when "course"
-                  - navigator.subjects.each do |parent|
+                  - navigator.course_groups.each do |parent|
                     - courses = navigator.courses_for(parent)
                     - chosen = navigator.selected_course_for(parent)
-                    = render layout: "navigator/strip", locals: { level: key, parent: parent.id, shown: parent == subject, caption: navigator_caption(key, parent:, count: courses.size) } do
+                    = render layout: "navigator/strip", locals: { level: key, parent: parent&.id, shown: parent == subject, caption: navigator_caption(key, parent:, count: courses.size) } do
                       - courses.each do |item|
                         = render "navigator/course_card", course: item, path: navigator.path_for(item), selected: item == chosen
 
                 - when "lesson"
-                  - navigator.subjects.each do |grand|
+                  - navigator.course_groups.each do |grand|
                     - navigator.courses_for(grand).each do |parent|
                       - path = navigator.path_for(parent)
                       - chosen = navigator.selected_lesson_for(parent)
@@ -73,7 +74,7 @@
                   -# Shown while no lesson is picked (for example a course with no lessons yet).
                   %div{ hidden: lesson.present?, data: { navigator_target: "group", level: key, parent: "none" } }
                     %p.flex.min-h-21.items-center.justify-center.text-center.text-sm.text-gray-600.dark:text-gray-300= t("navigator.pick_a_lesson", **terms)
-                  - navigator.subjects.each do |grand|
+                  - navigator.course_groups.each do |grand|
                     - navigator.courses_for(grand).each do |parent|
                       - path = navigator.path_for(parent)
                       - path.lessons.each do |item|
@@ -81,4 +82,4 @@
                           = render "navigator/inside_tiles", lesson: item, path:
 
   - else
-    %p.mt-4.text-sm.text-gray-500= t("navigator.path", **terms)
+    %p.mt-4.text-sm.text-gray-500= t(navigator.subjects_enabled? ? "navigator.path" : "navigator.path_without_subjects", **terms)

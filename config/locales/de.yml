@@ -373,6 +373,9 @@ de:
         title: "%{course}"
         tag: "Mehrere pro %{subject}"
         body: "Ein fokussiertes Programm zu einem Thema. Jedes vermittelt eine Fähigkeit und kann mit einem Zertifikat abschließen."
+      course_standalone:
+        tag: "Eine Fähigkeit aufbauen"
+        body: "Ein fokussiertes Programm, das eine Fähigkeit vermittelt und mit einem Zertifikat abschließen kann."
       lesson:
         title: "%{lesson}"
         tag: "Mehrere pro %{course}"
@@ -402,6 +405,9 @@ de:
       subjects:
         one: "1 %{subject}"
         other: "%{count} %{subjects}"
+      all_courses:
+        one: "1 %{course}"
+        other: "%{count} %{courses}"
       courses:
         one: "1 %{course} in %{name}"
         other: "%{count} %{courses} in %{name}"
@@ -423,6 +429,7 @@ de:
       web_page: "Webseite"
       chatbar: "KI-Chat"
     path_label: "Dein Weg:"
+    path_without_subjects: "%{course} → %{lesson}."
     path: "%{subject} → %{course} → %{lesson}."
 
   enrollments:

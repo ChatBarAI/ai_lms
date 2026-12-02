@@ -4,6 +4,7 @@ class NavigatorController < ApplicationController
   before_action :authenticate_user!, unless: -> { SiteSetting.current.allow_guest_access? }
 
   def show
-    @navigator = Navigator.new(current_user, locks: method(:locked_lessons_for_viewer))
+    @navigator = Navigator.new(current_user, locks: method(:locked_lessons_for_viewer),
+                                            subjects_enabled: SiteSetting.current.subjects_enabled?)
   end
 end

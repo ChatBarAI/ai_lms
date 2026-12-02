@@ -367,6 +367,9 @@ en:
         title: "%{course}"
         tag: "Several per %{subject_l}"
         body: "A focused programme inside the %{subject_l}. Each one builds one capability and can earn a certificate."
+      course_standalone:
+        tag: "Build a capability"
+        body: "A focused programme that builds one capability and can earn a certificate."
       lesson:
         title: "%{lesson}"
         tag: "Several per %{course_l}"
@@ -396,6 +399,9 @@ en:
       subjects:
         one: "1 %{subject_l}"
         other: "%{count} %{subjects_l}"
+      all_courses:
+        one: "1 %{course_l}"
+        other: "%{count} %{courses_l}"
       courses:
         one: "1 %{course_l} in %{name}"
         other: "%{count} %{courses_l} in %{name}"
@@ -417,6 +423,7 @@ en:
       web_page: "Web page"
       chatbar: "AI chat"
     path_label: "Your path:"
+    path_without_subjects: "%{course} → %{lesson}."
     path: "%{subject} → %{course} → %{lesson}."
 
   enrollments:

@@ -5,10 +5,12 @@
 .mt-4.flex.flex-col.gap-2.rounded-lg.border.border-gray-200.bg-gray-50.px-4.py-2.text-sm.text-gray-600.dark:border-gray-700.dark:text-gray-300{ class: "dark:bg-gray-800/60 sm:h-14 sm:flex-row sm:items-center sm:gap-4 sm:py-0" }
   %p.flex.h-9.min-w-0.flex-1.items-center.gap-2.whitespace-nowrap
     %strong.shrink-0.text-indigo-950.dark:text-gray-100= t("navigator.path_label")
-    = content_icon(:subject, size_class: "h-3.5 w-3.5", class_name: "text-gray-400 dark:text-gray-500")
-    = link_to subject.name, subject_path(subject), class: crumb, title: subject.name, data: { navigator_target: "crumb", level: "subject" }
+    - if navigator.subjects_enabled?
+      = content_icon(:subject, size_class: "h-3.5 w-3.5", class_name: "text-gray-400 dark:text-gray-500")
+      = link_to subject.name, subject_path(subject), class: crumb, title: subject.name, data: { navigator_target: "crumb", level: "subject" }
     %span.flex.min-w-0.items-center.gap-2{ hidden: course.nil?, data: { navigator_target: "crumbItem", level: "course" } }
-      %span.shrink-0{ "aria-hidden": "true" } →
+      - if navigator.subjects_enabled?
+        %span.shrink-0{ "aria-hidden": "true" } →
       = content_icon(:course, size_class: "h-3.5 w-3.5", class_name: "text-gray-400 dark:text-gray-500")
       = link_to course&.title, (course ? course_path(course) : "#"), class: crumb, title: course&.title, data: { navigator_target: "crumb", level: "course" }
     %span.flex.min-w-0.items-center.gap-2{ hidden: lesson.nil?, data: { navigator_target: "crumbItem", level: "lesson" } }

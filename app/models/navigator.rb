@@ -10,9 +10,27 @@ class Navigator
 
   # locks: ->(course) { { lesson_id => blocker } } — the viewer's locks from
   # LessonGating#locked_lessons_for_viewer (prerequisites, lesson order, editors).
-  def initialize(user, locks:)
+  def initialize(user, locks:, subjects_enabled: true)
     @user = user
     @locks = locks
+    @subjects_enabled = subjects_enabled
+  end
+
+  def subjects_enabled?
+    @subjects_enabled
+  end
+
+  def course_groups
+    subjects_enabled? ? subjects : [ nil ]
+  end
+
+  def courses
+    @courses ||= begin
+      scope = Course.catalog_visible_to(user)
+      scope = scope.where.not(subject_id: nil) if subjects_enabled?
+      scope.includes(cover_image_attachment: :blob, lessons: [ :lesson_materials, :questions, { cover_image_attachment: :blob } ])
+        .order(Arel.sql("learning_order ASC NULLS LAST"), published_at: :asc).to_a
+    end
   end
 
   def subjects
@@ -20,11 +38,11 @@ class Navigator
   end
 
   def any?
-    subjects.any?
+    courses.any?
   end
 
   def courses_for(subject)
-    courses_by_subject.fetch(subject.id, [])
+    subject ? courses_by_subject.fetch(subject.id, []) : courses
   end
 
   def path_for(course)
@@ -35,12 +53,14 @@ class Navigator
   end
 
   def current_path
-    # The most recent path the navigator can show, i.e. one whose course sits in a subject.
-    @current_path = LearningPath.for(user).find { |path| courses_by_subject.fetch(path.course.subject_id, []).include?(path.course) } unless defined?(@current_path)
+    # The most recent path whose course is visible in the navigator.
+    @current_path = LearningPath.for(user).find { |path| courses.include?(path.course) } unless defined?(@current_path)
     @current_path
   end
 
   def selected_subject
+    return unless subjects_enabled?
+
     @selected_subject ||= subjects.find { |subject| subject.id == current_path&.subject&.id } || subjects.first
   end
 
@@ -67,11 +87,7 @@ class Navigator
   private
 
   def courses_by_subject
-    @courses_by_subject ||= Course.catalog_visible_to(user)
-      .where.not(subject_id: nil)
-      .includes(cover_image_attachment: :blob, lessons: [ :lesson_materials, :questions, { cover_image_attachment: :blob } ])
-      .order(Arel.sql("learning_order ASC NULLS LAST"), published_at: :asc)
-      .group_by(&:subject_id)
+    @courses_by_subject ||= courses.group_by(&:subject_id)
   end
 
   # One query for the viewer's progress across all their enrolments.

@@ -30,18 +30,18 @@
             = site_logo_tag
             - if show_site_brand_name?
               %span.hidden.font-semibold.text-lg.sm:inline= site_brand_name
-          - if subjects_enabled?
-            = link_to subjects_path, class: "inline-flex items-center gap-1.5 rounded p-1 text-base font-medium hover:opacity-80 sm:p-0", title: t("layouts.application.subjects", **terms), "aria-current": (current_page?(subjects_path) ? "page" : nil) do
-              = content_icon(:subject, size_class: "h-6 w-6 sm:h-5 sm:w-5")
-              %span.sr-only.sm:not-sr-only= t("layouts.application.subjects", **terms)
-          = link_to courses_path, class: "inline-flex items-center gap-1.5 rounded p-1 text-base font-medium hover:opacity-80 sm:p-0", title: t("layouts.application.courses", **terms), "aria-current": (current_page?(courses_path) ? "page" : nil) do
-            = content_icon(:course, size_class: "h-6 w-6 sm:h-5 sm:w-5")
-            %span.sr-only.sm:not-sr-only= t("layouts.application.courses", **terms)
-          - if subjects_enabled?
+        .ml-auto.flex.shrink-0.items-center.gap-3
+          .flex.items-center.gap-x-3.sm:gap-x-5
+            - if subjects_enabled?
+              = link_to subjects_path, class: "inline-flex items-center gap-1.5 rounded p-1 text-base font-medium hover:opacity-80 sm:p-0", title: t("layouts.application.subjects", **terms), "aria-current": (current_page?(subjects_path) ? "page" : nil) do
+                = content_icon(:subject, size_class: "h-6 w-6 sm:h-5 sm:w-5")
+                %span.sr-only.sm:not-sr-only= t("layouts.application.subjects", **terms)
+            = link_to courses_path, class: "inline-flex items-center gap-1.5 rounded p-1 text-base font-medium hover:opacity-80 sm:p-0", title: t("layouts.application.courses", **terms), "aria-current": (current_page?(courses_path) ? "page" : nil) do
+              = content_icon(:course, size_class: "h-6 w-6 sm:h-5 sm:w-5")
+              %span.sr-only.sm:not-sr-only= t("layouts.application.courses", **terms)
             = link_to navigator_path, class: "inline-flex items-center gap-1.5 rounded p-1 text-base font-medium hover:opacity-80 sm:p-0", title: t("layouts.application.navigator"), "aria-current": (current_page?(navigator_path) ? "page" : nil) do
               = content_icon(:navigator, size_class: "h-6 w-6 sm:h-5 sm:w-5")
               %span.sr-only.sm:not-sr-only= t("layouts.application.navigator")
-        .flex.shrink-0.items-center.gap-3
           = yield :header_actions
           - if user_signed_in?
             .relative{ data: { controller: "dropdown" } }

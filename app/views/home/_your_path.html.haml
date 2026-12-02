@@ -8,10 +8,9 @@
       %h2#your-path-heading.inline-flex.items-center.text-xs.font-semibold.uppercase.tracking-widest.text-amber-700{ class: "gap-1.5" }
         = content_icon(:learning_path, size_class: "h-4 w-4")
         %span= primary.started? ? t("home.your_path.label_continue") : t("home.your_path.label_start")
-      - if subjects_enabled?
-        = link_to navigator_path, class: "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1.5 text-sm font-medium text-indigo-950 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-800" do
-          = content_icon(:navigator, size_class: "h-4 w-4")
-          = t("home.your_path.how_it_works", **terms)
+      = link_to navigator_path, class: "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1.5 text-sm font-medium text-indigo-950 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-800" do
+        = content_icon(:navigator, size_class: "h-4 w-4")
+        = t("home.your_path.how_it_works", **terms)
 
     = render "home/your_path_steps", path: primary
 

@@ -206,6 +206,29 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "#your-path", text: /Start here/
   end
 
+  test "your path keeps its navigator link when subjects are disabled" do
+    SiteSetting.current.update!(subjects_enabled: false)
+    sign_in users(:student)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path a[href=?]", navigator_path, count: 1
+    assert_select "#your-path a[href=?]", subject_path(subjects(:math)), count: 0
+  end
+
+  test "starter path keeps its navigator link when subjects are disabled" do
+    SiteSetting.current.update!(subjects_enabled: false)
+    enrollments(:student_in_algebra).destroy!
+    sign_in users(:student)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path", text: /Start here/
+    assert_select "#your-path a[href=?]", navigator_path, count: 1
+  end
+
   test "signed in student with a path sees the your path panel instead of the welcome hero" do
     sign_in users(:student)
 

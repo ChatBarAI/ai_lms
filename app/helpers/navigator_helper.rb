@@ -22,6 +22,10 @@ module NavigatorHelper
   NAVIGATOR_TILE = "flex w-40 shrink-0 snap-start flex-col gap-0.5 rounded-lg border border-gray-200 bg-white p-3 text-xs " \
                    "shadow-sm dark:border-gray-700 dark:bg-gray-900".freeze
 
+  def navigator_layers(navigator)
+    NAVIGATOR_LAYERS.reject { |layer| layer[:key] == "subject" && !navigator.subjects_enabled? }
+  end
+
   # Cover image URL for a course or lesson preview, or nil.
   def navigator_cover_url(record)
     url_for(image_variant(record.cover_image, :gallery)) if record.cover_image.attached?
@@ -32,7 +36,9 @@ module NavigatorHelper
   def navigator_caption(level, parent: nil, count: nil)
     case level
     when "subject" then t("navigator.captions.subjects", count:, **terms)
-    when "course" then t("navigator.captions.courses", count:, name: parent.name, **terms)
+    when "course"
+      parent ? t("navigator.captions.courses", count:, name: parent.name, **terms) :
+        t("navigator.captions.all_courses", count:, **terms)
     when "lesson" then t("navigator.captions.lessons", count:, name: parent.title, **terms)
     when "inside" then t("navigator.captions.inside", name: parent.title)
     end

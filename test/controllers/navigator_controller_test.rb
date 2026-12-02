@@ -17,6 +17,54 @@ class NavigatorControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_path
   end
 
+  test "disabled subjects keep navigator in the header and start browsing at courses" do
+    SiteSetting.current.update!(subjects_enabled: false)
+
+    get root_path
+    assert_response :success
+    assert_select "nav a[href=?]", navigator_path
+    assert_select "nav a[href=?]", subjects_path, count: 0
+
+    get navigator_path
+
+    assert_response :success
+    assert_select "#navigator ol > li", count: 3
+    assert_select "#navigator [data-level=subject]", count: 0
+    assert_select "#navigator a[href=?]", subject_path(subjects(:math)), count: 0
+    assert_select "[data-navigator-target=caption][data-level=course]", text: "1 course"
+    assert_select "li[data-level=course][data-name=Algebra] button[aria-pressed=true]"
+    assert_select "[data-level=lesson][data-parent=?]:not([hidden])", courses(:algebra).id.to_s
+    assert_select "li[data-level=course][data-name='Draft Course']", count: 0
+    assert_select "li[data-level=course][data-name='Physics 101']", count: 0
+  end
+
+  test "disabled subjects include ungrouped courses and retain the student's current lesson" do
+    SiteSetting.current.update!(subjects_enabled: false)
+    courses(:algebra).update!(subject: nil)
+    progresses(:student_intro).update!(status: :completed)
+    sign_in users(:student)
+
+    get navigator_path
+
+    assert_response :success
+    assert_select "li[data-level=course][data-name=Algebra] button[aria-pressed=true]"
+    assert_select "li[data-level=lesson][data-name='Quadratic equations']" do
+      assert_select "button[aria-pressed=true]"
+      assert_select "span", text: "You are here"
+    end
+    assert_select "a[data-navigator-target=crumb][data-level=course][href=?]", course_path(courses(:algebra))
+  end
+
+  test "disabled subjects show a course and lesson outline when the catalogue is empty" do
+    SiteSetting.current.update!(subjects_enabled: false)
+    Course.update_all(published_at: nil)
+
+    get navigator_path
+
+    assert_response :success
+    assert_select "#navigator p", text: "Course → Lesson."
+  end
+
   test "navigator uses the configured terminology" do
     setting = SiteSetting.current
     original_terminology = setting.terminology.deep_dup
