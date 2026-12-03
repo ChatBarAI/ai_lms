@@ -265,6 +265,8 @@ de:
       answers_scored: "Du hast %{score}% erreicht. %{message}"
       lesson_marked_complete: "%{lesson} als abgeschlossen markiert."
       material_marked_complete: "„%{material}“ als abgeschlossen markiert."
+      material_marked_incomplete: "„%{material}“ als nicht abgeschlossen markiert."
+      material_undo_unavailable: "%{lesson} ist abgeschlossen, daher können die Materialien nicht mehr zurückgesetzt werden."
       keep_practising: "Übe weiter - die Bestehensgrenze liegt bei %{pass_mark}%."
       created: "%{lesson} erstellt."
       updated: "%{lesson} aktualisiert."

@@ -61,6 +61,7 @@ class Ability
       enrollment = { user_id: user.id, archived_at: nil, course: condition.merge(published_at: ..Time.current) }
       can :create, QuestionAnswer, enrollment: enrollment
       can :create, LessonMaterialAcknowledgement, enrollment: enrollment
+      can :destroy, LessonMaterialAcknowledgement, enrollment: enrollment
     end
     can :read, Certificate, user_id: user.id
   end

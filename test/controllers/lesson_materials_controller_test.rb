@@ -877,6 +877,7 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal true, response.parsed_body["acknowledged"]
+    assert_equal false, response.parsed_body["lesson_completed"]
     assert progresses(:student_intro).reload.in_progress?
     assert_equal 20, progresses(:student_intro).completion_percentage
   end
@@ -946,6 +947,7 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal false, response.parsed_body["quiz_unlocked"], "a lesson without a quiz has nothing to unlock"
     assert_equal true, response.parsed_body["progress_changed"]
+    assert_equal true, response.parsed_body["lesson_completed"]
     progress = enrollments(:student_in_algebra).progresses.find_by!(lesson: lesson)
     assert progress.completed?
     assert_not_nil progress.completed_at
@@ -967,6 +969,52 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert enrollment.progresses.find_by!(lesson: lesson).completed?
+  end
+
+  # ---------------------------------------------------------------------------
+  # Undo "Marked as complete"
+  # ---------------------------------------------------------------------------
+
+  test "student can undo a material marked complete" do
+    LessonMaterialAcknowledgement.create!(lesson_material: @material, enrollment: enrollments(:student_in_algebra))
+    sign_in users(:student)
+
+    assert_difference("LessonMaterialAcknowledgement.count", -1) do
+      delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
+    end
+
+    assert_redirected_to course_lesson_path(@course, @lesson, anchor: "material-#{@material.id}")
+    assert_equal "“Pre-read” marked as not complete.", flash[:notice]
+    assert progresses(:student_intro).reload.in_progress?
+  end
+
+  test "undo of a material that was not marked complete changes nothing" do
+    sign_in users(:student)
+
+    assert_no_difference("LessonMaterialAcknowledgement.count") do
+      delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
+    end
+
+    assert_redirected_to course_lesson_path(@course, @lesson, anchor: "material-#{@material.id}")
+  end
+
+  test "undo is refused once the lesson is complete" do
+    LessonMaterialAcknowledgement.create!(lesson_material: @material, enrollment: enrollments(:student_in_algebra))
+    progresses(:student_intro).update!(status: :completed)
+    sign_in users(:student)
+
+    assert_no_difference("LessonMaterialAcknowledgement.count") do
+      delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
+    end
+
+    assert_redirected_to course_lesson_path(@course, @lesson, anchor: "material-#{@material.id}")
+    assert_match "is complete", flash[:alert]
+    assert progresses(:student_intro).reload.completed?
+  end
+
+  test "guest is redirected to sign-in when undoing" do
+    delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
+    assert_redirected_to new_user_session_path
   end
 
   # ---------------------------------------------------------------------------
