@@ -27,6 +27,10 @@
                     .flex.items-center.gap-1.5
                       .w-2.h-2.rounded-full.bg-amber-500
                       %p.text-xs.text-amber-700.font-medium Awaiting manual marking…
+                    - if can?(:manage, @lesson)
+                      %p.text-xs.text-gray-600.mt-1{ id: "manual-marking-reason" }
+                        This #{terms[:lesson_l]} has no ChatBar AI API key, so free-text answers wait for manual marking.
+                        = link_to "Add a key to enable AI marking", edit_course_lesson_path(@course, @lesson), class: "text-indigo-600 hover:underline"
                   - elsif @progress.score.present?
                     %p.text-sm.text-gray-600= t("lessons.show.score", score: @progress.score.to_f.round(1), **terms)
                   - unless @quiz_attempts.present?
