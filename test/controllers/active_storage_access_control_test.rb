@@ -164,6 +164,14 @@ class ActiveStorageAccessControlTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "site setting dark background logo remains public" do
+    SiteSetting.current.logo_dark.attach(image_upload("logo-dark.png"))
+
+    get rails_blob_path(SiteSetting.current.logo_dark)
+
+    assert_response :success
+  end
+
   test "signed in user can access their own avatar" do
     users(:student).avatar.attach(image_upload("avatar.png"))
     sign_in users(:student)
