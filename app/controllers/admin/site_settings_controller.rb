@@ -4,7 +4,7 @@ class Admin::SiteSettingsController < Admin::BaseController
   SECTION_ATTRIBUTES = {
     "payments" => %i[stripe_secret_key stripe_webhook_secret payments_enabled payment_currency payment_tax_mode payment_tax_behavior payment_seller_name payment_terms_url payment_support_email payment_live_ready],
     "branding" => %i[
-      brand_name show_brand_name invert_logo_on_dark logo favicon default_meta_card_image
+      brand_name show_brand_name invert_logo_on_dark logo logo_dark favicon default_meta_card_image
       brand_primary_color
       pwa_screenshot_mobile pwa_screenshot_desktop
     ],
@@ -47,6 +47,7 @@ class Admin::SiteSettingsController < Admin::BaseController
   SECTION_ATTACHMENT_PURGE_FLAGS = {
     "branding" => {
       logo: :remove_logo,
+      logo_dark: :remove_logo_dark,
       favicon: :remove_favicon,
       default_meta_card_image: :remove_default_meta_card_image,
       pwa_screenshot_mobile: :remove_pwa_screenshot_mobile,

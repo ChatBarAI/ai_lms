@@ -86,6 +86,16 @@
               preview_class: "h-12 w-auto bg-gray-100 rounded p-1 border border-gray-200"
 
         %div
+          = upload_field f, :logo_dark,
+              label: "Upload logo for dark backgrounds (PNG, JPG, SVG or WebP, max 2 MB)",
+              accept: "image/png,image/jpeg,image/svg+xml,image/webp",
+              current_attachment: @site_setting.logo_dark,
+              remove_name: "site_setting[remove_logo_dark]",
+              remove_label: "Remove logo for dark backgrounds and use the main logo",
+              hint: "Logo for dark backgrounds (optional). Shown in the admin bar and in dark mode. Leave empty to use the main logo. When set, the invert option is not used.",
+              preview_class: "h-12 w-auto bg-gray-900 rounded p-1 border border-gray-200"
+
+        %div
           = upload_field f, :favicon,
               label: "Upload favicon (PNG, SVG or WebP, max 1 MB)",
               accept: "image/png,image/svg+xml,image/webp",

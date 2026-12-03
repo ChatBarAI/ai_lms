@@ -29,6 +29,37 @@ class Admin::SiteSettingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "#0ea5e9", SiteSetting.current.reload.brand_primary_color
   end
 
+  test "admin can upload a logo for dark backgrounds" do
+    sign_in users(:admin)
+    patch admin_site_setting_path, params: {
+      section: "branding",
+      site_setting: { logo_dark: fixture_file_upload("poster.png", "image/png") }
+    }
+
+    assert_redirected_to edit_admin_site_setting_path(anchor: "branding")
+    assert SiteSetting.current.reload.logo_dark.attached?
+  end
+
+  test "remove_logo_dark purges only the dark background logo" do
+    sign_in users(:admin)
+    setting = SiteSetting.current
+    setting.logo.attach(io: File.open(file_fixture("poster.png")), filename: "logo-light.png", content_type: "image/png")
+    setting.logo_dark.attach(io: File.open(file_fixture("poster.png")), filename: "logo-dark.png", content_type: "image/png")
+
+    patch admin_site_setting_path, params: { section: "branding", site_setting: { remove_logo_dark: "1" } }
+
+    setting.reload
+    assert_not setting.logo_dark.attached?
+    assert setting.logo.attached?
+  end
+
+  test "branding form shows the dark background logo upload" do
+    sign_in users(:admin)
+    get edit_admin_site_setting_path(section: "branding")
+
+    assert_select "input[type=file][name=?]", "site_setting[logo_dark]"
+  end
+
   test "section update only applies permitted attributes" do
     sign_in users(:admin)
     setting = SiteSetting.current
