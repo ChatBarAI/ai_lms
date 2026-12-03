@@ -94,6 +94,8 @@ en:
     cancel: "Cancel"
     ok: "OK"
     report: "Report"
+    dismiss: "Dismiss"
+    skip_to_content: "Skip to content"
     notice: "Notice"
 
   layouts:

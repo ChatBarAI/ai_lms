@@ -1,0 +1,9 @@
+-# locals: messages (Enumerable of [type, message] pairs)
+-# Notices are announced politely (role="status"); anything else interrupts (role="alert").
+- messages.each do |type, msg|
+  - notice = type.to_s == "notice"
+  - level = notice ? "bg-green-50 text-green-800 border-green-200" : "bg-amber-50 text-amber-800 border-amber-200"
+  .mb-4.flex.items-start.gap-3.px-4.py-2.border.rounded{ class: level, role: (notice ? "status" : "alert"), data: { controller: "dismiss" } }
+    .flex-1= msg
+    %button.shrink-0.-mr-1.rounded.p-0.5.leading-none.opacity-70.cursor-pointer.hover:opacity-100.focus-visible:ring-2.focus-visible:ring-current{ type: "button", "aria-label": t("common.dismiss"), data: { action: "dismiss#dismiss" } }
+      %span{ "aria-hidden": "true" } ×
