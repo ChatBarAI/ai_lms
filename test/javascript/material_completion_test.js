@@ -4,13 +4,14 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const vm = require("node:vm")
 
-function setup(fetch, { window = {}, elementIds = [], elements = {}, activeElement = null } = {}) {
+function setup(fetch, { window = {}, elementIds = [], elements = {}, activeElement = null, all = [] } = {}) {
   let Controller
   const context = {
     Controller: class {}, fetch, window, URL, setTimeout: (callback) => callback(),
     document: {
       activeElement,
       querySelector: () => ({ content: "csrf-token" }),
+      querySelectorAll: () => all,
       createElement: () => ({ style: {}, setAttribute() {} }),
       getElementById: (id) => elements[id] ?? (elementIds.includes(id) ? {} : null)
     }
@@ -324,4 +325,12 @@ test("undo appears after marking complete unless that completed the lesson", asy
     await controller.submit({ preventDefault() {} })
     assert.equal(controller.undoTarget.hidden, hidden)
   }
+})
+
+test("completing the lesson removes every undo button on the page", async () => {
+  const removed = []
+  const other = { remove() { removed.push("other") } }
+  const controller = setup(async () => ({ ok: true, json: async () => ({ acknowledged: true, lesson_completed: true }) }), { all: [other] })
+  await controller.submit({ preventDefault() {} })
+  assert.deepEqual(removed, ["other"])
 })

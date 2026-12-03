@@ -64,7 +64,12 @@ export default class extends Controller {
       completed.textContent = this.completedValue
       completed.setAttribute("role", "status")
       form.replaceWith(completed)
-      if (this.hasUndoTarget && result.lesson_completed !== true) this.undoTarget.hidden = false
+      if (result.lesson_completed === true) {
+        // A completed lesson can no longer be undone, so drop the other materials' undo buttons too.
+        document.querySelectorAll("[data-material-completion-target='undo']").forEach((undo) => undo.remove())
+      } else if (this.hasUndoTarget) {
+        this.undoTarget.hidden = false
+      }
       this.dispatch("completed", { detail: { quizUnlocked: result.quiz_unlocked === true } })
       if (this.reloadOnQuizUnlockValue && result.quiz_unlocked === true) {
         this.showUnlockedQuiz()
