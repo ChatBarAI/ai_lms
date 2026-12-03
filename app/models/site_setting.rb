@@ -11,6 +11,7 @@ class SiteSetting < ApplicationRecord
   validates :payment_terms_url, format: { with: %r{\Ahttps://[^\s]+\z} }, allow_blank: true
 
   has_one_attached :logo
+  has_one_attached :logo_dark
   has_one_attached :favicon
   has_one_attached :default_meta_card_image
   has_one_attached :pwa_screenshot_mobile
@@ -19,6 +20,8 @@ class SiteSetting < ApplicationRecord
 
   validates :logo, content_type: %w[image/png image/jpeg image/svg+xml image/webp],
                    size: { less_than: 2.megabytes }
+  validates :logo_dark, content_type: %w[image/png image/jpeg image/svg+xml image/webp],
+                        size: { less_than: 2.megabytes }
   validates :favicon, content_type: %w[image/png image/svg+xml image/webp],
                       size: { less_than: 1.megabyte }
   validates :default_meta_card_image, content_type: %w[image/png image/jpeg image/webp],

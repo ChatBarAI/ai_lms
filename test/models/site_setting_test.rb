@@ -27,6 +27,13 @@ class SiteSettingTest < ActiveSupport::TestCase
     assert s.errors[:logo].any?
   end
 
+  test "dark background logo rejects non-image content types" do
+    s = SiteSetting.current
+    s.logo_dark.attach(io: StringIO.new("x"), filename: "x.txt", content_type: "text/plain")
+    assert_not s.valid?
+    assert s.errors[:logo_dark].any?
+  end
+
   test "normalises legacy flat terminology as English overrides" do
     s = SiteSetting.current
     s.terminology = {
