@@ -23,7 +23,7 @@
         %button.inline-flex.h-9.w-9.shrink-0.items-center.justify-center.rounded-md.cursor-pointer{ class: "hover:bg-current/10", type: "button", "aria-controls": "admin-sidebar", "aria-expanded": "false", "aria-label": "Open admin menu", data: { action: "admin-sidebar#toggle", admin_sidebar_target: "openButton" } }
           = admin_nav_icon(:menu)
         = link_to admin_root_path, class: "flex min-w-0 items-center gap-2 [&_img]:max-w-[10rem] [&_img]:object-contain" do
-          = site_logo_tag
+          = site_logo_tag(on_dark: true)
           %span.text-sm.font-semibold Admin
       %main.max-w-6xl.mx-auto.px-4.py-2.lg:py-6
         - flash.each do |type, msg|
