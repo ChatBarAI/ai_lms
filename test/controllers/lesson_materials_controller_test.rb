@@ -1017,6 +1017,48 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_path
   end
 
+  test "a video material must be started before it can be marked complete" do
+    video = @lesson.lesson_materials.create!(title: "Clip", kind: :video_url, url: "https://youtu.be/Hla6u6WpRE0")
+    sign_in users(:student)
+
+    get course_lesson_lesson_material_path(@course, @lesson, video)
+
+    assert_select "#material-#{video.id}[data-material-completion-locked-value='true']"
+    assert_select "form[action='#{acknowledge_course_lesson_lesson_material_path(@course, @lesson, video)}'] button[disabled]"
+    assert_select "[data-material-completion-target='hint']", text: "Play the video to mark it complete."
+  end
+
+  test "a video that cannot be embedded can be marked complete straight away" do
+    link = @lesson.lesson_materials.create!(title: "Link", kind: :video_url, url: "https://example.com/watch/1")
+    sign_in users(:student)
+
+    get course_lesson_lesson_material_path(@course, @lesson, link)
+
+    assert_select "#material-#{link.id}[data-material-completion-locked-value]", count: 0
+    assert_select "form[action='#{acknowledge_course_lesson_lesson_material_path(@course, @lesson, link)}'] button[disabled]", count: 0
+  end
+
+  test "undo is offered for a completed material until the lesson is complete" do
+    LessonMaterialAcknowledgement.create!(lesson_material: @material, enrollment: enrollments(:student_in_algebra))
+    undo = "form[action='#{acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)}']"
+    sign_in users(:student)
+
+    get course_lesson_lesson_material_path(@course, @lesson, @material)
+    assert_select "#{undo}:not([hidden]) input[name='_method'][value='delete']", count: 1
+
+    progresses(:student_intro).update!(status: :completed)
+    get course_lesson_lesson_material_path(@course, @lesson, @material)
+    assert_select "#{undo} input[name='_method'][value='delete']", count: 0
+  end
+
+  test "undo is rendered hidden before the material is marked complete" do
+    sign_in users(:student)
+
+    get course_lesson_lesson_material_path(@course, @lesson, @material)
+
+    assert_select "form[hidden][action='#{acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)}'] input[name='_method'][value='delete']", count: 1
+  end
+
   # ---------------------------------------------------------------------------
   # Quiz gate
   # ---------------------------------------------------------------------------

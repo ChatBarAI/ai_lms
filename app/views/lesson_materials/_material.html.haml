@@ -1,6 +1,8 @@
 - acknowledged = local_assigns.fetch(:acknowledged, material.acknowledged_by?(enrollment))
 - collapsed = local_assigns.fetch(:collapsed, !material.open_by_default?)
-%section.bg-white.border.border-gray-200.rounded-lg.p-4.mb-4{ id: "material-#{material.id}", data: { controller: "collapsible material-completion", action: "material-completion:completed->collapsible#complete", expanded: (collapsed ? "false" : "true"), collapsible_storage_key_value: "material-expanded:#{current_user&.id || 'guest'}:#{material.id}", material_completion_completed_value: "✓ #{t('lessons.materials.marked_complete')}", material_completion_error_value: t("lessons.materials.completion_failed"), material_completion_reload_on_quiz_unlock_value: ("true" if local_assigns[:reload_on_quiz_unlock]) } }
+- engagement = material_engagement(material) if enrollment && !acknowledged
+- lesson_completed = enrollment.present? && enrollment.progresses.completed.exists?(lesson_id: lesson.id)
+%section.bg-white.border.border-gray-200.rounded-lg.p-4.mb-4{ id: "material-#{material.id}", data: { controller: "collapsible material-completion", action: "material-completion:completed->collapsible#complete play->material-completion#unlock:capture chatbar-material:started->material-completion#unlock blur@window->material-completion#frameFocused", expanded: (collapsed ? "false" : "true"), collapsible_storage_key_value: "material-expanded:#{current_user&.id || 'guest'}:#{material.id}", material_completion_completed_value: "✓ #{t('lessons.materials.marked_complete')}", material_completion_error_value: t("lessons.materials.completion_failed"), material_completion_reload_on_quiz_unlock_value: ("true" if local_assigns[:reload_on_quiz_unlock]), material_completion_locked_value: ("true" if engagement) } }
   .flex.items-center.justify-between.gap-3
     .flex-1.cursor-pointer{ data: { action: "click->collapsible#toggle keydown.enter->collapsible#toggle keydown.space->collapsible#toggle:prevent" }, role: "button", tabindex: "0", "aria-label": "Toggle #{material.title}" }
       %h3.font-semibold= material.title
@@ -11,7 +13,11 @@
             %span.text-base ✓
             = t("lessons.materials.marked_complete")
         - else
-          = button_to t("lessons.materials.mark_complete"), acknowledge_course_lesson_lesson_material_path(course, lesson, material), method: :post, class: "inline-flex items-center px-3 py-1.5 rounded bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer text-sm", data: { material_completion_target: "button" }, form: { data: { turbo: false, action: "submit->material-completion#submit", material_completion_target: "form" } }
+          - if engagement
+            %span.text-xs.text-gray-500{ data: { material_completion_target: "hint" } }= t("lessons.materials.start_#{engagement}_first")
+          = button_to t("lessons.materials.mark_complete"), acknowledge_course_lesson_lesson_material_path(course, lesson, material), method: :post, disabled: engagement.present?, class: "inline-flex items-center px-3 py-1.5 rounded bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer text-sm disabled:opacity-50 disabled:cursor-not-allowed", data: { material_completion_target: "button" }, form: { data: { turbo: false, action: "submit->material-completion#submit", material_completion_target: "form" } }
+        - unless lesson_completed
+          = button_to t("lessons.materials.undo"), acknowledge_course_lesson_lesson_material_path(course, lesson, material), method: :delete, class: "text-sm text-gray-600 underline hover:text-gray-900 cursor-pointer", "aria-label": t("lessons.materials.undo_label", material: material.title), form: { hidden: !acknowledged, data: { turbo: false, material_completion_target: "undo" } }
       %button{ type: "button", class: "inline-flex", data: { action: "click->collapsible#toggle" }, "aria-label": "Toggle #{material.title}" }
         = collapsible_icon_badge
 

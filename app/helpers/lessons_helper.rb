@@ -145,6 +145,16 @@ module LessonsHelper
     end
   end
 
+  # Video and ChatBar materials must be started before "Mark as complete" unlocks.
+  # Returns :video or :chatbar, or nil when there is nothing on the page to start.
+  def material_engagement(material)
+    case material.kind
+    when "video_upload" then :video if material.video_file.attached?
+    when "video_url" then :video if lesson_video_embed(material.url)
+    when "chatbar" then :chatbar if material.chatbar_token.present?
+    end
+  end
+
   PROMPT_BODY_CHAR_LIMIT = 8_000
 
   #

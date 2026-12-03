@@ -188,6 +188,10 @@ de:
       mark_complete: "Als abgeschlossen markieren"
       marked_complete: "Als abgeschlossen markiert"
       completion_failed: "Das Material konnte nicht als abgeschlossen markiert werden. Bitte versuche es erneut."
+      start_video_first: "Starte das Video, um es als abgeschlossen zu markieren."
+      start_chatbar_first: "Starte das Gespräch, um es als abgeschlossen zu markieren."
+      undo: "Rückgängig"
+      undo_label: "„%{material}“ als nicht abgeschlossen markieren"
     section_order:
       title: "Reihenfolge der Abschnitte"
       hint: "Verschiebe die Abschnitte per Ziehen oder mit den Pfeilen und speichere anschließend %{lesson}. Abschnitte erscheinen nur, wenn sie für Lernende verfügbar sind."
