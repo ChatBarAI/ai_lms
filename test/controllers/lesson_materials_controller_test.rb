@@ -1017,6 +1017,30 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_path
   end
 
+  test "undo while AI marking is pending keeps a later pass in progress until the material is done again" do
+    @lesson.update!(cbai_api_key: "test-key")
+    questions(:intro_q1).update!(kind: :free_text)
+    progress = progresses(:student_intro)
+    progress.update!(status: :in_progress, score: nil)
+    sign_in users(:student)
+
+    post acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
+    post submit_quiz_course_lesson_path(@course, @lesson),
+         params: { answers: { questions(:intro_q1).id.to_s => "Two", questions(:intro_q2).id.to_s => "4" } }
+    assert_nil progress.reload.score
+
+    delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
+
+    client = Object.new
+    client.define_singleton_method(:score_answer) { |**| 10 }
+    CbaiClient.stub(:new, client) { LessonScoringJob.new.perform(progress.id) }
+    assert_equal 100.0, progress.reload.score.to_f
+    assert progress.in_progress?
+
+    post acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
+    assert progress.reload.completed?
+  end
+
   test "a video material must be started before it can be marked complete" do
     video = @lesson.lesson_materials.create!(title: "Clip", kind: :video_url, url: "https://youtu.be/Hla6u6WpRE0")
     sign_in users(:student)
