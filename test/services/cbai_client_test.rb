@@ -128,4 +128,12 @@ class CbaiClientTest < ActiveSupport::TestCase
       assert_equal "CBAI API error 502: <html>Bad gateway</html>", error.message
     end
   end
+
+  test "error bodies with a non-string error field fall back to the raw body" do
+    client = CbaiClient.new(api_key: "key")
+    stub_http_response(Net::HTTPUnprocessableEntity, "422", '{"error":{"message":"x"}}') do
+      error = assert_raises(CbaiClient::Error) { client.create_task(payload: { name: "n" }) }
+      assert_equal 'CBAI API error 422: {"error":{"message":"x"}}', error.message
+    end
+  end
 end

@@ -126,7 +126,10 @@ class CbaiClient
     body = res.body.to_s
     detail = begin
       parsed = JSON.parse(body)
-      parsed.is_a?(Hash) ? (parsed["error"].presence || Array(parsed["errors"]).join("; ").presence) : nil
+      if parsed.is_a?(Hash)
+        error = parsed["error"]
+        (error.presence if error.is_a?(String)) || Array(parsed["errors"]).grep(String).join("; ").presence
+      end
     rescue JSON::ParserError
       nil
     end
