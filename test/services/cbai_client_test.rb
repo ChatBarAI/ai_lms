@@ -94,4 +94,38 @@ class CbaiClientTest < ActiveSupport::TestCase
       end
     end
   end
+
+  def stub_http_response(klass, code, body)
+    res = klass.new("1.1", code, "x")
+    res.instance_variable_set(:@body, body)
+    res.instance_variable_set(:@read, true)
+    http = Object.new
+    http.define_singleton_method(:request) { |_req| res }
+    Net::HTTP.stub(:start, ->(*_args, **_kw, &blk) { blk.call(http) }) { yield }
+  end
+
+  test "create_task surfaces the JSON error text from a 422" do
+    client = CbaiClient.new(api_key: "key")
+    body = '{"error":"selection_model and summary_model are required. Provide them in the request or set defaults on the CBAI."}'
+    stub_http_response(Net::HTTPUnprocessableEntity, "422", body) do
+      error = assert_raises(CbaiClient::Error) { client.create_task(payload: { name: "n" }) }
+      assert_equal "CBAI API error 422: selection_model and summary_model are required. Provide them in the request or set defaults on the CBAI.", error.message
+    end
+  end
+
+  test "create_task joins an errors array from a 422" do
+    client = CbaiClient.new(api_key: "key")
+    stub_http_response(Net::HTTPUnprocessableEntity, "422", '{"errors":["Task saved but launch failed: Cannot run task because cbai is not running or server is not set"],"id":9}') do
+      error = assert_raises(CbaiClient::Error) { client.create_task(payload: { name: "n" }) }
+      assert_equal "CBAI API error 422: Task saved but launch failed: Cannot run task because cbai is not running or server is not set", error.message
+    end
+  end
+
+  test "non-JSON error bodies are passed through" do
+    client = CbaiClient.new(api_key: "key")
+    stub_http_response(Net::HTTPBadGateway, "502", "<html>Bad gateway</html>") do
+      error = assert_raises(CbaiClient::Error) { client.create_task(payload: { name: "n" }) }
+      assert_equal "CBAI API error 502: <html>Bad gateway</html>", error.message
+    end
+  end
 end
