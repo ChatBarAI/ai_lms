@@ -66,9 +66,11 @@
                 .border-t.border-gray-100.mt-1.pt-1
                   = button_to t("layouts.application.sign_out"), destroy_user_session_path, method: :delete, class: "block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 bg-transparent border-0 cursor-pointer"
           - else
-            = link_to t("layouts.application.sign_in"), new_user_session_path, class: "text-sm hover:opacity-80"
-            - if SiteSetting.current.self_service_sign_up_enabled?
-              = link_to t("layouts.application.sign_up"), new_user_registration_path, class: "text-sm font-medium px-3 py-1.5 rounded bg-indigo-600 text-white hover:bg-indigo-700"
+            -# Pill tinted from the brand primary colour so it follows Site settings and dark mode.
+            .flex.items-center.gap-1.rounded-lg.p-1{ class: "bg-[color-mix(in_srgb,var(--btn-primary-bg)_12%,transparent)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--btn-primary-bg)_15%,transparent)]" }
+              = link_to t("layouts.application.sign_in"), new_user_session_path, class: "whitespace-nowrap text-sm font-medium px-3 py-1 rounded-md text-[var(--btn-primary-bg)] transition-colors hover:bg-[color-mix(in_srgb,var(--btn-primary-bg)_22%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--btn-primary-bg)]"
+              - if SiteSetting.current.self_service_sign_up_enabled?
+                = link_to t("layouts.application.sign_up"), new_user_registration_path, class: "whitespace-nowrap text-sm font-medium px-3 py-1 rounded-md bg-indigo-600 text-white transition-colors hover:bg-indigo-700 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--btn-primary-bg)]"
     %main.site-main.max-w-6xl.mx-auto.px-4.py-8.focus:outline-none{ id: "main-content", tabindex: "-1" }
       = render "shared/flash_messages", messages: flash.reject { |type, _| %w[popup popup_alert popup_title popup_certificate_course_id].include?(type) }
       - if flash[:popup].present?
