@@ -10,6 +10,19 @@ class PurchasesControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "admin page without its own title falls back to the academy brand name" do
+    SiteSetting.current.update!(brand_name: "Acme Learning")
+    purchase = Purchase.create!(user: users(:student), course: courses(:algebra), account_id: "acct_test", livemode: false,
+      course_title: "Algebra", amount_minor: 1000, currency: "eur", tax_mode: "exempt", tax_behavior: "exclusive",
+      return_base_url: "https://lms.example", attempt_key: "admin-title", eligibility: { eligible: true })
+    sign_in users(:admin)
+
+    get admin_payment_path(purchase)
+
+    assert_response :success
+    assert_select "title", "Admin · Acme Learning"
+  end
+
   test "ordinary learners cannot access financial administration or issue grants" do
     sign_in users(:student)
     get admin_payments_path

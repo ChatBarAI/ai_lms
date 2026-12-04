@@ -28,6 +28,14 @@ class User < ApplicationRecord
   has_many :ratings, dependent: :destroy
   has_many :certificates, dependent: :destroy
 
+  # True when a restrict_with_error association (purchases, entitlements, owned
+  # courses, ...) would stop #destroy, so the account must be kept.
+  def deletion_blocked?
+    self.class.reflect_on_all_associations.any? do |association|
+      association.options[:dependent] == :restrict_with_error && public_send(association.name).exists?
+    end
+  end
+
   has_one_attached :avatar
   validates :avatar, content_type: %w[image/png image/jpeg image/gif image/webp],
                      size: { less_than: 5.megabytes }
