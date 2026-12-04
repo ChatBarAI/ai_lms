@@ -41,6 +41,36 @@ class Users::RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_not User.exists?(user.id)
   end
 
+  test "learner with a purchase is not told their account was cancelled when it cannot be deleted" do
+    user = users(:other_student)
+    create_purchase_for(user)
+    sign_in user
+
+    assert_no_difference -> { User.count } do
+      delete user_registration_path
+    end
+
+    assert_redirected_to edit_user_registration_path
+    assert_equal I18n.t("account_deletion.blocked"), flash[:alert]
+    assert_nil flash[:notice]
+    assert User.exists?(user.id)
+
+    get edit_user_registration_path
+    assert_response :success, "learner should still be signed in"
+  end
+
+  test "account settings explains why an account with purchases cannot be deleted" do
+    user = users(:other_student)
+    create_purchase_for(user)
+    sign_in user
+
+    get edit_user_registration_path
+
+    assert_select "p", text: I18n.t("account_deletion.blocked")
+    assert_select "button[data-status-modal-dialog-id-value='delete-account-#{user.id}']", count: 0
+    assert_select "form[action='#{user_registration_path}'] input[name=_method][value=delete]", count: 0
+  end
+
   test "signed in user changes password with the current password" do
     user = users(:student)
     sign_in user
@@ -187,5 +217,13 @@ class Users::RegistrationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "title", "Acme Learning"
     assert_no_match(/AI LMS/, response.body)
+  end
+
+  private
+
+  def create_purchase_for(user)
+    Purchase.create!(user: user, course: courses(:algebra), account_id: "acct_test", livemode: false,
+      course_title: "Algebra", amount_minor: 1000, currency: "eur", tax_mode: "exempt", tax_behavior: "exclusive",
+      return_base_url: "https://lms.example", attempt_key: "self-delete-#{user.id}", eligibility: { eligible: true })
   end
 end

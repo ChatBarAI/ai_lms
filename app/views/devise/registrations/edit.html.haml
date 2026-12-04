@@ -31,7 +31,10 @@
     .mb-4
       = f.submit t("devise.views.registrations.edit.submit"), class: "inline-flex justify-center px-4 py-2 rounded bg-indigo-600 text-white font-medium hover:bg-indigo-700 cursor-pointer"
   %h2.text-lg.font-semibold.mt-8.mb-2= t("devise.views.registrations.edit.cancel_heading")
-  %p.text-sm.text-gray-700.mb-3= t("devise.views.registrations.edit.cancel_prompt")
-  = render "shared/account_deletion", user: resource, url: registration_path(resource_name), label: t("devise.views.registrations.edit.cancel_button"), button_class: "inline-flex justify-center px-4 py-2 rounded bg-red-600 text-white font-medium hover:bg-red-700 cursor-pointer"
+  - if resource.deletion_blocked?
+    %p.rounded.border.border-amber-200.bg-amber-50.px-4.py-3.text-sm.text-amber-800= t("account_deletion.blocked")
+  - else
+    %p.text-sm.text-gray-700.mb-3= t("devise.views.registrations.edit.cancel_prompt")
+    = render "shared/account_deletion", user: resource, url: registration_path(resource_name), label: t("devise.views.registrations.edit.cancel_button"), button_class: "inline-flex justify-center px-4 py-2 rounded bg-red-600 text-white font-medium hover:bg-red-700 cursor-pointer"
   .mt-6
     = link_to t("devise.views.registrations.edit.back"), :back, class: "text-sm text-indigo-600 hover:text-indigo-800"

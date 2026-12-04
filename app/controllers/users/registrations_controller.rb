@@ -1,6 +1,18 @@
 class Users::RegistrationsController < Devise::RegistrationsController
   before_action :ensure_self_service_sign_up_enabled!, only: %i[new create]
 
+  # Devise's destroy signs the user out and reports success even when
+  # restrict_with_error associations (e.g. purchases) stop the delete.
+  def destroy
+    unless resource.destroy
+      return redirect_to edit_user_registration_path, alert: t("account_deletion.blocked"), status: :see_other
+    end
+
+    Devise.sign_out_all_scopes ? sign_out : sign_out(resource_name)
+    set_flash_message! :notice, :destroyed
+    respond_with_navigational(resource) { redirect_to after_sign_out_path_for(resource_name), status: Devise.responder.redirect_status }
+  end
+
   private
 
   def update_resource(resource, params)
