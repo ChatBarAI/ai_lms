@@ -11,6 +11,7 @@
     = link_to "New question", new_course_lesson_question_path(@course, @lesson), class: "inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
 
 = render "ai_generate", lesson: @lesson
+= render "ai_generate_unavailable", lesson: @lesson
 
 - if @questions.any?
   %ol.space-y-2{ data: { controller: "questions-sortable", "questions-sortable-url-value": reorder_course_lesson_questions_path(@course, @lesson) } }

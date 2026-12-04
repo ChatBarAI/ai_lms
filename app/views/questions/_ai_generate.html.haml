@@ -60,7 +60,7 @@
               - if t.questions_created_count.to_i.positive?
                 = " · #{pluralize(t.questions_created_count, 'question')} added"
             - if t.error_message.present?
-              %span.text-red-600.truncate.ml-2{ title: t.error_message }= t.error_message.truncate(60)
+              %span.text-red-600.ml-2.break-words= t.error_message
           - if Rails.env.development? && (t.pending? || t.queued?)
             %li.mt-1
               %details.text-xs

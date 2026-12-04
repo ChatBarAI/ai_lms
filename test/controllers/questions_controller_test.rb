@@ -207,4 +207,38 @@ class QuestionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav#lesson-breadcrumb a[href=?]", course_path(@course)
     assert_select "nav#lesson-breadcrumb [aria-current='page']", text: /Intro to Algebra/
   end
+
+  test "owner sees why AI generation is unavailable when the lesson has no ChatBar key" do
+    @lesson.update!(cbai_api_key: nil)
+    sign_in users(:instructor)
+
+    get course_lesson_questions_path(@course, @lesson)
+
+    assert_response :success
+    assert_select "#ai-generate-unavailable", text: /Set a ChatBar AI API key/
+    assert_select "#ai-generate-unavailable", text: /marked manually/
+    assert_select "#ai-generate-unavailable a[href=?]", edit_course_lesson_path(@course, @lesson)
+    assert_select "input[type=submit][value=?]", "Generate questions", count: 0
+  end
+
+  test "lesson with key shows the generate form and no unavailable panel" do
+    @lesson.update!(cbai_api_key: "k")
+    sign_in users(:instructor)
+
+    get course_lesson_questions_path(@course, @lesson)
+
+    assert_select "input[type=submit][value=?]", "Generate questions"
+    assert_select "#ai-generate-unavailable", count: 0
+  end
+
+  test "failed task error is shown in full" do
+    @lesson.update!(cbai_api_key: "k")
+    message = "CBAI API error 422: selection_model and summary_model are required. Provide them in the request or set defaults on the CBAI."
+    @lesson.question_generation_tasks.create!(status: "failed", error_message: message)
+    sign_in users(:instructor)
+
+    get course_lesson_questions_path(@course, @lesson)
+
+    assert_select "span.text-red-600", text: message
+  end
 end

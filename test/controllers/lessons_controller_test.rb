@@ -855,6 +855,33 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_nil attempt.score
   end
 
+  test "owner viewing a manual-marking lesson is told why AI marking is off" do
+    lessons(:intro).update!(cbai_api_key: nil)
+    questions(:intro_q1).update!(kind: :free_text)
+    enrollment = Enrollment.create!(user: users(:instructor), course: courses(:algebra), role: 0, enrolled_at: Time.current)
+    QuestionAnswer.create!(enrollment: enrollment, question: questions(:intro_q1), answer_text: "my answer")
+    sign_in users(:instructor)
+
+    get course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    assert_select "#manual-marking-reason", text: /no ChatBar AI API key/
+    assert_select "#manual-marking-reason a[href=?]", edit_course_lesson_path(courses(:algebra), lessons(:intro))
+  end
+
+  test "student sees awaiting manual marking without the staff hint" do
+    lessons(:intro).update!(cbai_api_key: nil)
+    questions(:intro_q1).update!(kind: :free_text)
+    QuestionAnswer.create!(enrollment: enrollments(:student_in_algebra), question: questions(:intro_q1), answer_text: "my answer")
+    sign_in users(:student)
+
+    get course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    assert_includes response.body, "Awaiting manual marking"
+    assert_select "#manual-marking-reason", count: 0
+  end
+
   test "lesson sidebar thumbnails keep the 728x320 upload shape" do
     lessons(:intro).cover_image.attach(io: file_fixture("poster.png").open, filename: "cover.png", content_type: "image/png")
 
