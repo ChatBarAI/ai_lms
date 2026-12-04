@@ -98,6 +98,7 @@ en:
     application:
       subjects: "%{subjects}"
       courses: "%{courses}"
+      navigator: "Navigator"
       my_learning: "My learning"
       my_profile: "My profile"
       my_courses: "My %{courses_l}"
@@ -110,7 +111,43 @@ en:
       install: "Install"
       not_now: "Not now"
 
+  # Lesson and progress words shared by the home "Your path" panel and the Navigator.
+  learning_path:
+    lessons_count:
+      one: "1 %{lessons_l}"
+      other: "%{count} %{lessons_l}"
+    materials:
+      one: "1 material"
+      other: "%{count} materials"
+    questions:
+      one: "1 question"
+      other: "%{count} questions"
+    ai_tutor: "AI tutor"
+    states:
+      completed: "Done"
+      in_progress: "Started"
+      current: "Up next"
+      open: "Open"
+      locked: "Locked"
+    progress:
+      completed: "Completed ✓"
+      in_progress: "In progress"
+      not_started: "Not started yet"
+
   home:
+    your_path:
+      label_continue: "Pick up where you left off"
+      label_start: "Start here"
+      how_it_works: "Explore in the navigator"
+      see_all_in_subject: "See every %{course_l} in it"
+      lessons_done: "%{done} of %{total} %{lessons_l} done"
+      next_lesson: "Next %{lesson}"
+      lesson_n_of: "%{lesson} %{n} of %{total}"
+      continue: "Continue"
+      start: "Start"
+      inside: "Inside this %{lesson_l}"
+      inside_hint: "Your progress saves as you go."
+      also_in_progress: "Also in progress"
     index:
       title: "Home"
       hero_heading: "Learn with an AI tutor"
@@ -315,6 +352,72 @@ en:
     show:
       back: "← %{subjects}"
       empty: "No published %{courses_l} in this %{subject_l} yet."
+
+  navigator:
+    title: "Navigator"
+    eyebrow: "Navigator"
+    no_image: "No image"
+    about_level: "About the %{level} level"
+    levels:
+      subject:
+        title: "%{subject}"
+        tag: "The big theme"
+        body: "The overall topic you are here to learn."
+      course:
+        title: "%{course}"
+        tag: "Several per %{subject_l}"
+        body: "A focused programme inside the %{subject_l}. Each one builds one capability and can earn a certificate."
+      lesson:
+        title: "%{lesson}"
+        tag: "Several per %{course_l}"
+        body: "One short step inside a %{course_l}. Work through them in order and your progress is saved as you go."
+      inside:
+        title: "Inside each %{lesson_l}"
+        tag: "What you actually do"
+        body: "Every %{lesson_l} can carry supporting material, questions for you to answer, a quick rating and your progress tick."
+    chips:
+      materials: "Materials"
+      questions: "Questions"
+      rating: "Rating"
+      progress: "Progress"
+    scroll_back: "Scroll back"
+    scroll_forward: "Scroll forward"
+    open_subject: "Open %{subject_l} →"
+    open_course: "Open %{course_l} →"
+    open_lesson_card: "Open %{lesson_l} →"
+    open_lesson: "Open this %{lesson_l}"
+    back_to_here: "Back to where I am"
+    you_are_here: "You are here"
+    pick_a_lesson: "Pick a %{lesson_l} above to see what is inside it."
+    empty_lessons: "No %{lessons_l} published yet."
+    ai_tutor_hint: "Ask questions as you go"
+    rating_hint: "Tell us how it went"
+    captions:
+      subjects:
+        one: "1 %{subject_l}"
+        other: "%{count} %{subjects_l}"
+      courses:
+        one: "1 %{course_l} in %{name}"
+        other: "%{count} %{courses_l} in %{name}"
+      lessons:
+        one: "1 %{lesson_l} in %{name}"
+        other: "%{count} %{lessons_l} in %{name}"
+      inside: "Inside “%{name}”"
+    material_kinds:
+      pdf: "PDF"
+      html: "Reading"
+      raw_html: "Interactive"
+      audio_upload: "Audio"
+      audio_url: "Audio"
+      image_upload: "Image"
+      video_upload: "Video"
+      video_url: "Video"
+      google_doc: "Document"
+      raw_html_iframe: "Interactive"
+      web_page: "Web page"
+      chatbar: "AI chat"
+    path_label: "Your path:"
+    path: "%{subject} → %{course} → %{lesson}."
 
   enrollments:
     flash:

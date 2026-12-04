@@ -5,6 +5,9 @@ class HomeController < ApplicationController
     if SiteSetting.current.allow_guest_access? || user_signed_in?
       course_scope = Course.catalog_visible_to(current_user)
       @show_recent_section = user_signed_in? || course_scope.exists?
+      @learning_paths = LearningPath.for(current_user)
+      # Signed-out visitors get the welcome hero instead of a path.
+      @starter_path = LearningPath.starter(current_user) if user_signed_in? && @learning_paths.empty?
       allowed_types = SiteSetting.current.subjects_enabled? ? %w[subjects courses lessons] : %w[courses lessons]
       @recent_type = allowed_types.include?(params[:recent]) ? params[:recent] : "courses"
       @recent_items = case @recent_type

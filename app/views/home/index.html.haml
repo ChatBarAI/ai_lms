@@ -3,21 +3,26 @@
 - if (marking = pending_marking_summary)
   = render "shared/marking_alert", summary: marking, path: marking_queue_path
 
-.bg-white.border.border-gray-200.rounded-lg.p-8.mb-8
-  .flex.flex-col.items-start.gap-4.sm:flex-row.sm:items-center.sm:justify-between
-    - hero = render_hero_content(site_setting)
-    - if hero
-      .flex-1.hero-prose= hero
-    - else
-      %h1.text-xl.font-bold= t(".hero_heading")
-    - if site_setting.allow_guest_access? || user_signed_in?
-      .flex.w-full.flex-col.gap-3.sm:w-auto.sm:flex-row.sm:items-center
-        - if subjects_enabled?
-          = link_to t(".browse_subjects", **terms), subjects_path, class: "w-full text-center px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700 sm:w-auto"
-        = link_to t(".all_courses", **terms), courses_path, class: "w-full text-center px-4 py-2 rounded border border-gray-300 hover:bg-gray-50 sm:w-auto"
-    - else
-      .flex.w-full.sm:w-auto
-        = link_to t(".sign_in_to_access", **terms), new_user_session_path, class: "w-full text-center px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700 sm:w-auto"
+= render "home/your_path", paths: @learning_paths, starter: @starter_path
+
+-# The welcome hero (admin hero text, browse buttons, sign-in) is for visitors who are not signed in,
+-# or students with nothing to start yet. A signed-in student gets the "Your path" panel instead.
+- unless @learning_paths.present? || @starter_path
+  .lead-card.bg-white.border.border-gray-200.rounded-lg.p-8.mb-8
+    .flex.flex-col.items-start.gap-4.sm:flex-row.sm:items-center.sm:justify-between
+      - hero = render_hero_content(site_setting)
+      - if hero
+        .flex-1.hero-prose= hero
+      - else
+        %h1.text-xl.font-bold= t(".hero_heading")
+      - if site_setting.allow_guest_access? || user_signed_in?
+        .flex.w-full.flex-col.gap-3.sm:w-auto.sm:flex-row.sm:items-center
+          - if subjects_enabled?
+            = link_to t(".browse_subjects", **terms), subjects_path, class: "w-full text-center px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700 sm:w-auto"
+          = link_to t(".all_courses", **terms), courses_path, class: "w-full text-center px-4 py-2 rounded border border-gray-300 hover:bg-gray-50 sm:w-auto"
+      - else
+        .flex.w-full.sm:w-auto
+          = link_to t(".sign_in_to_access", **terms), new_user_session_path, class: "w-full text-center px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700 sm:w-auto"
 
 - if @show_recent_section
   %section#recent-publications
