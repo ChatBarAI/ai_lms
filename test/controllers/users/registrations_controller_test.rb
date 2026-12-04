@@ -179,4 +179,13 @@ class Users::RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "button", text: "Mein Konto löschen"
     assert_no_match(/Edit User|Unhappy\?|Cancel my account/, response.body)
   end
+
+  test "page without its own title falls back to the academy brand name" do
+    SiteSetting.current.update!(brand_name: "Acme Learning")
+
+    get new_user_password_path
+
+    assert_select "title", "Acme Learning"
+    assert_no_match(/AI LMS/, response.body)
+  end
 end
