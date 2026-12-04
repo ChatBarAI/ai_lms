@@ -103,6 +103,8 @@ de:
       updated_but_not_signed_in: "Dein Konto wurde erfolgreich aktualisiert. Da dein Passwort geändert wurde, musst du dich erneut anmelden."
       sso_email_locked: "Deine E-Mail-Adresse kann hier nicht geändert werden, da sie mit deinem Single-Sign-on-Konto verknüpft ist. Wende dich an deinen Administrator, falls sie geändert werden muss."
       sso_password_locked: "Deine Organisation schreibt Single Sign-on vor. Dein Passwort wird daher von deiner Organisation verwaltet und kann hier nicht geändert werden."
+      edit:
+        title: "Konto bearbeiten"
     sessions:
       signed_in: "Erfolgreich angemeldet."
       signed_out: "Erfolgreich abgemeldet."

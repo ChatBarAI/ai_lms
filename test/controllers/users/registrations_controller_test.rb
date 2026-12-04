@@ -210,6 +210,18 @@ class Users::RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/Edit User|Unhappy\?|Cancel my account/, response.body)
   end
 
+  test "account settings page has its own translated title" do
+    user = users(:student)
+    sign_in user
+
+    get edit_user_registration_path
+    assert_select "title", "Edit account"
+
+    user.update!(locale: "de")
+    get edit_user_registration_path
+    assert_select "title", "Konto bearbeiten"
+  end
+
   test "page without its own title falls back to the academy brand name" do
     SiteSetting.current.update!(brand_name: "Acme Learning")
 
