@@ -12,7 +12,10 @@ function loadController(name, context) {
 function setup() {
   const context = vm.createContext({
     Controller: class {},
-    CustomEvent: class extends Event {},
+    CustomEvent: class extends Event {
+      constructor(type, options = {}) { super(type, options); this.detail = options.detail }
+    },
+    ResizeObserver: class { observe() {} disconnect() {} },
     window: Object.assign(new EventTarget(), { cancelAnimationFrame() {}, requestAnimationFrame() {} })
   })
   const Chatbar = loadController("chatbar_material", context)
@@ -51,7 +54,7 @@ function setup() {
     assert.equal(stopped, true)
     assert.equal(media.srcObject, null)
   }
-  return { chatbar, scroller, section, assertUnloaded }
+  return { chatbar, scroller, section, assertUnloaded, window: context.window }
 }
 
 test("collapsing a material unloads its avatar and restores the start button", () => {
@@ -85,4 +88,17 @@ test("collapse cancels a pending script load", () => {
   state.section.dispatchEvent(new Event("collapsible:collapsed"))
   assert.ok(state.chatbar.activationId > activationId)
   assert.equal(state.chatbar.startButtonTarget.disabled, false)
+})
+
+test("a started conversation tells its material that it was used", async () => {
+  const state = setup()
+  const events = []
+  state.chatbar.dispatch = (name) => events.push(name)
+  delete state.chatbar.mountTarget.dataset.initialised
+  state.chatbar.startButtonTarget.disabled = false
+  state.window._bl_ai_search = { init: async () => {} }
+
+  await state.chatbar.start()
+
+  assert.deepEqual(events, ["started"])
 })

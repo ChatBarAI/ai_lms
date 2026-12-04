@@ -67,7 +67,7 @@ class LessonScoringJob < ApplicationJob
     score = total_points > 0 ? ((earned_points / total_points) * 100).round(1) : 0.0
 
     progress.score = score
-    progress.status = score >= lesson.effective_pass_mark ? :completed : :in_progress
+    progress.status = progress.status_for_score(score)
     progress.save!
     score
   end

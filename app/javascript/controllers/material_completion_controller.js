@@ -1,8 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["form", "button", "status"]
-  static values = { completed: String, error: String, reloadOnQuizUnlock: Boolean }
+  static targets = ["form", "button", "status", "hint", "undo"]
+  static values = { completed: String, error: String, reloadOnQuizUnlock: Boolean, locked: Boolean }
 
   async submit(event) {
     event.preventDefault()
@@ -15,12 +15,28 @@ export default class extends Controller {
 
   complete() {
     if (this.completionRequest) return this.completionRequest
-    if (!this.hasFormTarget) return Promise.resolve(false)
+    if (!this.hasFormTarget || this.lockedValue) return Promise.resolve(false)
 
     this.completionRequest = this.saveCompletion().finally(() => {
       this.completionRequest = null
     })
     return this.completionRequest
+  }
+
+  // Video and ChatBar materials unlock once the learner starts them.
+  unlock() {
+    if (!this.lockedValue) return
+    this.lockedValue = false
+    if (this.hasButtonTarget) this.buttonTarget.disabled = false
+    if (this.hasHintTarget) this.hintTarget.remove()
+  }
+
+  // Clicking into an embedded YouTube or Vimeo player focuses its iframe, which blurs the window.
+  frameFocused() {
+    setTimeout(() => {
+      const active = document.activeElement
+      if (active?.tagName === "IFRAME" && this.element.contains(active)) this.unlock()
+    }, 0)
   }
 
   async saveCompletion() {
@@ -48,6 +64,12 @@ export default class extends Controller {
       completed.textContent = this.completedValue
       completed.setAttribute("role", "status")
       form.replaceWith(completed)
+      if (result.lesson_completed === true) {
+        // A completed lesson can no longer be undone, so drop the other materials' undo buttons too.
+        document.querySelectorAll("[data-material-completion-target='undo']").forEach((undo) => undo.remove())
+      } else if (this.hasUndoTarget) {
+        this.undoTarget.hidden = false
+      }
       this.dispatch("completed", { detail: { quizUnlocked: result.quiz_unlocked === true } })
       if (this.reloadOnQuizUnlockValue && result.quiz_unlocked === true) {
         this.showUnlockedQuiz()

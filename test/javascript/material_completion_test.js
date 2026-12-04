@@ -4,12 +4,14 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const vm = require("node:vm")
 
-function setup(fetch, { window = {}, elementIds = [], elements = {} } = {}) {
+function setup(fetch, { window = {}, elementIds = [], elements = {}, activeElement = null, all = [] } = {}) {
   let Controller
   const context = {
-    Controller: class {}, fetch, window, URL,
+    Controller: class {}, fetch, window, URL, setTimeout: (callback) => callback(),
     document: {
+      activeElement,
       querySelector: () => ({ content: "csrf-token" }),
+      querySelectorAll: () => all,
       createElement: () => ({ style: {}, setAttribute() {} }),
       getElementById: (id) => elements[id] ?? (elementIds.includes(id) ? {} : null)
     }
@@ -29,6 +31,7 @@ function setup(fetch, { window = {}, elementIds = [], elements = {} } = {}) {
       controller.hasFormTarget = false
     }
   }
+  controller.hasButtonTarget = true
   controller.buttonTarget = { disabled: false }
   controller.statusTarget = { textContent: "" }
   controller.completedValue = "✓ Marked as complete"
@@ -273,4 +276,61 @@ test("scroller slides leave the quiz reload to the scroller and refresh only the
   assert.deepEqual(window.visits, [])
   assert.equal(frame.getAttribute("src"), "http://localhost/courses/algebra/lessons/1")
   assert.equal(controller.eventDetail.quizUnlocked, true)
+})
+
+test("a locked material is not marked complete until it is used", async () => {
+  let requests = 0
+  const controller = setup(async () => {
+    requests++
+    return { ok: true, json: async () => ({ acknowledged: true }) }
+  })
+  controller.lockedValue = true
+  assert.equal(await controller.complete(), false)
+  assert.equal(requests, 0)
+
+  let hintRemoved = false
+  controller.buttonTarget.disabled = true
+  controller.hasHintTarget = true
+  controller.hintTarget = { remove() { hintRemoved = true } }
+  controller.unlock()
+  assert.equal(controller.lockedValue, false)
+  assert.equal(controller.buttonTarget.disabled, false)
+  assert.equal(hintRemoved, true)
+  assert.equal(await controller.complete(), true)
+  assert.equal(requests, 1)
+})
+
+test("clicking into an embedded player unlocks only its own material", () => {
+  const player = { tagName: "IFRAME" }
+  const own = setup(async () => ({}), { activeElement: player })
+  own.element = { contains: (element) => element === player }
+  own.lockedValue = true
+  own.buttonTarget.disabled = true
+  own.frameFocused()
+  assert.equal(own.lockedValue, false)
+  assert.equal(own.buttonTarget.disabled, false)
+
+  const other = setup(async () => ({}), { activeElement: player })
+  other.element = { contains: () => false }
+  other.lockedValue = true
+  other.frameFocused()
+  assert.equal(other.lockedValue, true)
+})
+
+test("undo appears after marking complete unless that completed the lesson", async () => {
+  for (const [lessonCompleted, hidden] of [[false, false], [true, true]]) {
+    const controller = setup(async () => ({ ok: true, json: async () => ({ acknowledged: true, lesson_completed: lessonCompleted }) }))
+    controller.hasUndoTarget = true
+    controller.undoTarget = { hidden: true }
+    await controller.submit({ preventDefault() {} })
+    assert.equal(controller.undoTarget.hidden, hidden)
+  }
+})
+
+test("completing the lesson removes every undo button on the page", async () => {
+  const removed = []
+  const other = { remove() { removed.push("other") } }
+  const controller = setup(async () => ({ ok: true, json: async () => ({ acknowledged: true, lesson_completed: true }) }), { all: [other] })
+  await controller.submit({ preventDefault() {} })
+  assert.deepEqual(removed, ["other"])
 })

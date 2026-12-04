@@ -23,4 +23,13 @@ class LessonProgressScoreServiceTest < ActiveSupport::TestCase
 
     assert_equal 25.0, LessonProgressScoreService.call(@progress)
   end
+
+  test "a passing manual mark leaves the lesson in progress while a required material is not done" do
+    lessons(:intro).lesson_materials.create!(title: "Watch", kind: :html, body: "x", required: true)
+    QuestionAnswer.create!(enrollment: @enrollment, question: questions(:intro_q1), answer_text: "2")
+    QuestionAnswer.create!(enrollment: @enrollment, question: questions(:intro_q2), answer_text: "4")
+
+    assert_equal 100.0, LessonProgressScoreService.call(@progress)
+    assert @progress.reload.in_progress?
+  end
 end

@@ -36,12 +36,17 @@ class Progress < ApplicationRecord
     return if completed?
     return if materials_completion_fraction.zero?
 
-    self.status = if lesson.questions.empty? && materials_completion_fraction == 1.0
-      :completed
+    self.status = if lesson.questions.empty?
+      materials_completion_fraction == 1.0 ? :completed : :in_progress
     else
-      :in_progress
+      score.present? ? status_for_score(score) : :in_progress
     end
     save! if changed?
+  end
+
+  # A passing quiz completes the lesson only once its required materials are done too.
+  def status_for_score(score)
+    score >= lesson.effective_pass_mark && lesson.lesson_materials_complete_for?(enrollment) ? :completed : :in_progress
   end
 
   private

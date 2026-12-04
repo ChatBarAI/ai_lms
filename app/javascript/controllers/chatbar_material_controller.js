@@ -91,6 +91,7 @@ export default class extends Controller {
         return
       }
       this.setStatus("")
+      this.dispatch("started")
     } catch (_error) {
       if (activationId === this.activationId) {
         this.reset()
