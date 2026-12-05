@@ -20,8 +20,12 @@
       = link_to t(".edit", **terms), edit_course_lesson_path(@course, @lesson), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
       = link_to t(".questions"), course_lesson_questions_path(@course, @lesson), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
 
-- @lesson.effective_section_order.each do |section|
-  = render lesson_section_partial(section)
+- if @lesson.slides_layout?
+  = render "lessons/sections/ai_tutor"
+  = render "slides", lesson: @lesson
+- else
+  - @lesson.effective_section_order.each do |section|
+    = render lesson_section_partial(section)
 
 - if !@enrollment && user_signed_in? && !can?(:update, @course)
   .bg-amber-50.border.border-amber-200.text-amber-800.rounded.p-4.text-sm.flex.items-center.justify-between.gap-3
@@ -30,4 +34,5 @@
       = content_icon(:enrol, size_class: "h-4 w-4")
       = t(".enrol_now")
 
-= render "lesson_nav"
+-# In slides the previous / next lesson links sit at the ends of the deck instead.
+= render "lesson_nav" unless @lesson.slides_layout? && @slides_rendered

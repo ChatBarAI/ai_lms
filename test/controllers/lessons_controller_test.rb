@@ -329,6 +329,65 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#material-#{material.id}[data-material-completion-reload-on-quiz-unlock-value]", count: 0
   end
 
+  test "owner can select the slides lesson layout" do
+    sign_in users(:instructor)
+
+    patch course_lesson_path(courses(:algebra), lessons(:intro)),
+          params: { lesson: { lesson_layout: "slides" } }
+
+    assert_redirected_to course_lesson_path(courses(:algebra), lessons(:intro))
+    assert_equal "slides", lessons(:intro).reload.lesson_layout
+  end
+
+  test "slides layout shows introduction, each material, quiz and summary as steps" do
+    sign_in users(:student)
+    lesson = lessons(:intro)
+    lesson.update!(lesson_layout: "slides")
+    first = lesson.lesson_materials.create!(title: "Reading", kind: :html, body: "Read this")
+    second = lesson.lesson_materials.create!(title: "Worksheet", kind: :html, body: "Fill this in")
+
+    get course_lesson_path(courses(:algebra), lesson)
+
+    assert_response :success
+    assert_select "#lesson-slides[data-controller='lesson-slides']", count: 1
+    step_ids = css_select("[data-lesson-slides-target='step']").map { |step| step["id"] }
+    assert_equal "lesson-step-introduction", step_ids.first
+    assert_includes step_ids, "lesson-step-material-#{first.id}"
+    assert_includes step_ids, "lesson-step-material-#{second.id}"
+    assert_includes step_ids, "lesson-step-quiz"
+    assert_operator step_ids.index("lesson-step-material-#{second.id}"), :<, step_ids.index("lesson-step-quiz")
+    assert_equal "lesson-step-summary", step_ids.last
+    assert_select "[data-lesson-slides-target='dot']", count: step_ids.size
+    assert_select "#lesson-step-material-#{first.id} #lesson-materials", count: 1
+    assert_select "#lesson-step-summary #lesson-status"
+    # The slides drive completion, so materials neither reload the page nor show a separate scroller.
+    assert_select "#material-#{first.id}[data-material-completion-reload-on-quiz-unlock-value]", count: 0
+    assert_select "[data-controller='material-scroller']", count: 0
+    assert_select "#lesson-step-material-#{first.id}[data-lesson-slides-acknowledge-url='#{acknowledge_course_lesson_lesson_material_path(courses(:algebra), lesson, first)}']"
+    # Only the first step is reachable until the student moves on.
+    assert_select "#lesson-step-introduction[inert]", count: 0
+    assert_select "#lesson-step-summary[inert]"
+  end
+
+  test "slides layout keeps the material layout setting out of the way" do
+    sign_in users(:instructor)
+    lessons(:intro).update!(lesson_layout: "slides", material_layout: "scroller")
+
+    get edit_course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    assert_select "select[name='lesson[lesson_layout]'] option[selected][value='slides']"
+    assert_select "[data-lesson-layout-target='pageOnly'].hidden select[name='lesson[material_layout]']"
+  end
+
+  test "page layout does not render slides" do
+    get course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    assert_select "#lesson-slides", count: 0
+    assert_select "#lesson-introduction"
+  end
+
   test "instructor cannot configure a custom tutor script" do
     lesson = lessons(:intro)
     assert_nil lesson.custom_tutor_embed_script
@@ -987,5 +1046,35 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "nav[aria-label=?] a[rel=next][href=?]", "Lesson navigation", course_lesson_path(courses(:algebra), lessons(:draft_lesson))
     assert_select "nav[aria-label=?] a[rel=next][aria-controls]", "Lesson navigation", count: 0
+  end
+
+  test "slides layout puts the previous and next lessons at the ends of the deck" do
+    sign_in users(:student)
+    lessons(:advanced).update!(lesson_layout: "slides")
+
+    get course_lesson_path(courses(:algebra), lessons(:advanced))
+
+    assert_response :success
+    assert_select "nav[aria-label=?]", "Lesson navigation", count: 0
+    # On the first step the previous lesson replaces the Previous button.
+    assert_select "#lesson-slides a[rel=prev][data-lesson-slides-target='previousLesson'][href=?]", course_lesson_path(courses(:algebra), lessons(:intro)), text: /Intro to Algebra/
+    assert_select "#lesson-slides a[rel=prev][hidden]", count: 0
+    assert_select "#lesson-slides button[data-lesson-slides-target='previous'][hidden]"
+  end
+
+  test "slides layout keeps a locked next lesson behind the padlock and locked dialog" do
+    courses(:algebra).update!(sequential_lessons: true)
+    sign_in users(:student)
+    lessons(:intro).update!(lesson_layout: "slides")
+
+    get course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    assert_select "nav[aria-label=?]", "Lesson navigation", count: 0
+    assert_select "#lesson-slides a[rel=next][data-lesson-slides-target='nextLesson'][hidden][aria-controls=?]", "locked-dialog" do
+      assert_select "span.cb-icon[role=img][aria-label=?]", I18n.t("locked.label")
+    end
+    assert_select "#lesson-slides a[rel=prev]", count: 0
+    assert_select "#lesson-slides button[data-lesson-slides-target='next']:not([hidden])"
   end
 end

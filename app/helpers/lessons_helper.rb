@@ -15,6 +15,48 @@ module LessonsHelper
     LESSON_SECTION_PARTIALS.fetch(section)
   end
 
+  # Attributes for a link to the previous or next lesson. A locked lesson keeps its href
+  # but opens the shared locked dialog instead (see LockedContentHelper).
+  def adjacent_lesson_link_attributes(lesson, direction, class_name)
+    { href: course_lesson_path(@course, lesson), rel: (direction == :previous ? "prev" : "next"), class: class_name }
+      .deep_merge(locked_lesson_link_attributes(@course, @locked_lessons[lesson.id]))
+  end
+
+  # Slides layout: the tutor stays outside the steps so it is available throughout,
+  # and progress, answer feedback and rating are grouped into one closing summary step.
+  LESSON_SLIDE_SUMMARY_SECTIONS = %w[progress quiz_results rating].freeze
+
+  # Steps in the lesson's presentation order. Each is { id:, title:, html:, acknowledge_url: }.
+  # Sections that render nothing for this viewer (no materials, no quiz, not enrolled) are skipped.
+  def lesson_slide_steps(lesson)
+    steps = []
+    summary_placed = false
+
+    lesson.effective_section_order.each do |section|
+      case section
+      when "ai_tutor"
+        next
+      when "materials"
+        steps.concat(lesson_material_slide_steps(lesson))
+      when *LESSON_SLIDE_SUMMARY_SECTIONS
+        # The summary is always last, however the sections are ordered.
+        next if summary_placed
+
+        summary_placed = true
+      else
+        html = render(lesson_section_partial(section))
+        next if html.blank?
+
+        steps << { id: "lesson-step-#{section}", title: lesson_slide_title(section), html: html }
+      end
+    end
+
+    summary = safe_join(LESSON_SLIDE_SUMMARY_SECTIONS.map { |section| render(lesson_section_partial(section)) })
+    steps << { id: "lesson-step-summary", title: t("lessons.slides.summary"), html: summary } if summary.present?
+    steps
+  end
+
+
   # "Lesson 3 of 12": the lesson's place in the list the viewer can see.
   # Pass the same list the Progress sidebar uses so both numbers agree.
   def lesson_position_label(lesson, lessons)
@@ -270,6 +312,30 @@ module LessonsHelper
   end
 
   private
+
+  def lesson_material_slide_steps(lesson)
+    lesson.lesson_materials.map.with_index do |material, index|
+      acknowledged = material.acknowledged_by?(@enrollment)
+      html = render("lesson_materials/material", material: material, course: @course, lesson: lesson,
+                                                 enrollment: @enrollment, acknowledged: acknowledged, collapsed: false)
+      # The quiz's "view required materials" link points at #lesson-materials.
+      html = safe_join([ tag.span(id: "lesson-materials"), html ]) if index.zero?
+      {
+        id: "lesson-step-material-#{material.id}",
+        title: material.title,
+        html: html,
+        acknowledge_url: (@enrollment && !acknowledged ? acknowledge_course_lesson_lesson_material_path(@course, lesson, material) : nil)
+      }
+    end
+  end
+
+  def lesson_slide_title(section)
+    case section
+    when "introduction" then t("lessons.slides.introduction")
+    when "quiz" then terms[:quiz]
+    else t("lessons.section_order.sections.#{section}", **terms)
+    end
+  end
 
   def youtube_embed_url(uri, host)
     path_parts = uri.path.to_s.split("/").reject(&:blank?)

@@ -106,6 +106,18 @@ class Lesson < ApplicationRecord
     MATERIAL_LAYOUTS.include?(material_layout) ? material_layout : "stacked"
   end
 
+  # "slides" shows the lesson one step at a time (introduction, each material, quiz, summary) with Previous / Next.
+  LESSON_LAYOUTS = %w[page slides].freeze
+  validates :lesson_layout, inclusion: { in: LESSON_LAYOUTS }
+
+  def lesson_layout_or_default
+    LESSON_LAYOUTS.include?(lesson_layout) ? lesson_layout : "page"
+  end
+
+  def slides_layout?
+    lesson_layout_or_default == "slides"
+  end
+
   DEFAULT_SECTION_ORDER = %w[introduction ai_tutor materials progress quiz_results quiz rating].freeze
   validate :section_order_is_valid
 

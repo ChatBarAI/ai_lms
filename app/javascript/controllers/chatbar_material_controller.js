@@ -48,15 +48,18 @@ export default class extends Controller {
       if (this.active) this.reset()
     }
     this.materialSection = this.element.closest("[data-controller~='collapsible']")
-    this.materialSlide = this.element.closest("[data-material-scroller-target~='slide']")
+    // Leaving the material's slide (materials scroller or lesson slides layout) ends the session.
+    this.materialSlide = this.element.closest("[data-material-scroller-target~='slide'], [data-lesson-slides-target~='step']")
     this.materialSection?.addEventListener("collapsible:collapsed", this.onMaterialLeave)
     this.materialSlide?.addEventListener("material-scroller:leave", this.onMaterialLeave)
+    this.materialSlide?.addEventListener("lesson-slides:leave", this.onMaterialLeave)
   }
 
   disconnect() {
     window.removeEventListener(SESSION_EVENT, this.onSessionActivate)
     this.materialSection?.removeEventListener("collapsible:collapsed", this.onMaterialLeave)
     this.materialSlide?.removeEventListener("material-scroller:leave", this.onMaterialLeave)
+    this.materialSlide?.removeEventListener("lesson-slides:leave", this.onMaterialLeave)
     this.stopViewportTracking()
     this.activationId += 1
     this.cleanupMedia()

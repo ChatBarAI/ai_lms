@@ -58,6 +58,20 @@ class LessonTest < ActiveSupport::TestCase
     assert_equal "stacked", lesson.material_layout_or_default
   end
 
+  test "lesson layout accepts page and slides" do
+    lesson = lessons(:intro)
+    assert_equal "page", lesson.lesson_layout_or_default
+    assert_not lesson.slides_layout?
+
+    lesson.lesson_layout = "slides"
+    assert lesson.valid?
+    assert lesson.slides_layout?
+
+    lesson.lesson_layout = "unknown"
+    assert_not lesson.valid?
+    assert_equal "page", lesson.lesson_layout_or_default
+  end
+
   test "body is ActionText rich text" do
     lesson = lessons(:intro)
     assert lesson.body.present?

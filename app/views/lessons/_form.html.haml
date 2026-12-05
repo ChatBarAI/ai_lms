@@ -74,16 +74,20 @@
         Remove saved ChatBar AI API key
         %span.text-xs.text-gray-500 Turns off AI marking and AI question generation for this #{terms[:lesson_l]}.
 
-    .grid.grid-cols-1.gap-4.sm:grid-cols-3
+    .grid.grid-cols-1.gap-4.sm:grid-cols-2.lg:grid-cols-4{ data: { controller: "lesson-layout" } }
       %div.flex-1
         = f.label :position, class: "block text-sm font-medium mb-1"
         = f.number_field :position, title: t("catalog_ui.lesson_position_hint", **terms), class: "w-full border border-gray-300 rounded px-3 h-10"
 
       %div.flex-1
+        = f.label :lesson_layout, "#{terms[:lesson]} layout", class: "block text-sm font-medium mb-1"
+        = f.select :lesson_layout, [["Page (all sections)", "page"], ["Slides (one step at a time)", "slides"]], {}, title: "Page shows every section on one scrolling page. Slides fits each step on the screen and students move through them with Next.", class: "w-full border border-gray-300 rounded px-3 h-10 bg-white", data: { lesson_layout_target: "select", action: "change->lesson-layout#update" }
+
+      %div.flex-1
         = f.label :quiz_layout, "#{terms[:quiz]} layout", class: "block text-sm font-medium mb-1"
         = f.select :quiz_layout, [["Scrolling (all questions)", "scrolling"], ["One at a time", "one_at_a_time"]], {}, title: "How #{terms[:quiz_l]} questions are presented to students.", class: "w-full border border-gray-300 rounded px-3 h-10 bg-white"
 
-      %div.flex-1
+      %div.flex-1{ class: ("hidden" if lesson.slides_layout?), data: { lesson_layout_target: "pageOnly" } }
         = f.label :material_layout, "Material layout", class: "block text-sm font-medium mb-1"
         = f.select :material_layout, [["Stacked (all materials)", "stacked"], ["Horizontal scroller", "scroller"]], {}, title: "Show every material vertically or let learners move through them one at a time.", class: "w-full border border-gray-300 rounded px-3 h-10 bg-white"
 
