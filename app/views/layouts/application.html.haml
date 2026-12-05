@@ -1,7 +1,7 @@
 !!!
 %html{ lang: I18n.locale.to_s, class: theme_mode_class }
   %head
-    %title= content_for(:title) || "AI LMS"
+    %title= content_for(:title).presence || site_brand_name
     %meta{ name: "viewport", content: "width=device-width,initial-scale=1" }
     %meta{ name: "mobile-web-app-capable", content: "yes" }
     %meta{ name: "apple-mobile-web-app-capable", content: "yes" }
@@ -22,18 +22,27 @@
     = theme_style_tag
     = theme_mode_script
   %body{ data: { controller: content_for(:body_controllers).presence } }
+    = render "shared/skip_link"
     = render "shared/time_zone"
     %nav.site-nav.sticky.top-0.z-40.border-b.border-gray-200
-      .max-w-6xl.mx-auto.px-4.py-3.flex.flex-wrap.items-center.justify-between.gap-3
-        .flex.flex-wrap.items-center.gap-3
-          = link_to root_path, class: "flex items-center gap-2" do
+      .max-w-6xl.mx-auto.px-4.py-3.flex.items-center.justify-between.gap-3
+        .flex.min-w-0.items-center.gap-x-3.sm:gap-x-5
+          = link_to root_path, class: "flex shrink-0 items-center gap-2" do
             = site_logo_tag
             - if show_site_brand_name?
-              %span.font-semibold.text-lg= site_brand_name
-          - if subjects_enabled?
-            = link_to t("layouts.application.subjects", **terms), subjects_path, class: "text-sm hover:opacity-80"
-          = link_to t("layouts.application.courses", **terms), courses_path, class: "text-sm hover:opacity-80"
-        .flex.flex-wrap.items-center.gap-3
+              %span.hidden.font-semibold.text-lg.sm:inline= site_brand_name
+        .ml-auto.flex.shrink-0.items-center.gap-3
+          .flex.items-center.gap-x-3.sm:gap-x-5
+            - if subjects_enabled?
+              = link_to subjects_path, class: "inline-flex items-center gap-1.5 rounded p-1 text-base font-medium hover:opacity-80 sm:p-0", title: t("layouts.application.subjects", **terms), "aria-current": (current_page?(subjects_path) ? "page" : nil) do
+                = content_icon(:subject, size_class: "h-6 w-6 sm:h-5 sm:w-5")
+                %span.sr-only.sm:not-sr-only= t("layouts.application.subjects", **terms)
+            = link_to courses_path, class: "inline-flex items-center gap-1.5 rounded p-1 text-base font-medium hover:opacity-80 sm:p-0", title: t("layouts.application.courses", **terms), "aria-current": (current_page?(courses_path) ? "page" : nil) do
+              = content_icon(:course, size_class: "h-6 w-6 sm:h-5 sm:w-5")
+              %span.sr-only.sm:not-sr-only= t("layouts.application.courses", **terms)
+            = link_to navigator_path, class: "inline-flex items-center gap-1.5 rounded p-1 text-base font-medium hover:opacity-80 sm:p-0", title: t("layouts.application.navigator"), "aria-current": (current_page?(navigator_path) ? "page" : nil) do
+              = content_icon(:navigator, size_class: "h-6 w-6 sm:h-5 sm:w-5")
+              %span.sr-only.sm:not-sr-only= t("layouts.application.navigator")
           = yield :header_actions
           - if user_signed_in?
             .relative{ data: { controller: "dropdown" } }
@@ -42,8 +51,7 @@
                 - if pending_marking_summary
                   %span.absolute.-top-0.5.left-5.h-2.5.w-2.5.rounded-full.bg-amber-500.ring-2.ring-white{ title: t("catalog_ui.marking_alert", count: pending_marking_summary[:answers]) }
                 %span{ class: "hidden sm:inline text-sm max-w-[12rem] truncate opacity-80" }= current_user.display_name
-                %svg.w-4.h-4.opacity-50{ xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 20 20", fill: "currentColor" }
-                  %path{ "fill-rule": "evenodd", d: "M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06z", "clip-rule": "evenodd" }
+                = content_icon(:chevron_down, size_class: "h-4 w-4", class_name: "opacity-50")
               .absolute.right-0.top-full.z-50.mt-1.w-52.rounded-lg.border.border-gray-200.bg-white.py-1.shadow-lg.hidden{ id: "user-menu", role: "menu", data: { dropdown_target: "menu" } }
                 = link_to t("layouts.application.my_learning"), me_path, class: "block px-4 py-2 text-sm hover:bg-gray-50"
                 = link_to t("layouts.application.my_profile"), profile_path, class: "block px-4 py-2 text-sm hover:bg-gray-50"
@@ -54,26 +62,25 @@
                     - if pending_marking_summary
                       %span.rounded-full.bg-amber-500.px-1.5.text-xs.font-semibold.text-white= pending_marking_summary[:answers]
                 - if current_user.admin?
-                  = link_to "Admin", admin_root_path, class: "block px-4 py-2 text-sm text-indigo-600 hover:bg-gray-50"
+                  = link_to t("layouts.application.admin"), admin_root_path, class: "block px-4 py-2 text-sm text-indigo-600 hover:bg-gray-50"
                 .border-t.border-gray-100.mt-1.pt-1
                   = button_to t("layouts.application.sign_out"), destroy_user_session_path, method: :delete, class: "block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 bg-transparent border-0 cursor-pointer"
           - else
-            = link_to t("layouts.application.sign_in"), new_user_session_path, class: "text-sm hover:opacity-80"
-            - if SiteSetting.current.self_service_sign_up_enabled?
-              = link_to t("layouts.application.sign_up"), new_user_registration_path, class: "text-sm font-medium px-3 py-1.5 rounded bg-indigo-600 text-white hover:bg-indigo-700"
-    %main.site-main.max-w-6xl.mx-auto.px-4.py-8
-      - flash.reject { |type, _| %w[popup popup_alert popup_title popup_certificate_course_id].include?(type) }.each do |type, msg|
-        - level = (type.to_s == "notice" ? "bg-green-50 text-green-800 border-green-200" : "bg-amber-50 text-amber-800 border-amber-200")
-        .mb-4.px-4.py-2.border.rounded{ class: level }
-          = msg
+            -# Pill tinted from the brand primary colour so it follows Site settings and dark mode.
+            .flex.items-center.gap-1.rounded-lg.p-1{ class: "bg-[color-mix(in_srgb,var(--btn-primary-bg)_12%,transparent)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--btn-primary-bg)_15%,transparent)]" }
+              = link_to t("layouts.application.sign_in"), new_user_session_path, class: "whitespace-nowrap text-sm font-medium px-3 py-1 rounded-md text-[var(--btn-primary-bg)] transition-colors hover:bg-[color-mix(in_srgb,var(--btn-primary-bg)_22%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--btn-primary-bg)]"
+              - if SiteSetting.current.self_service_sign_up_enabled?
+                = link_to t("layouts.application.sign_up"), new_user_registration_path, class: "whitespace-nowrap text-sm font-medium px-3 py-1 rounded-md bg-indigo-600 text-white transition-colors hover:bg-indigo-700 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--btn-primary-bg)]"
+    %main.site-main.max-w-6xl.mx-auto.px-4.py-8.focus:outline-none{ id: "main-content", tabindex: "-1" }
+      = render "shared/flash_messages", messages: flash.reject { |type, _| %w[popup popup_alert popup_title popup_certificate_course_id].include?(type) }
       - if flash[:popup].present?
         - certificate_course = completion_popup_course(@course)
         - if certificate_course
           = render "learning/completion_dialog", course: certificate_course, enrollment: @enrollment, body: flash[:popup]
         - else
-          = render "shared/dialog", title: flash[:popup_title].presence || "Notice", body: flash[:popup], kind: :notice
+          = render "shared/dialog", title: flash[:popup_title].presence || t("common.notice"), body: flash[:popup], kind: :notice
       - if flash[:popup_alert].present?
-        = render "shared/dialog", title: flash[:popup_title].presence || "Notice", body: flash[:popup_alert], kind: :alert
+        = render "shared/dialog", title: flash[:popup_title].presence || t("common.notice"), body: flash[:popup_alert], kind: :alert
       = yield
       - if locked_dialog_needed?
         = render "shared/locked_dialog"

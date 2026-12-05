@@ -10,6 +10,10 @@
       = link_to t("payments.terms"), SiteSetting.current.payment_terms_url, class: "inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium hover:bg-white focus-visible:ring-2 focus-visible:ring-indigo-500"
     - if current_user
       - if Payments::Configuration.checkout_ready?
-        = button_to t("payments.buy"), course_purchases_path(@course), method: :post, **locked_button_to_options(missing_prerequisites_for_enrollment(@course), form_data: { turbo: false }), data: { disable_with: t("payments.processing") }, class: "inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 cursor-pointer"
+        = button_to course_purchases_path(@course), method: :post, **locked_button_to_options(missing_prerequisites_for_enrollment(@course), form_data: { turbo: false }), data: { disable_with: t("payments.processing") }, class: "inline-flex items-center gap-1.5 justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 cursor-pointer" do
+          = content_icon(:purchase, size_class: "h-4 w-4")
+          = t("payments.buy")
     - else
-      = link_to t("payments.sign_in_buy"), new_user_session_path, class: "inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+      = link_to new_user_session_path, class: "inline-flex items-center gap-1.5 justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2" do
+        = content_icon(:purchase, size_class: "h-4 w-4")
+        = t("payments.sign_in_buy")

@@ -3,21 +3,30 @@
 - if (marking = pending_marking_summary)
   = render "shared/marking_alert", summary: marking, path: marking_queue_path
 
-.bg-white.border.border-gray-200.rounded-lg.p-8.mb-8
-  .flex.flex-col.items-start.gap-4.sm:flex-row.sm:items-center.sm:justify-between
-    - hero = render_hero_content(site_setting)
-    - if hero
-      .flex-1.hero-prose= hero
-    - else
-      %h1.text-xl.font-bold= t(".hero_heading")
-    - if site_setting.allow_guest_access? || user_signed_in?
-      .flex.w-full.flex-col.gap-3.sm:w-auto.sm:flex-row.sm:items-center
-        - if subjects_enabled?
-          = link_to t(".browse_subjects", **terms), subjects_path, class: "w-full text-center px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700 sm:w-auto"
-        = link_to t(".all_courses", **terms), courses_path, class: "w-full text-center px-4 py-2 rounded border border-gray-300 hover:bg-gray-50 sm:w-auto"
-    - else
-      .flex.w-full.sm:w-auto
-        = link_to t(".sign_in_to_access", **terms), new_user_session_path, class: "w-full text-center px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700 sm:w-auto"
+= render "home/your_path", paths: @learning_paths, starter: @starter_path, finished: @finished_everything
+
+-# The welcome hero (admin hero text, browse buttons, sign-in) is for visitors who are not signed in,
+-# or students with nothing to start yet. A signed-in student gets the "Your path" panel instead.
+- unless @learning_paths.present? || @starter_path || @finished_everything
+  .lead-card.bg-white.border.border-gray-200.rounded-lg.p-8.mb-8
+    .flex.flex-col.items-start.gap-4.sm:flex-row.sm:items-center.sm:justify-between
+      - hero = render_hero_content(site_setting)
+      - if hero
+        .flex-1.hero-prose= hero
+      - else
+        %h1.text-xl.font-bold= t(".hero_heading")
+      - if site_setting.allow_guest_access? || user_signed_in?
+        .flex.w-full.flex-col.gap-3.sm:w-auto.sm:flex-row.sm:items-center
+          - if subjects_enabled?
+            = link_to subjects_path, class: "inline-flex w-full items-center justify-center gap-2 px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700 sm:w-auto" do
+              = content_icon(:subject, size_class: "h-4 w-4")
+              = t(".browse_subjects", **terms)
+          = link_to courses_path, class: "inline-flex w-full items-center justify-center gap-2 px-4 py-2 rounded border border-gray-300 hover:bg-gray-50 sm:w-auto" do
+            = content_icon(:course, size_class: "h-4 w-4")
+            = t(".all_courses", **terms)
+      - else
+        .flex.w-full.sm:w-auto
+          = link_to t(".sign_in_to_access", **terms), new_user_session_path, class: "w-full text-center px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700 sm:w-auto"
 
 - if @show_recent_section
   %section#recent-publications
@@ -25,11 +34,17 @@
       %h2.text-xl.font-semibold= t(".recently_published")
       .ml-auto.flex.items-center.gap-2.text-xs.font-semibold
         - if subjects_enabled?
-          = link_to terms[:subjects], root_path(recent: "subjects", anchor: "recent-publications"), class: "rounded-full bg-indigo-50 px-3 py-1 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-200 hover:underline focus-visible:ring-2 #{@recent_type == 'subjects' ? 'ring-2 ring-indigo-500' : ''}", "aria-current": (@recent_type == "subjects" ? "true" : nil)
+          = link_to root_path(recent: "subjects", anchor: "recent-publications"), class: "inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-200 hover:underline focus-visible:ring-2 #{@recent_type == 'subjects' ? 'ring-2 ring-indigo-500' : ''}", "aria-current": (@recent_type == "subjects" ? "true" : nil) do
+            = content_icon(:subject, size_class: "h-3.5 w-3.5")
+            = terms[:subjects]
           %span.text-gray-400{ "aria-hidden": "true" } →
-        = link_to terms[:courses], root_path(recent: "courses", anchor: "recent-publications"), class: "rounded-full bg-sky-50 px-3 py-1 text-sky-700 dark:bg-sky-950 dark:text-sky-200 hover:underline focus-visible:ring-2 #{@recent_type == 'courses' ? 'ring-2 ring-sky-500' : ''}", "aria-current": (@recent_type == "courses" ? "true" : nil)
+        = link_to root_path(recent: "courses", anchor: "recent-publications"), class: "inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 text-sky-700 dark:bg-sky-950 dark:text-sky-200 hover:underline focus-visible:ring-2 #{@recent_type == 'courses' ? 'ring-2 ring-sky-500' : ''}", "aria-current": (@recent_type == "courses" ? "true" : nil) do
+          = content_icon(:course, size_class: "h-3.5 w-3.5")
+          = terms[:courses]
         %span.text-gray-400{ "aria-hidden": "true" } →
-        = link_to terms[:lessons], root_path(recent: "lessons", anchor: "recent-publications"), class: "rounded-full bg-emerald-50 px-3 py-1 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-200 hover:underline focus-visible:ring-2 #{@recent_type == 'lessons' ? 'ring-2 ring-emerald-500' : ''}", "aria-current": (@recent_type == "lessons" ? "true" : nil)
+        = link_to root_path(recent: "lessons", anchor: "recent-publications"), class: "inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-200 hover:underline focus-visible:ring-2 #{@recent_type == 'lessons' ? 'ring-2 ring-emerald-500' : ''}", "aria-current": (@recent_type == "lessons" ? "true" : nil) do
+          = content_icon(:lesson, size_class: "h-3.5 w-3.5")
+          = terms[:lessons]
     - if @recent_items&.any?
       .flex.flex-wrap.justify-center.gap-4
         - @recent_items.each do |item|

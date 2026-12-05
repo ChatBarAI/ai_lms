@@ -27,6 +27,7 @@ Rails.application.routes.draw do
   resources :subjects, only: [ :index, :show ] do
     resources :courses, only: [ :index ]
   end
+  get "navigator" => "navigator#show", as: :navigator
 
   post "stripe/webhook", to: "stripe_webhooks#create", as: :stripe_webhook
   resources :purchases, only: :show
@@ -159,6 +160,7 @@ Rails.application.routes.draw do
     resources :tags
     resources :ai_model_configurations, except: :show
     resource  :site_setting, only: [ :edit, :update ]
+    resources :site_icons, only: [ :create, :destroy ], param: :name, constraints: { name: /[a-z_]+/ }
     resources :certificates, only: [ :index, :destroy ]
   end
 
@@ -178,5 +180,8 @@ Rails.application.routes.draw do
 
   # Defines the root path route ("/")
   # root "courses#index"
+  # Admin-uploaded replacements for the content icons (see SiteIcon).
+  get "site_icons/:name", to: "site_icons#show", as: :site_icon, constraints: { name: /[a-z_]+/ }, format: false
+
   root "home#index"
 end

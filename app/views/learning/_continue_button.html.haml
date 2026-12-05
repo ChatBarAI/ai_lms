@@ -1,0 +1,8 @@
+-# locals: path (LearningPath for an enrolment). Links to the student's next open lesson:
+-# "Start: Lesson 1 of 9" before any progress, "Continue: Lesson 4 of 9" after. Nothing once every lesson is done.
+- if (lesson = path.next_lesson)
+  - started = path.completed_count.positive? || path.state_for(lesson) == :in_progress
+  - label_options = { lesson: terms[:lesson], n: path.next_lesson_number, total: path.lessons.size }
+  = link_to course_lesson_path(path.course, lesson), title: lesson.title, class: "inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1" do
+    = content_icon(:lesson, size_class: "h-4 w-4")
+    = started ? t("learning_path.continue_lesson", **label_options) : t("learning_path.start_lesson", **label_options)

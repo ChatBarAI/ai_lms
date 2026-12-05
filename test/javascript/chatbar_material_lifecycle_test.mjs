@@ -27,7 +27,11 @@ function setup() {
   let stopped = false
   const media = { pause() { paused = true }, srcObject: { getTracks: () => [{ stop() { stopped = true } }] } }
   const classes = () => ({ add() {}, remove() {}, toggle() {} })
-  chatbar.element = { closest: selector => selector.includes("collapsible") ? section : slide }
+  chatbar.element = { closest: selector => {
+    if (selector.includes("collapsible")) return section
+    if (selector.includes("material-scroller")) return slide
+    return null
+  } }
   chatbar.hasMountTarget = true
   chatbar.hasStartButtonTarget = true
   chatbar.mountTarget = {

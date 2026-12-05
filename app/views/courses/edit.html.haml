@@ -5,15 +5,20 @@
   = link_to course_path(@course), class: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors" do
     = t("catalog_ui.back_to_course", **terms)
 
-%h1.text-2xl.font-bold.mb-4= t("catalog_ui.edit_course", **terms)
+%h1.flex.items-center.gap-2.text-2xl.font-bold.mb-4
+  = content_icon(:course, size_class: "h-7 w-7", class_name: "text-indigo-600 dark:text-indigo-400")
+  %span= t("catalog_ui.edit_course", **terms)
 
 = render "form", course: @course
 
 .mb-6.bg-white.border.border-gray-200.rounded-lg.p-4{data: { controller: "collapsible" }}
   %h2.text-base.font-semibold.cursor-pointer.flex.items-center.justify-between{data: { action: "click->collapsible#toggle" }}
     .flex.items-center.gap-2
+      = content_icon(:lesson, class_name: "text-indigo-600 dark:text-indigo-400")
       = t("catalog_ui.lessons_in_course", **terms)
-      = link_to t("catalog_ui.add_lesson", **terms), new_course_lesson_path(@course), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
+      = link_to new_course_lesson_path(@course), class: "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors" do
+        = content_icon(:add, size_class: "h-3.5 w-3.5")
+        = t("catalog_ui.add_lesson", **terms)
     = collapsible_icon_badge
   %div{data: { collapsible_target: "content" }}
     - if @lessons.any?
@@ -36,6 +41,7 @@
 .bg-white.border.border-gray-200.rounded-lg.p-4{data: { controller: "collapsible" }}
   %h2.text-base.font-semibold.cursor-pointer.flex.items-center.justify-between{data: { action: "click->collapsible#toggle" }}
     .flex.items-center.gap-2
+      = content_icon(:certificate, class_name: "text-indigo-600 dark:text-indigo-400")
       Certificate
       - if @course.certificate_template.attached?
         %span.text-xs.text-green-700.bg-green-100.px-2.py-0.5.rounded-full Template uploaded

@@ -11,7 +11,7 @@
     = link_to course_path(@course), class: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors" do
       = "← #{terms[:course]}"
     - if can?(:report, @lesson)
-      = link_to "Report", report_course_lesson_path(@course, @lesson), class: "px-3 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100"
+      = link_to t("common.report"), report_course_lesson_path(@course, @lesson), class: "px-3 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100"
     - if can?(:update, @lesson)
       - if @lesson.published?
         = button_to t("common.unpublish"), unpublish_course_lesson_path(@course, @lesson), method: :post, data: { turbo_confirm: t(".unpublish_confirm", **terms) }, class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 hover:bg-amber-200 cursor-pointer transition-colors"
@@ -20,10 +20,20 @@
       = link_to t(".edit", **terms), edit_course_lesson_path(@course, @lesson), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
       = link_to t(".questions"), course_lesson_questions_path(@course, @lesson), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
 
-- @lesson.effective_section_order.each do |section|
-  = render lesson_section_partial(section)
+- slide_steps = @lesson.slides_layout? ? lesson_slide_steps(@lesson) : []
+- if @lesson.slides_layout?
+  -# Tutor and enrol prompt share one row above the steps (stacked below lg) so neither is below the fold.
+  - tutor = render("lessons/sections/ai_tutor")
+  - enrol = render("enrol_prompt", variant: :compact)
+  - if tutor.present? || enrol.present?
+    #lesson-slides-header.mb-6.flex.flex-col.gap-3.lg:flex-row{ class: "*:mb-0 *:min-w-0 *:flex-1" }
+      = tutor
+      = enrol
+  = render "slides", steps: slide_steps
+- else
+  - @lesson.effective_section_order.each do |section|
+    = render lesson_section_partial(section)
+  = render "enrol_prompt"
 
-- if !@enrollment && user_signed_in? && !can?(:update, @course)
-  .bg-amber-50.border.border-amber-200.text-amber-800.rounded.p-4.text-sm.flex.items-center.justify-between.gap-3
-    %p.flex-1= t(".enrol_prompt", **terms)
-    = button_to t(".enrol_now"), course_enrollments_path(@course), method: :post, class: "inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-amber-500 text-white hover:bg-amber-600 cursor-pointer transition-colors"
+-# In slides the previous / next lesson links sit at the ends of the deck instead.
+= render "lesson_nav" if slide_steps.empty?

@@ -22,11 +22,11 @@
                   - if @ai_scoring_pending
                     .flex.items-center.gap-1.5{ data: { controller: "scoring-channel", "scoring-channel-progress-id-value": @progress.id } }
                       .w-2.h-2.rounded-full.bg-indigo-500.animate-pulse
-                      %p.text-xs.text-indigo-600.font-medium Queued for marking…
+                      %p.text-xs.text-indigo-600.font-medium= t("lessons.show.queued_for_marking")
                   - elsif @manual_marking_pending
                     .flex.items-center.gap-1.5
                       .w-2.h-2.rounded-full.bg-amber-500
-                      %p.text-xs.text-amber-700.font-medium Awaiting manual marking…
+                      %p.text-xs.text-amber-700.font-medium= t("lessons.show.awaiting_manual_marking")
                   - elsif @progress.score.present?
                     %p.text-sm.text-gray-600= t("lessons.show.score", score: @progress.score.to_f.round(1), **terms)
                   - unless @quiz_attempts.present?
@@ -41,7 +41,7 @@
                              mini_svg_class: "h-10 w-full",
                              pass_mark_caption: true,
                              show_attempt_numbers: true,
-                             axis_label: "Attempt Number"
+                             axis_label: t("lessons.show.attempt_number")
           - if @progress.completed?
             .flex.flex-col.items-end.gap-2.self-center.ml-auto
               %span.text-sm.font-medium.text-green-700= t("lessons.show.completed")
