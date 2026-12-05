@@ -1,0 +1,61 @@
+-# Icons tab. Uploads and resets post to Admin::SiteIconsController, not the site settings form.
+- uploaded = SiteIcon.versions
+- file_button = "inline-flex cursor-pointer items-center gap-1 rounded-full border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 focus-within:ring-2 focus-within:ring-indigo-500"
+%section{ id: "icons", class: "scroll-mt-24", data: { site_settings_section: "icons" } }
+  .rounded-xl.border.border-gray-200.bg-white.p-6.shadow-sm
+    .flex.flex-wrap.items-start.justify-between.gap-4
+      %div
+        %h2.text-lg.font-semibold.text-gray-900 Icons
+        %p.text-sm.text-gray-500 Replace any of the app's icons with your own SVG files. Icons you don't replace keep the default design.
+      %p.shrink-0.rounded-full.bg-indigo-50.px-3.py-1.text-xs.font-semibold.text-indigo-700= "#{uploaded.size} of #{SiteIcon::NAMES.size} replaced"
+
+    .mt-5.grid.grid-cols-1.gap-4.lg:grid-cols-2
+      .rounded-lg.border.border-gray-200.bg-gray-50.p-4.text-sm.text-gray-700
+        %h3.font-semibold.text-gray-900 What makes a good icon file
+        %ul.mt-2.list-disc.space-y-1.pl-5
+          %li SVG only, up to 50 KB.
+          %li Square, ideally a 24 × 24 viewBox. Other sizes are scaled to fit.
+          %li
+            Icons are drawn in one colour, the colour of the text around them, so only the shape is used.
+            A multi-colour file shows in a single colour.
+          %li Script, links, embedded images and text are removed when the file is uploaded.
+
+      = form_with url: admin_site_icons_path, method: :post, multipart: true, data: { turbo: false }, class: "rounded-lg border border-dashed border-gray-300 p-4 text-sm" do
+        %h3.flex.items-center.gap-2.font-semibold.text-gray-900
+          = content_icon(:upload, size_class: "h-4 w-4", class_name: "text-indigo-600")
+          Upload several at once
+        %p.mt-1.text-gray-600
+          Name each file after the icon it replaces, for example
+          %code.rounded.bg-gray-100.px-1 quiz.svg
+          or
+          %code.rounded.bg-gray-100.px-1 ai_tutor.svg.
+          The names are shown under each icon below.
+        .mt-3.flex.flex-wrap.items-center.gap-3
+          = file_field_tag "files[]", multiple: true, accept: ".svg,image/svg+xml", required: true, "aria-label": "SVG files", class: "block text-sm text-gray-700 file:mr-3 file:rounded-full file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100"
+          = button_tag type: "submit", class: "inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 cursor-pointer" do
+            = content_icon(:upload, size_class: "h-4 w-4")
+            Upload files
+
+    .mt-8.space-y-8
+      - Admin::SiteSettingsHelper::ICON_GROUPS.each do |group, names|
+        %div
+          %h3.text-sm.font-semibold.uppercase.tracking-wide.text-gray-500= group
+          %ul.mt-3.grid.grid-cols-2.gap-3.sm:grid-cols-3.lg:grid-cols-4.xl:grid-cols-6
+            - names.each do |name|
+              - custom = uploaded.key?(name)
+              %li.flex.flex-col.items-center.gap-2.rounded-lg.border.p-3.text-center{ id: "icon-#{name}", class: custom ? "border-indigo-300 bg-indigo-50/40" : "border-gray-200 bg-white" }
+                = content_icon(name, size_class: "h-8 w-8", class_name: "text-gray-800")
+                .min-w-0
+                  %p.text-sm.font-medium.text-gray-900= name.humanize
+                  %p.font-mono.text-gray-500{ class: "text-[11px]" }= "#{name}.svg"
+                %span.rounded-full.px-2.font-semibold{ class: "py-0.5 text-[11px] #{custom ? 'bg-indigo-100 text-indigo-800' : 'bg-gray-100 text-gray-600'}" }= custom ? "Uploaded" : "Default"
+                .mt-auto.flex.flex-wrap.justify-center.gap-1
+                  = form_with url: admin_site_icons_path, method: :post, multipart: true, data: { turbo: false } do
+                    = hidden_field_tag :name, name, id: nil
+                    %label{ class: file_button }
+                      = content_icon(:upload, size_class: "h-3.5 w-3.5")
+                      = custom ? "Replace" : "Upload"
+                      = file_field_tag "files[]", accept: ".svg,image/svg+xml", id: "icon-file-#{name}", class: "sr-only", "aria-label": "Upload an SVG for the #{name.humanize.downcase} icon", onchange: "this.form.requestSubmit()"
+                  - if custom
+                    = button_to admin_site_icon_path(name), method: :delete, data: { turbo_confirm: "Reset the #{name.humanize.downcase} icon to the default?" }, class: "inline-flex cursor-pointer items-center rounded-full border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50" do
+                      Reset

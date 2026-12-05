@@ -31,6 +31,32 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_operator response.body.index("Physics 101"), :<, response.body.index("Algebra")
   end
 
+  test "index pages the catalogue and keeps the sort across pages" do
+    CoursesController::CATALOGUE_PAGE_SIZE.times do |index|
+      courses(:algebra).dup.update!(title: "Extra #{index}", slug: "extra-#{index}", published_at: index.days.ago)
+    end
+
+    get courses_path
+
+    assert_response :success
+    assert_match(/Extra 0/, response.body)
+    assert_no_match(/Algebra/, response.body)
+    assert_select "a[href*='page=2']"
+
+    get courses_path(page: 2, sort: "published_at")
+
+    assert_response :success
+    assert_match(/Algebra/, response.body)
+    assert_no_match(/Extra 0/, response.body)
+    assert_select "select[name=sort] option[selected][value=published_at]"
+  end
+
+  test "index sends a page past the end to the last page" do
+    get courses_path(page: 9)
+
+    assert_redirected_to courses_path(page: 1)
+  end
+
   test "index defaults to publication date and ignores unknown sorts" do
     get courses_path(sort: "not-a-column")
 
@@ -168,6 +194,17 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_select "img[class~=h-40]", count: 0
   end
 
+  test "course page shows the subject and course breadcrumb" do
+    get course_path(courses(:algebra))
+
+    assert_response :success
+    assert_select "nav#course-breadcrumb" do
+      assert_select "a[href=?]", subject_path(subjects(:math)), text: "Mathematics"
+      assert_select "[aria-current='page']", text: "Algebra"
+      assert_select "[aria-current='page'] .cb-icon[style*='icons/default/course']"
+    end
+  end
+
   test "owner edit page shows subject and course breadcrumb" do
     sign_in users(:instructor)
 
@@ -279,5 +316,26 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to edit_course_path(course)
     assert flash[:alert].present?
+  end
+
+  test "show gives an enrolled student a link to their next lesson" do
+    progresses(:student_intro).update!(status: :completed)
+    sign_in users(:student)
+
+    get course_path(courses(:algebra))
+
+    assert_response :success
+    assert_select "a[href=?]", course_lesson_path(courses(:algebra), lessons(:advanced)), text: /Continue: Lesson 2 of 2/
+  end
+
+  test "show has no continue link for a student who is not enrolled" do
+    enrollments(:student_in_algebra).destroy!
+    sign_in users(:student)
+
+    get course_path(courses(:algebra))
+
+    assert_response :success
+    assert_no_match(/Continue: Lesson/, response.body)
+    assert_no_match(/Start: Lesson/, response.body)
   end
 end

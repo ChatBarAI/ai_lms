@@ -76,13 +76,13 @@ class SequentialLessonsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href=?]:not([data-controller])", course_lesson_path(@course, @intro)
     assert_select locked_link, course_lesson_path(@course, @advanced), course_lesson_path(@course, @intro)
-    assert_select "svg[aria-label=?]", I18n.t("locked.label")
+    assert_select ".cb-icon[aria-label=?]", I18n.t("locked.label")
     assert_select "#locked-dialog[role=dialog].hidden"
 
     get course_lesson_path(@course, @intro)
     assert_response :success
     assert_select "#lesson-course-sidebar #{locked_link}", course_lesson_path(@course, @advanced), course_lesson_path(@course, @intro)
-    assert_select "#lesson-course-sidebar svg[aria-label=?]", I18n.t("locked.label")
+    assert_select "#lesson-course-sidebar .cb-icon[aria-label=?]", I18n.t("locked.label")
     assert_select "#locked-dialog [data-dialog-fill=link]"
   end
 
@@ -116,5 +116,20 @@ class SequentialLessonsTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to @course
     assert @course.reload.sequential_lessons?
+  end
+
+  test "the course page and the lesson sidebar show the same lesson badges" do
+    progresses(:student_intro).update!(status: :completed)
+    sign_in users(:student)
+
+    get course_path(@course)
+    assert_response :success
+    assert_select "a[href=?] span.bg-emerald-500[title=?]", course_lesson_path(@course, @intro), "Done", text: "✓"
+    assert_select "a[href=?] span.bg-amber-400[title=?]", course_lesson_path(@course, @advanced), "Up next", text: "2"
+
+    get course_lesson_path(@course, @intro)
+    assert_response :success
+    assert_select "#lesson-course-sidebar a[href=?] span.bg-emerald-500[title=?]", course_lesson_path(@course, @intro), "Done", text: "✓"
+    assert_select "#lesson-course-sidebar a[href=?] span.bg-amber-400[title=?]", course_lesson_path(@course, @advanced), "Up next", text: "2"
   end
 end

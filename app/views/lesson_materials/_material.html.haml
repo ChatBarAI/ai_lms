@@ -3,7 +3,9 @@
 %section.bg-white.border.border-gray-200.rounded-lg.p-4.mb-4{ id: "material-#{material.id}", data: { controller: "collapsible material-completion", action: "material-completion:completed->collapsible#complete", expanded: (collapsed ? "false" : "true"), collapsible_storage_key_value: "material-expanded:#{current_user&.id || 'guest'}:#{material.id}", material_completion_completed_value: "✓ #{t('lessons.materials.marked_complete')}", material_completion_error_value: t("lessons.materials.completion_failed"), material_completion_reload_on_quiz_unlock_value: ("true" if local_assigns[:reload_on_quiz_unlock]) } }
   .flex.items-center.justify-between.gap-3
     .flex-1.cursor-pointer{ data: { action: "click->collapsible#toggle keydown.enter->collapsible#toggle keydown.space->collapsible#toggle:prevent" }, role: "button", tabindex: "0", "aria-label": "Toggle #{material.title}" }
-      %h3.font-semibold= material.title
+      %h3.flex.items-center.gap-2.font-semibold
+        = lesson_material_icon(material, label: material.kind_label, size_class: "h-5 w-5", class_name: "text-indigo-600 dark:text-indigo-400")
+        %span= material.title
     .flex.items-center.gap-2
       - if enrollment
         - if acknowledged

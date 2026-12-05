@@ -5,11 +5,15 @@
   = link_to course_lesson_path(@course, @lesson), class: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors" do
     = t("catalog_ui.view_lesson", **terms)
 
-%h1.text-2xl.font-bold.mb-4= t("catalog_ui.edit_lesson", **terms)
+%h1.flex.items-center.gap-2.text-2xl.font-bold.mb-4
+  = content_icon(:lesson, size_class: "h-7 w-7", class_name: "text-indigo-600 dark:text-indigo-400")
+  %span= t("catalog_ui.edit_lesson", **terms)
 
 .mb-6.bg-white.border.border-gray-200.rounded-lg.p-4{data: { controller: "collapsible" }}
   %h2.text-base.font-semibold.cursor-pointer.flex.items-center.justify-between{data: { action: "click->collapsible#toggle" }}
-    Intro video
+    .flex.items-center.gap-2
+      = content_icon(:video, class_name: "text-indigo-600 dark:text-indigo-400")
+      Intro video
     = collapsible_icon_badge
   %div{data: { collapsible_target: "content" }}
     - current = lesson_current_video_summary(@lesson)
@@ -41,7 +45,8 @@
         = image_tag "heygen-icon.svg", alt: "HeyGen", class: "absolute top-3 right-3 h-6 w-6 object-contain"
         .font-semibold.mb-1 HeyGen
         %p.text-xs.text-gray-500 Enter a HeyGen video ID and import it as the intro video.
-      = link_to video_upload_course_lesson_path(@course, @lesson), class: "block bg-white border border-gray-200 rounded-lg p-4 hover:border-indigo-400 hover:shadow-sm" do
+      = link_to video_upload_course_lesson_path(@course, @lesson), class: "relative block bg-white border border-gray-200 rounded-lg p-4 pr-12 hover:border-indigo-400 hover:shadow-sm" do
+        = content_icon(:upload, size_class: "h-6 w-6", class_name: "absolute top-3 right-3 text-gray-500")
         .font-semibold.mb-1 Direct upload
         %p.text-xs.text-gray-500 Upload an mp4, webm or ogg file (max 100 MB).
 
@@ -66,10 +71,13 @@
 .bg-white.border.border-gray-200.rounded-lg.p-4.mb-6{ id: "lesson-materials-editor", data: { controller: "collapsible", expanded: (params[:open_materials] == "1").to_s } }
   %h2.text-base.font-semibold.cursor-pointer.flex.items-center.justify-between{data: { action: "click->collapsible#toggle" }}
     .flex.items-center.gap-2
+      = content_icon(:materials, class_name: "text-indigo-600 dark:text-indigo-400")
       = "Materials"
       %span.inline-flex.items-center.px-1.5.py-0.5.rounded-full.text-xs.font-medium.bg-gray-100.text-gray-500= @lesson.lesson_materials.size
     .flex.items-center.gap-2
-      = link_to "+ Add material", new_course_lesson_lesson_material_path(@course, @lesson), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
+      = link_to new_course_lesson_lesson_material_path(@course, @lesson), class: "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors" do
+        = content_icon(:add, size_class: "h-3.5 w-3.5")
+        = "Add material"
       = collapsible_icon_badge
   %div{data: { collapsible_target: "content" }}
     %p.text-sm.text-gray-500.mt-3.mb-3= "Optional PDFs, rich text, raw HTML, image uploads, or audio that students complete before the #{terms[:quiz_l]}. Drag to reorder."
@@ -79,6 +87,7 @@
           %li.bg-gray-50.border.border-gray-200.rounded.p-2.flex.items-center.gap-3{ data: { material_id: m.id } }
             %span.cursor-grab.text-gray-400.select-none.text-lg.leading-none.px-1{ data: { sortable_handle: true }, title: "Drag to reorder" } ⋮⋮
             %span.font-mono.text-xs.text-gray-500.w-6.text-right.tabular-nums{ data: { material_number: true } }= "#{idx + 1}."
+            = lesson_material_icon(m, size_class: "h-5 w-5", class_name: "text-gray-500")
             .flex-1
               %p.text-sm.font-medium= m.title
               %p.text-xs.text-gray-500= "#{m.kind_label}#{' · required' if m.required?}"
@@ -87,6 +96,7 @@
 .bg-white.border.border-gray-200.rounded-lg.p-4.mb-6{data: { controller: "collapsible" }}
   %h2.text-base.font-semibold.cursor-pointer.flex.items-center.justify-between{data: { action: "click->collapsible#toggle" }}
     .flex.items-center.gap-2
+      = content_icon(:quiz, class_name: "text-indigo-600 dark:text-indigo-400")
       = "Questions"
       %span.inline-flex.items-center.px-1.5.py-0.5.rounded-full.text-xs.font-medium.bg-gray-100.text-gray-500= @lesson.questions.size
     = collapsible_icon_badge
@@ -97,11 +107,15 @@
       %p.text-sm.text-gray-500.italic.mt-3.mb-3 No questions yet.
     .flex.flex-wrap.gap-2.mt-1
       = link_to "Manage questions", course_lesson_questions_path(@course, @lesson), class: "inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700"
-      = link_to "+ New question", new_course_lesson_question_path(@course, @lesson), class: "inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
+      = link_to new_course_lesson_question_path(@course, @lesson), class: "inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-medium bg-white border border-gray-300 text-gray-700 hover:bg-gray-50" do
+        = content_icon(:add, size_class: "h-4 w-4")
+        = "New question"
 
 .bg-white.border.border-gray-200.rounded-lg.p-4{data: { controller: "collapsible", expanded: "true" }}
   %h2.text-base.font-semibold.cursor-pointer.flex.items-center.justify-between{data: { action: "click->collapsible#toggle" }}
-    = t("catalog_ui.lesson_details", **terms)
+    .flex.items-center.gap-2
+      = content_icon(:settings, class_name: "text-indigo-600 dark:text-indigo-400")
+      = t("catalog_ui.lesson_details", **terms)
     = collapsible_icon_badge
   %div{data: { collapsible_target: "content" }}
     = render "form", lesson: @lesson, course: @course

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_11_29_120000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_02_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -442,6 +442,14 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_29_120000) do
     t.index ["user_id"], name: "index_ratings_on_user_id"
   end
 
+  create_table "site_icons", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "svg", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_site_icons_on_name", unique: true
+  end
+
   create_table "site_settings", force: :cascade do |t|
     t.string "brand_name"
     t.datetime "created_at", null: false
@@ -522,6 +530,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_29_120000) do
     t.string "anam_sdk_version"
     t.string "daily_sdk_version"
     t.integer "ai_tutor_hidden_tab_seconds"
+    t.string "lead_accent_light", default: "#f59e0b"
+    t.string "lead_accent_dark", default: "#f59e0b"
   end
 
   create_table "subjects", force: :cascade do |t|

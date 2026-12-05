@@ -99,11 +99,16 @@ de:
     publish_now: "Jetzt veröffentlichen"
     cancel: "Abbrechen"
     ok: "OK"
+    report: "Bericht"
+    dismiss: "Schließen"
+    skip_to_content: "Zum Inhalt springen"
+    notice: "Hinweis"
 
   layouts:
     application:
       subjects: "%{subjects}"
       courses: "%{courses}"
+      navigator: "Navigator"
       my_learning: "Mein Lernen"
       my_profile: "Mein Profil"
       my_courses: "Meine %{courses}"
@@ -115,8 +120,50 @@ de:
       pwa_safari: "Installation mit Safari: Öffne diese Seite in Safari, tippe auf Teilen und dann auf Zum Home-Bildschirm."
       install: "Installieren"
       not_now: "Nicht jetzt"
+      admin: "Verwaltung"
+
+  # Lektions- und Fortschrittswörter für das Panel „Dein Weg“ und den Navigator.
+  learning_path:
+    lessons_count:
+      one: "1 %{lessons_l}"
+      other: "%{count} %{lessons_l}"
+    materials:
+      one: "1 Material"
+      other: "%{count} Materialien"
+    questions:
+      one: "1 Frage"
+      other: "%{count} Fragen"
+    ai_tutor: "KI-Tutor"
+    start_lesson: "Starten: %{lesson} %{n} von %{total}"
+    continue_lesson: "Weiter: %{lesson} %{n} von %{total}"
+    states:
+      completed: "Erledigt"
+      in_progress: "Begonnen"
+      current: "Als Nächstes"
+      open: "Offen"
+      locked: "Gesperrt"
+    progress:
+      completed: "Abgeschlossen ✓"
+      in_progress: "In Arbeit"
+      not_started: "Noch nicht begonnen"
 
   home:
+    your_path:
+      label_continue: "Mach dort weiter, wo du aufgehört hast"
+      label_start: "Hier starten"
+      how_it_works: "Im Navigator erkunden"
+      see_all_in_subject: "Alle %{courses} darin ansehen"
+      lessons_done: "%{done} von %{total} %{lessons_l} erledigt"
+      next_lesson: "Nächste %{lesson}"
+      lesson_n_of: "%{lesson} %{n} von %{total}"
+      continue: "Weiter"
+      start: "Starten"
+      inside: "In dieser %{lesson_l}"
+      inside_hint: "Dein Fortschritt wird automatisch gespeichert."
+      also_in_progress: "Ebenfalls in Arbeit"
+      finished_heading: "Du hast alles abgeschlossen"
+      finished_body: "Du hast alle %{courses} abgeschlossen, die dir offenstehen. Neue erscheinen hier, sobald sie veröffentlicht sind."
+      browse: "%{courses} durchsuchen"
     index:
       title: "Start"
       hero_heading: "Lerne mit einem KI-Tutor"
@@ -135,7 +182,6 @@ de:
       title: "Mein Lernen"
       heading: "Mein Lernen"
       not_enrolled: "Du bist noch in keinen %{courses_l} eingeschrieben."
-      browse_courses: "%{courses} durchsuchen"
       progress: "Fortschritt"
       lessons_completed: "%{lessons} abgeschlossen"
       avg_score: "Durchschnitt"
@@ -145,6 +191,11 @@ de:
       course_completion_hint: "% abgeschlossene %{lessons_l} je eingeschriebenem %{course_l}"
       lessons_per_week: "%{lessons} pro Woche abgeschlossen"
       last_12_weeks: "Letzte 12 Wochen"
+      groups:
+        in_progress: "In Bearbeitung"
+        completed: "Abgeschlossen"
+        archived: "Archiviert"
+        archived_hint: "%{courses}, die du verlassen hast. Du kannst jederzeit erneut beitreten."
 
   profiles:
     show:
@@ -214,9 +265,6 @@ de:
       lesson_navigation: "%{lessons} innerhalb von %{course}"
       duration: "%{count} Min."
       details_for: "Details für %{title} ein- oder ausblenden"
-      completed: "Abgeschlossen"
-      in_progress: "In Bearbeitung"
-      not_started: "Nicht begonnen"
       back: "Zurück zum %{course_l}"
     breadcrumb:
       position: "%{lesson} %{number} von %{total}"
@@ -226,9 +274,7 @@ de:
       empty: "Noch keine %{lessons_l}."
     card:
       duration: "%{count} Min."
-      done: "✓ abgeschlossen"
-      in_progress: "in Bearbeitung"
-      queued_for_marking: "wartet auf Bewertung"
+      queued_for_marking: "Wartet auf Bewertung"
     show:
       edit: "%{lesson_l} bearbeiten"
       questions: "Fragen bearbeiten"
@@ -242,6 +288,9 @@ de:
       quiz_scores: "%{quiz}: Punktzahlen"
       pass_mark: "Bestehensgrenze: %{percent}%"
       no_attempts: "Noch keine Versuche"
+      queued_for_marking: "Zur Bewertung eingereiht…"
+      awaiting_manual_marking: "Wartet auf manuelle Bewertung…"
+      attempt_number: "Versuch Nr."
       attempts:
         one: "1 Versuch"
         other: "%{count} Versuche"
@@ -249,6 +298,8 @@ de:
       confirm_mark_complete: "%{lesson} als abgeschlossen markieren?"
       completed: "✓ abgeschlossen"
       next_lesson: "Weiter: %{lesson} →"
+      previous_lesson: "← Zurück: %{lesson}"
+      lesson_nav: "%{lesson}-Navigation"
       enrol_prompt: "Schreibe dich in %{course} ein, um deinen Fortschritt zu verfolgen und %{lessons} zu bewerten."
       enrol_now: "Jetzt einschreiben"
       view_required_materials: "Erforderliche Materialien ansehen"
@@ -321,6 +372,79 @@ de:
     show:
       back: "← %{subjects}"
       empty: "Noch keine veröffentlichten %{courses_l} in diesem %{subject_l}."
+
+  navigator:
+    title: "Navigator"
+    eyebrow: "Navigator"
+    no_image: "Kein Bild"
+    about_level: "Über die Ebene %{level}"
+    levels:
+      subject:
+        title: "%{subject}"
+        tag: "Das große Thema"
+        body: "Das übergeordnete Thema, das du hier lernst."
+      course:
+        title: "%{course}"
+        tag: "Mehrere pro %{subject}"
+        body: "Ein fokussiertes Programm zu einem Thema. Jedes vermittelt eine Fähigkeit und kann mit einem Zertifikat abschließen."
+      course_standalone:
+        tag: "Eine Fähigkeit aufbauen"
+        body: "Ein fokussiertes Programm, das eine Fähigkeit vermittelt und mit einem Zertifikat abschließen kann."
+      lesson:
+        title: "%{lesson}"
+        tag: "Mehrere pro %{course}"
+        body: "Ein kurzer Schritt. Arbeite sie der Reihe nach durch, dein Fortschritt wird laufend gespeichert."
+      inside:
+        title: "%{lesson}: Inhalte"
+        tag: "Was du konkret tust"
+        body: "Hier findest du Material, Fragen zum Beantworten, eine kurze Bewertung und deinen Fortschritt."
+    chips:
+      materials: "Material"
+      questions: "Fragen"
+      rating: "Bewertung"
+      progress: "Fortschritt"
+    scroll_back: "Zurückblättern"
+    scroll_forward: "Weiterblättern"
+    open_subject: "%{subject} öffnen →"
+    open_course: "%{course} öffnen →"
+    open_lesson_card: "%{lesson} öffnen →"
+    open_lesson: "Diese %{lesson} öffnen"
+    back_to_here: "Zurück zu meiner Stelle"
+    you_are_here: "Du bist hier"
+    pick_a_lesson: "Wähle oben eine %{lesson}, um ihren Inhalt zu sehen."
+    empty_lessons: "Noch keine %{lessons} veröffentlicht."
+    ai_tutor_hint: "Stell unterwegs Fragen"
+    rating_hint: "Sag uns, wie es war"
+    captions:
+      subjects:
+        one: "1 %{subject}"
+        other: "%{count} %{subjects}"
+      all_courses:
+        one: "1 %{course}"
+        other: "%{count} %{courses}"
+      courses:
+        one: "1 %{course} in %{name}"
+        other: "%{count} %{courses} in %{name}"
+      lessons:
+        one: "1 %{lesson} in %{name}"
+        other: "%{count} %{lessons} in %{name}"
+      inside: "In „%{name}“"
+    material_kinds:
+      pdf: "PDF"
+      html: "Lesetext"
+      raw_html: "Interaktiv"
+      audio_upload: "Audio"
+      audio_url: "Audio"
+      image_upload: "Bild"
+      video_upload: "Video"
+      video_url: "Video"
+      google_doc: "Dokument"
+      raw_html_iframe: "Interaktiv"
+      web_page: "Webseite"
+      chatbar: "KI-Chat"
+    path_label: "Dein Weg:"
+    path_without_subjects: "%{course} → %{lesson}."
+    path: "%{subject} → %{course} → %{lesson}."
 
   enrollments:
     flash:

@@ -8,7 +8,9 @@
 .flex.items-center.justify-between.mb-4
   %h1.text-2xl.font-bold= t("catalog_ui.materials_heading", title: @lesson.title)
   - if can?(:create, LessonMaterial.new(lesson: @lesson))
-    = link_to "New material", new_course_lesson_lesson_material_path(@course, @lesson), class: "inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
+    = link_to new_course_lesson_lesson_material_path(@course, @lesson), class: "inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors" do
+      = content_icon(:add, size_class: "h-4 w-4")
+      = "New material"
 
 - if @lesson_materials.any?
   - sortable = can?(:manage, @lesson)
@@ -18,6 +20,7 @@
         - if sortable
           %span.cursor-grab.text-gray-400.select-none.text-lg.leading-none{ data: { sortable_handle: true }, title: t("catalog_ui.lessons_drag_title") } ⋮⋮
         %span.font-mono.text-sm.text-gray-500.w-8.text-right.tabular-nums{ data: { material_number: true } }= "#{idx + 1}."
+        = lesson_material_icon(m, size_class: "h-5 w-5", class_name: "text-gray-500")
         .flex-1
           %p.font-medium= m.title
           %p.text-xs.text-gray-500= "#{m.kind_label}#{' · required' if m.required?}"

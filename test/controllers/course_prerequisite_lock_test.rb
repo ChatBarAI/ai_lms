@@ -16,7 +16,7 @@ class CoursePrerequisiteLockTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select @locked_link, course_path(@physics), course_path(@algebra)
     assert_select "a[href=?][data-status-modal-message-param*=?]", course_path(@physics), "“#{@algebra.title}”"
-    assert_select "a[href=?] svg[aria-label=?]", course_path(@physics), I18n.t("locked.label")
+    assert_select "a[href=?] .cb-icon[aria-label=?]", course_path(@physics), I18n.t("locked.label")
     assert_select "a[href=?][data-controller]", course_path(@algebra), count: 0
     assert_select "#locked-dialog[role=dialog].hidden"
     assert_select "p", text: /Requires:/, count: 0
@@ -53,7 +53,7 @@ class CoursePrerequisiteLockTest < ActionDispatch::IntegrationTest
     get course_path(@physics)
 
     assert_response :success
-    assert_select "h1 button[data-controller='status-modal'][data-status-modal-link-url-param=?] svg[aria-label=?]", course_path(@algebra), I18n.t("locked.label")
+    assert_select "h1 button[data-controller='status-modal'][data-status-modal-link-url-param=?] .cb-icon[aria-label=?]", course_path(@algebra), I18n.t("locked.label")
     assert_select "form[action=?][data-action='submit->status-modal#open'][data-status-modal-dialog-id-value='locked-dialog']", course_enrollments_path(@physics)
     assert_select "#locked-dialog[role=dialog]", count: 1
   end

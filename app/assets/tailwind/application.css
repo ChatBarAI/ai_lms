@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* Content-type icons (see ContentIconsHelper). The SVG file is used as a mask, so the
+   icon takes its colour from the text colour and an uploaded file is never executed. */
+.cb-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  background-color: currentColor;
+  -webkit-mask: var(--cb-icon) center / contain no-repeat;
+  mask: var(--cb-icon) center / contain no-repeat;
+}
+
 /* Shared switch-style checkbox used by toggle_switch_field/toggle_switch_tag. */
 .cb-toggle-track {
   position: relative;
@@ -172,6 +183,12 @@ html.theme-dark {
     color:            rgb(209 213 219); /* gray-300 */
   }
 
+}
+
+/* Amber top band on the first card of a page (the "Your path" look).
+   Unlayered so it beats the card's border-gray-* utility on the top edge. */
+.lead-card {
+  border-top: 4px solid var(--lead-accent, #f59e0b); /* Theme → First section accent */
 }
 
 /* ─── HERO PROSE ───────────────────────────────────────────────────────────

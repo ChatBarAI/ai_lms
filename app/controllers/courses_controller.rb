@@ -1,12 +1,18 @@
 class CoursesController < ApplicationController
-  include LearningReports
+  include LearningReports # also brings in Pagy::Method
+
+  # 24 fills whole rows in both the two- and three-column grid.
+  CATALOGUE_PAGE_SIZE = 24
   before_action :authenticate_user!, only: [ :report, :new, :create, :edit, :update, :destroy, :certificate_layout, :update_certificate_layout ]
   load_and_authorize_resource find_by: :slug
 
   def index
     @sort = params[:sort] == "learning_order" ? "learning_order" : "published_at"
     scope = params[:mine] && current_user ? current_user.owned_courses : Course.catalog_visible_to(current_user)
-    @courses = scope.includes(:tags, :prerequisite_courses).merge(Course.catalog_order(@sort))
+    @pagy, @courses = pagy(:offset, scope.includes(:tags, :prerequisite_courses).merge(Course.catalog_order(@sort)),
+                           limit: CATALOGUE_PAGE_SIZE)
+    # A page past the end (e.g. an old link after courses were unpublished) goes to the last page.
+    redirect_to url_for(request.query_parameters.merge(page: @pagy.last)) if @courses.empty? && @pagy.page > 1 && @pagy.count.positive?
   end
 
   def show
@@ -15,6 +21,8 @@ class CoursesController < ApplicationController
     visible_lessons = can?(:update, @course) ? @course.lessons : @course.lessons.published
     @lessons = visible_lessons.includes(:tags)
     @queued_for_marking_lesson_ids = @enrollment ? @enrollment.lesson_ids_awaiting_marking : Set.new
+    # Drives the lesson card badges for everyone and the Continue button once enrolled.
+    @learning_path = LearningPath.new(@course, @enrollment, locked_lesson_ids: locked_lessons_for_viewer(@course).keys.to_set)
 
     if can?(:report, @course)
       @pending_marking_count = QuestionAnswer.pending_marking.merge(Lesson.manually_marked)

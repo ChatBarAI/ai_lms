@@ -1,3 +1,5 @@
 - content_for :title, "Edit question"
-%h1.text-2xl.font-bold.mb-4 Edit question
+%h1.flex.items-center.gap-2.text-2xl.font-bold.mb-4
+  = question_kind_icon(@question, label: @question.kind.humanize, size_class: "h-7 w-7", class_name: "text-indigo-600 dark:text-indigo-400")
+  %span Edit question
 = render "form", course: @course, lesson: @lesson, question: @question

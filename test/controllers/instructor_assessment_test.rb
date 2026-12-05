@@ -15,6 +15,20 @@ class InstructorAssessmentTest < ActionDispatch::IntegrationTest
     )
   end
 
+  test "course report shows breadcrumb, headline numbers and students" do
+    sign_in users(:instructor)
+
+    get report_course_path(@course)
+
+    assert_response :success
+    assert_select "nav#report-breadcrumb a[href=?]", course_path(@course)
+    assert_select "nav#report-breadcrumb [aria-current='page']", text: I18n.t("reports.breadcrumb_current")
+    assert_select "h1", text: I18n.t("reports.course.heading", course: @course.title)
+    assert_select ".cb-icon[style*='icons/default/students']"
+    assert_select "th", text: I18n.t("reports.course.students.student")
+    assert_match users(:student).email, response.body
+  end
+
   test "owner can view reports and navigate without admin links" do
     sign_in users(:instructor)
 

@@ -1,22 +1,57 @@
 - content_for :title, t(".title")
 
-.mb-8.flex.flex-wrap.items-end.justify-between.gap-4
+- count_badge = "rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+- in_progress = @enrollment_groups[:in_progress]
+
+-# The In progress heading sits in the title row, so its cards start straight under the page title.
+.mb-6.flex.flex-wrap.items-end.justify-between.gap-4
   %div
-    %h1.text-3xl.font-bold.tracking-tight= t(".heading")
+    %h1.flex.items-center.gap-2.text-3xl.font-bold.tracking-tight
+      = content_icon(:learning_path, size_class: "h-8 w-8", class_name: "text-indigo-600 dark:text-indigo-400")
+      %span= t(".heading")
     %p.mt-2.text-sm.text-gray-500= t(".subtitle")
-  = link_to t(".browse_courses", **terms), courses_path, class: "inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
+  - if in_progress.any?
+    %h2#my-learning-in-progress-heading.flex.items-center.gap-2.text-lg.font-semibold
+      %span= t(".groups.in_progress")
+      %span{ class: count_badge }= in_progress.size
 
 - if @enrollments.empty?
   .bg-white.border.border-gray-200.rounded-xl.p-8.text-center
     %p.text-gray-600= t(".not_enrolled", **terms)
 - else
-  .space-y-5.mb-10
-    - @enrollments.each do |enrollment|
-      = render "enrollment_card", enrollment: enrollment, percentage: @completion_percentages.fetch(enrollment.id), attempts: @quiz_attempts_by_enrollment[enrollment.id] || [], pass_mark: @default_pass_mark
+  .mb-10.space-y-10
+    - if in_progress.any?
+      %section#my-learning-in-progress.space-y-5{ "aria-labelledby": "my-learning-in-progress-heading" }
+        - in_progress.each do |enrollment|
+          = render "enrollment_card", enrollment: enrollment, percentage: @completion_percentages.fetch(enrollment.id), attempts: @quiz_attempts_by_enrollment[enrollment.id] || [], pass_mark: @default_pass_mark
+
+    - completed = @enrollment_groups[:completed]
+    - if completed.any?
+      %section#my-learning-completed{ "aria-labelledby": "my-learning-completed-heading" }
+        %h2#my-learning-completed-heading.mb-4.flex.items-center.gap-2.text-lg.font-semibold
+          %span= t(".groups.completed")
+          %span{ class: count_badge }= completed.size
+        .space-y-5
+          - completed.each do |enrollment|
+            = render "enrollment_card", enrollment: enrollment, percentage: @completion_percentages.fetch(enrollment.id), attempts: @quiz_attempts_by_enrollment[enrollment.id] || [], pass_mark: @default_pass_mark
+
+    - archived = @enrollment_groups[:archived]
+    - if archived.any?
+      %details#my-learning-archived.group
+        %summary.flex.cursor-pointer.list-none.items-center.gap-2.text-lg.font-semibold
+          = content_icon(:expand, size_class: "h-4 w-4", class_name: "text-gray-400 transition-transform group-open:rotate-90")
+          %span= t(".groups.archived")
+          %span{ class: count_badge }= archived.size
+        %p.mt-1.text-sm.text-gray-500= t(".groups.archived_hint", **terms)
+        .mt-4.space-y-5
+          - archived.each do |enrollment|
+            = render "enrollment_card", enrollment: enrollment, percentage: @completion_percentages.fetch(enrollment.id), attempts: @quiz_attempts_by_enrollment[enrollment.id] || [], pass_mark: @default_pass_mark
 
   .grid.grid-cols-1.gap-6.lg:grid-cols-2
     .min-w-0.rounded-xl.border.border-gray-200.bg-white.p-5.sm:p-6
-      %h2.font-semibold= t(".course_completion", **terms)
+      %h2.flex.items-center.gap-2.font-semibold
+        = content_icon(:completed, class_name: "text-indigo-600 dark:text-indigo-400")
+        %span= t(".course_completion", **terms)
       %p.mt-1.text-xs.text-gray-500= t(".course_completion_hint", **terms)
       .mt-6.space-y-5
         - @enrollments.each do |enrollment|
@@ -29,6 +64,8 @@
               .h-full.rounded-full.bg-indigo-500{ style: "width: #{percentage.clamp(0, 100)}%" }
 
     .min-w-0.rounded-xl.border.border-gray-200.bg-white.p-5.sm:p-6
-      %h2.font-semibold= t(".lessons_per_week", **terms)
+      %h2.flex.items-center.gap-2.font-semibold
+        = content_icon(:progress, class_name: "text-indigo-600 dark:text-indigo-400")
+        %span= t(".lessons_per_week", **terms)
       %p.mt-1.mb-4.text-xs.text-gray-500= t(".last_12_weeks")
       = svg_chart @completed_per_week, type: :line, color: "#10b981", height: 180

@@ -19,7 +19,7 @@
               = f.radio_button :theme_mode, mode
               %span.capitalize= mode
 
-      - color_groups = [["Page background", :page_bg_light, :page_bg_dark], ["Page text", :page_fg_light, :page_fg_dark], ["Card / Panel background", :card_bg_light, :card_bg_dark], ["Top nav background", :nav_bg_light, :nav_bg_dark], ["Top nav text", :nav_fg_light, :nav_fg_dark], ["Admin nav background", :admin_nav_bg_light, :admin_nav_bg_dark], ["Admin nav text", :admin_nav_fg_light, :admin_nav_fg_dark]]
+      - color_groups = [["Page background", :page_bg_light, :page_bg_dark], ["Page text", :page_fg_light, :page_fg_dark], ["Card / Panel background", :card_bg_light, :card_bg_dark], ["First section accent", :lead_accent_light, :lead_accent_dark], ["Top nav background", :nav_bg_light, :nav_bg_dark], ["Top nav text", :nav_fg_light, :nav_fg_dark], ["Admin nav background", :admin_nav_bg_light, :admin_nav_bg_dark], ["Admin nav text", :admin_nav_fg_light, :admin_nav_fg_dark]]
       .grid.grid-cols-1.sm:grid-cols-2.gap-x-10.gap-y-4
         - color_groups.each do |label, light_field, dark_field|
           %div

@@ -1,7 +1,7 @@
 !!!
 %html{ lang: I18n.locale.to_s, class: theme_mode_class }
   %head
-    %title= "Admin · #{content_for(:title) || "AI LMS"}"
+    %title= "Admin · #{content_for(:title).presence || site_brand_name}"
     %meta{ name: "viewport", content: "width=device-width,initial-scale=1" }
     %meta{ name: "app-revision", content: AppVersion.revision }
     = csrf_meta_tags
@@ -16,6 +16,7 @@
     = theme_style_tag
     = theme_mode_script
   %body{ class: "bg-[var(--page-bg)] text-[var(--page-fg)]", data: { controller: "admin-sidebar" } }
+    = render "shared/skip_link"
     = render "shared/time_zone"
     = render "admin/sidebar"
     .admin-content
@@ -25,9 +26,6 @@
         = link_to admin_root_path, class: "flex min-w-0 items-center gap-2 [&_img]:max-w-[10rem] [&_img]:object-contain" do
           = site_logo_tag(on_dark: true)
           %span.text-sm.font-semibold Admin
-      %main.max-w-6xl.mx-auto.px-4.py-2.lg:py-6
-        - flash.each do |type, msg|
-          - level = (type.to_s == "notice" ? "bg-green-50 text-green-800 border-green-200" : "bg-amber-50 text-amber-800 border-amber-200")
-          .mb-4.px-4.py-2.border.rounded{ class: level }
-            = msg
+      %main.max-w-6xl.mx-auto.px-4.py-2.lg:py-6.focus:outline-none{ id: "main-content", tabindex: "-1" }
+        = render "shared/flash_messages", messages: flash
         = yield
