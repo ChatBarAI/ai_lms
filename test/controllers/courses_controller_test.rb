@@ -338,4 +338,17 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/Continue: Lesson/, response.body)
     assert_no_match(/Start: Lesson/, response.body)
   end
+
+  test "new course form starts on slides and the owner can change the course lesson layout" do
+    sign_in users(:instructor)
+
+    get new_course_path
+    assert_select "select[name='course[lesson_layout]'] option[selected][value='slides']"
+
+    patch course_path(courses(:algebra)), params: { course: { lesson_layout: "page" } }
+    assert_equal "page", courses(:algebra).reload.lesson_layout
+
+    patch course_path(courses(:algebra)), params: { course: { lesson_layout: "" } }
+    assert_nil courses(:algebra).reload.lesson_layout
+  end
 end

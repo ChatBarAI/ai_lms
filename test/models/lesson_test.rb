@@ -58,6 +58,20 @@ class LessonTest < ActiveSupport::TestCase
     assert_equal "stacked", lesson.material_layout_or_default
   end
 
+  test "lesson layout accepts page and slides" do
+    lesson = lessons(:intro)
+    assert_equal "page", lesson.lesson_layout_or_default
+    assert_not lesson.slides_layout?
+
+    lesson.lesson_layout = "slides"
+    assert lesson.valid?
+    assert lesson.slides_layout?
+
+    lesson.lesson_layout = "unknown"
+    assert_not lesson.valid?
+    assert_equal "page", lesson.lesson_layout_or_default
+  end
+
   test "body is ActionText rich text" do
     lesson = lessons(:intro)
     assert lesson.body.present?
@@ -291,5 +305,18 @@ class LessonTest < ActiveSupport::TestCase
     QuestionAnswer.create!(enrollment: enrollment, question: questions(:intro_q2), answer_text: "5")
 
     assert_equal [ questions(:intro_q2) ], lesson.incorrect_questions_for(enrollment)
+  end
+
+  test "a course lesson layout overrides the lesson's own" do
+    lesson = lessons(:intro)
+    lesson.update!(lesson_layout: "page")
+    assert_not lesson.lesson_layout_set_by_course?
+    assert_equal "page", lesson.effective_lesson_layout
+
+    lesson.course.update!(lesson_layout: "slides")
+    lesson.reload
+    assert lesson.lesson_layout_set_by_course?
+    assert_equal "slides", lesson.effective_lesson_layout
+    assert lesson.slides_layout?
   end
 end
