@@ -76,6 +76,12 @@ export default class extends Controller {
     if (event.detail?.quizUnlocked) this.quizUnlocked = true
   }
 
+  // Undo brings the material's Mark as complete back, so Next marks it again.
+  materialUndone(event) {
+    const slide = event.target.closest("[data-material-scroller-target='slide']")
+    if (slide && event.detail?.acknowledgeUrl) slide.dataset.materialScrollerAcknowledgeUrl = event.detail.acknowledgeUrl
+  }
+
   clearStatus() {
     if (!this.hasStatusTarget) return
     this.statusTarget.textContent = ""

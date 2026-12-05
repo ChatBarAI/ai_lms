@@ -85,6 +85,7 @@ Rails.application.routes.draw do
         end
         member do
           post :acknowledge
+          delete :acknowledge, action: :unacknowledge
           get :document
         end
         resources :material_design_revisions, path: "designs", only: [ :index, :new, :create, :show, :destroy ] do

@@ -62,10 +62,12 @@ export default class extends Controller {
 
     const quiz = this.activeQuiz()
     if (quiz?.advance()) return this.quizMoved()
-    // Leaving the quiz with answers not yet submitted: say so once, continue on the next press.
-    if (quiz?.hasUnsubmittedAnswers && !this.quizWarned && !this.isLast) {
-      this.quizWarned = true
-      this.showStatus(this.quizUnsubmittedValue)
+    // Leaving the quiz with answers not yet submitted, or a video / ChatBar material not yet started
+    // (so it cannot be marked complete): say so once, continue on the next press.
+    const warning = quiz?.hasUnsubmittedAnswers ? this.quizUnsubmittedValue : this.lockedMaterialHint()
+    if (warning && !this.warned && !this.isLast) {
+      this.warned = true
+      this.showStatus(warning)
       return
     }
     if (this.isLast) return
@@ -97,7 +99,7 @@ export default class extends Controller {
   }
 
   quizMoved() {
-    this.quizWarned = false
+    this.warned = false
     this.clearStatus()
     this.updateControls()
   }
@@ -143,6 +145,12 @@ export default class extends Controller {
     if (event.detail?.quizUnlocked) this.quizUnlocked = true
   }
 
+  // Undo brings the material's Mark as complete back, so Next marks it again.
+  materialUndone(event) {
+    const step = event.target.closest("[data-lesson-slides-target~='step']")
+    if (step && event.detail?.acknowledgeUrl) step.dataset.lessonSlidesAcknowledgeUrl = event.detail.acknowledgeUrl
+  }
+
   goTo(index) {
     const target = Math.max(0, Math.min(index, this.stepTargets.length - 1))
     if (target === this.currentIndex) return
@@ -164,7 +172,7 @@ export default class extends Controller {
 
   show(index, { animate = true, updateHash = true } = {}) {
     this.currentIndex = index
-    this.quizWarned = false
+    this.warned = false
     this.clearStatus()
     this.trackTarget.classList.toggle("transition-none", !animate)
     this.trackTarget.style.transform = `translateX(-${index * 100}%)`
@@ -206,14 +214,30 @@ export default class extends Controller {
   }
 
   async completeCurrentMaterial() {
-    const step = this.stepTargets[this.currentIndex]
-    if (!step?.dataset.lessonSlidesAcknowledgeUrl) return false
+    if (!this.stepTargets[this.currentIndex]?.dataset.lessonSlidesAcknowledgeUrl) return false
 
-    const material = step.querySelector("[data-controller~='material-completion']")
-    const completion = material && this.application.getControllerForElementAndIdentifier(material, "material-completion")
+    const completion = this.currentMaterialCompletion()
     if (!completion) throw new Error("Material completion controller is unavailable")
 
     return completion.complete()
+  }
+
+  // The material on the current step, when it still has to be marked complete.
+  currentMaterialCompletion() {
+    const step = this.stepTargets[this.currentIndex]
+    if (!step?.dataset.lessonSlidesAcknowledgeUrl) return null
+
+    const material = step.querySelector("[data-controller~='material-completion']")
+    return material && this.application.getControllerForElementAndIdentifier(material, "material-completion")
+  }
+
+  // A video or ChatBar material that has not been started yet cannot be marked complete:
+  // its own hint ("Play the video to mark it complete.") says why.
+  lockedMaterialHint() {
+    const completion = this.currentMaterialCompletion()
+    if (!completion?.lockedValue) return null
+
+    return completion.hasHintTarget ? completion.hintTarget.textContent.trim() : null
   }
 
   layout() {

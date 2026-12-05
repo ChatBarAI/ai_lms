@@ -1,14 +1,17 @@
 - acknowledged = local_assigns.fetch(:acknowledged, material.acknowledged_by?(enrollment))
 - collapsed = local_assigns.fetch(:collapsed, !material.open_by_default?)
+- engagement = material_engagement(material) if enrollment && !acknowledged
+- lesson_completed = enrollment.present? && enrollment.progresses.completed.exists?(lesson_id: lesson.id)
 -# fit_media: the slides layout sizes a video to fill its step (see .slide-fit-media).
 - fit_media = local_assigns.fetch(:fit_media, false)
 -# collapsible: false (slides layout) always shows the content: no toggle, no collapse on completion,
 -# and the expanded state saved for the page layout is neither read nor changed.
 - collapsible = local_assigns.fetch(:collapsible, true)
-- completion_data = { material_completion_completed_value: "✓ #{t('lessons.materials.marked_complete')}", material_completion_error_value: t("lessons.materials.completion_failed"), material_completion_reload_on_quiz_unlock_value: ("true" if local_assigns[:reload_on_quiz_unlock]) }
-- section_data = completion_data.merge(controller: "material-completion")
+- completion_data = { material_completion_error_value: t("lessons.materials.completion_failed"), material_completion_reload_on_quiz_unlock_value: ("true" if local_assigns[:reload_on_quiz_unlock]), material_completion_locked_value: ("true" if engagement) }
+- completion_actions = "play->material-completion#unlock:capture chatbar-material:started->material-completion#unlock blur@window->material-completion#frameFocused"
+- section_data = completion_data.merge(controller: "material-completion", action: completion_actions)
 - if collapsible
-  - section_data = completion_data.merge(controller: "collapsible material-completion", action: "material-completion:completed->collapsible#complete", expanded: (collapsed ? "false" : "true"), collapsible_storage_key_value: "material-expanded:#{current_user&.id || 'guest'}:#{material.id}")
+  - section_data = completion_data.merge(controller: "collapsible material-completion", action: "material-completion:completed->collapsible#complete #{completion_actions}", expanded: (collapsed ? "false" : "true"), collapsible_storage_key_value: "material-expanded:#{current_user&.id || 'guest'}:#{material.id}")
 %section.bg-white.border.border-gray-200.rounded-lg.p-4.mb-4{ id: "material-#{material.id}", data: section_data }
   .flex.items-center.justify-between.gap-3
     - title_attributes = collapsible ? { data: { action: "click->collapsible#toggle keydown.enter->collapsible#toggle keydown.space->collapsible#toggle:prevent" }, role: "button", tabindex: "0", "aria-label": "Toggle #{material.title}" } : {}
@@ -18,12 +21,15 @@
         %span= material.title
     .flex.items-center.gap-2
       - if enrollment
-        - if acknowledged
-          %span.inline-flex.items-center.gap-1.text-sm.text-green-700
-            %span.text-base ✓
-            = t("lessons.materials.marked_complete")
-        - else
-          = button_to t("lessons.materials.mark_complete"), acknowledge_course_lesson_lesson_material_path(course, lesson, material), method: :post, class: "inline-flex items-center px-3 py-1.5 rounded bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer text-sm", data: { material_completion_target: "button" }, form: { data: { turbo: false, action: "submit->material-completion#submit", material_completion_target: "form" } }
+        -# The done label and the Mark as complete form are both rendered, one hidden, so Undo can bring the form back in place.
+        %span.inline-flex.items-center.gap-1.text-sm.text-green-700{ hidden: !acknowledged, role: "status", data: { material_completion_target: "done" } }
+          %span.text-base ✓
+          = t("lessons.materials.marked_complete")
+        - if engagement
+          %span.text-xs.text-gray-500{ data: { material_completion_target: "hint" } }= t("lessons.materials.start_#{engagement}_first")
+        = button_to t("lessons.materials.mark_complete"), acknowledge_course_lesson_lesson_material_path(course, lesson, material), method: :post, disabled: engagement.present?, class: "inline-flex items-center px-3 py-1.5 rounded bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer text-sm disabled:opacity-50 disabled:cursor-not-allowed", data: { material_completion_target: "button" }, form: { hidden: acknowledged, data: { turbo: false, action: "submit->material-completion#submit", material_completion_target: "form" } }
+        - unless lesson_completed
+          = button_to t("lessons.materials.undo"), acknowledge_course_lesson_lesson_material_path(course, lesson, material), method: :delete, class: "inline-flex items-center px-3 py-1.5 rounded border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed", "aria-label": t("lessons.materials.undo_label", material: material.title), form: { hidden: !acknowledged, data: { turbo: false, action: "submit->material-completion#undo", material_completion_target: "undo" } }
       - if collapsible
         %button{ type: "button", class: "inline-flex", data: { action: "click->collapsible#toggle" }, "aria-label": "Toggle #{material.title}" }
           = collapsible_icon_badge

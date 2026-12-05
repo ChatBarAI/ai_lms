@@ -96,6 +96,7 @@ export default class extends Controller {
         return
       }
       this.setStatus("")
+      this.dispatch("started")
       this.startAvatarFit()
     } catch (_error) {
       if (activationId === this.activationId) {
