@@ -5,7 +5,7 @@
   - button_class = "inline-flex shrink-0 items-center whitespace-nowrap px-3 py-1.5 rounded text-sm font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
   %section#lesson-slides.mb-6{ aria: { roledescription: "carousel", label: t("lessons.slides.region", **terms) },
     data: { controller: "lesson-slides",
-            action: "keydown->lesson-slides#keydown click->lesson-slides#followAnchor material-completion:completed->lesson-slides#materialCompleted quiz-single:changed->lesson-slides#quizChanged",
+            action: "keydown->lesson-slides#keydown click->lesson-slides#followAnchor material-completion:completed->lesson-slides#materialCompleted material-completion:undone->lesson-slides#materialUndone quiz-single:changed->lesson-slides#quizChanged",
             lesson_slides_counter_value: t("lessons.slides.counter", current: "__CURRENT__", total: "__TOTAL__", title: "__TITLE__"),
             lesson_slides_question_counter_value: t("lessons.slides.question_counter", current: "__CURRENT__", total: "__TOTAL__"),
             lesson_slides_quiz_unsubmitted_value: t("lessons.slides.quiz_unsubmitted"),

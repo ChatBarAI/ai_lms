@@ -145,6 +145,12 @@ export default class extends Controller {
     if (event.detail?.quizUnlocked) this.quizUnlocked = true
   }
 
+  // Undo brings the material's Mark as complete back, so Next marks it again.
+  materialUndone(event) {
+    const step = event.target.closest("[data-lesson-slides-target~='step']")
+    if (step && event.detail?.acknowledgeUrl) step.dataset.lessonSlidesAcknowledgeUrl = event.detail.acknowledgeUrl
+  }
+
   goTo(index) {
     const target = Math.max(0, Math.min(index, this.stepTargets.length - 1))
     if (target === this.currentIndex) return

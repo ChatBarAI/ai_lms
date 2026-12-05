@@ -1012,6 +1012,47 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
     assert progresses(:student_intro).reload.completed?
   end
 
+  test "undo answers JSON for the in-place Undo button" do
+    @material.update!(required: false)
+    LessonMaterialAcknowledgement.create!(lesson_material: @material, enrollment: enrollments(:student_in_algebra))
+    sign_in users(:student)
+
+    assert_difference("LessonMaterialAcknowledgement.count", -1) do
+      delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material), as: :json
+    end
+
+    assert_response :success
+    body = response.parsed_body
+    assert_equal false, body["acknowledged"]
+    assert_equal true, body["progress_changed"]
+    assert_equal false, body["quiz_locked"]
+  end
+
+  test "undo of the last required material says the quiz is locked again" do
+    LessonMaterialAcknowledgement.create!(lesson_material: @material, enrollment: enrollments(:student_in_algebra))
+    assert @lesson.questions.exists?
+    sign_in users(:student)
+
+    delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material), as: :json
+
+    assert_response :success
+    assert_equal true, response.parsed_body["quiz_locked"]
+  end
+
+  test "undo refused because the lesson is complete answers JSON with the reason" do
+    LessonMaterialAcknowledgement.create!(lesson_material: @material, enrollment: enrollments(:student_in_algebra))
+    progresses(:student_intro).update!(status: :completed)
+    sign_in users(:student)
+
+    assert_no_difference("LessonMaterialAcknowledgement.count") do
+      delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material), as: :json
+    end
+
+    assert_response :unprocessable_entity
+    assert_equal true, response.parsed_body["lesson_completed"]
+    assert_match "is complete", response.parsed_body["error"]
+  end
+
   test "guest is redirected to sign-in when undoing" do
     delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
     assert_redirected_to new_user_session_path
