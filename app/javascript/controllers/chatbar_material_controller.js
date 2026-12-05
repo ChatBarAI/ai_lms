@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { FIXED_HEIGHT_MEDIA_QUERY } from "controllers/lesson_slides_breakpoint"
 
 const SCRIPT_SRC = "https://scripts.chatbar-ai.com/cb-ai-search.min.js"
 const SESSION_EVENT = "cbai:session-activate"
@@ -57,6 +58,7 @@ export default class extends Controller {
 
   disconnect() {
     window.removeEventListener(SESSION_EVENT, this.onSessionActivate)
+    this.stopAvatarFit()
     this.materialSection?.removeEventListener("collapsible:collapsed", this.onMaterialLeave)
     this.materialSlide?.removeEventListener("material-scroller:leave", this.onMaterialLeave)
     this.materialSlide?.removeEventListener("lesson-slides:leave", this.onMaterialLeave)
@@ -94,6 +96,7 @@ export default class extends Controller {
         return
       }
       this.setStatus("")
+      this.startAvatarFit()
     } catch (_error) {
       if (activationId === this.activationId) {
         this.reset()
@@ -104,6 +107,7 @@ export default class extends Controller {
 
   reset() {
     this.activationId += 1
+    this.stopAvatarFit()
     this.stopViewportTracking()
     this.cleanupMedia()
     this.mountTarget.replaceChildren()
@@ -114,8 +118,73 @@ export default class extends Controller {
     this.setStatus("")
   }
 
+  // Lesson slides layout: a video avatar is drawn full width by ChatBar (chatbar_base.css), which
+  // in a wide step is taller than the step. Narrow its container until the whole widget fits,
+  // keeping the video's shape. Text-only ChatBars have no #_bl_video_container and are left alone.
+  // Relies on ChatBar's ids #_bl_video_container / #_bl_video_avatar (ai_search_fullstack).
+  startAvatarFit() {
+    this.fitStep = this.element.closest(".slide-fit-step")
+    if (!this.fitStep || typeof ResizeObserver === "undefined") return
+
+    this.avatarFitObserver = new ResizeObserver(() => this.scheduleAvatarFit())
+    this.avatarFitObserver.observe(this.mountTarget)
+    this.avatarFitObserver.observe(this.fitStep)
+    // The observer only shrinks the avatar; a new window size starts again from full width.
+    this.onAvatarFitResize = () => {
+      this.clearAvatarFit()
+      this.scheduleAvatarFit()
+    }
+    window.addEventListener("resize", this.onAvatarFitResize)
+  }
+
+  // One fit per frame, however many size changes arrive in it.
+  scheduleAvatarFit() {
+    window.cancelAnimationFrame(this.avatarFitFrame)
+    this.avatarFitFrame = window.requestAnimationFrame(() => this.fitAvatar())
+  }
+
+  stopAvatarFit() {
+    this.avatarFitObserver?.disconnect()
+    this.avatarFitObserver = null
+    if (this.onAvatarFitResize) window.removeEventListener("resize", this.onAvatarFitResize)
+    window.cancelAnimationFrame(this.avatarFitFrame)
+  }
+
+  clearAvatarFit() {
+    const container = this.mountTarget.querySelector("#_bl_video_container")
+    if (container) container.style.maxWidth = ""
+    const video = container?.querySelector("#_bl_video_avatar")
+    if (video) video.style.minHeight = ""
+  }
+
+  fitAvatar() {
+    const container = this.mountTarget.querySelector("#_bl_video_container")
+    const video = container?.querySelector("#_bl_video_avatar")
+    if (!container || !video) return
+
+    // Below sm the steps take their natural height: leave ChatBar's own sizing.
+    if (!window.matchMedia(FIXED_HEIGHT_MEDIA_QUERY).matches || container.offsetParent === null) {
+      this.clearAvatarFit()
+      return
+    }
+
+    const overflow = this.fitStep.scrollHeight - this.fitStep.clientHeight
+    if (overflow <= 1) return
+
+    const height = video.offsetHeight
+    const target = Math.max(120, height - overflow)
+    if (target >= height) return
+
+    const ratio = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16 / 9
+    container.style.maxWidth = `${Math.round(target * ratio)}px`
+    video.style.minHeight = `${Math.round(Math.min(340, target))}px`
+  }
+
   startViewportTracking() {
     this.stopViewportTracking()
+    // A lesson slides step has a fixed height from sm up and fits the session itself (fitAvatar):
+    // scrolling the window would only push the top of the page under the menu.
+    if (this.element.closest("[data-lesson-slides-target~='step']") && window.matchMedia(FIXED_HEIGHT_MEDIA_QUERY).matches) return
     this.viewportTracking = true
     this.onViewportInteraction = () => this.stopViewportTracking()
     this.onViewportKeydown = (event) => {

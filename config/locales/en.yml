@@ -261,6 +261,11 @@ en:
       counter: "Step %{current} of %{total} · %{title}"
       step_label: "Step %{number} of %{total}: %{title}"
       go_to: "Go to step %{number}: %{title}"
+      question_counter: "Question %{current} of %{total}"
+      quiz_unsubmitted: "Your answers have not been submitted yet. Press Next again to continue without submitting."
+      enrol_title: "Enrol"
+      enrol_heading: "Keep your progress"
+      enrol_prompt: "Enrol to track your progress."
       previous_lesson: "Previous %{lesson_l}"
       next_lesson: "Next %{lesson_l}"
     course_sidebar:

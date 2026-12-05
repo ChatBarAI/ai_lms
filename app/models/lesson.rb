@@ -114,8 +114,17 @@ class Lesson < ApplicationRecord
     LESSON_LAYOUTS.include?(lesson_layout) ? lesson_layout : "page"
   end
 
+  # The course's layout when it sets one for all its lessons, otherwise the lesson's own.
+  def effective_lesson_layout
+    lesson_layout_set_by_course? ? course.lesson_layout : lesson_layout_or_default
+  end
+
+  def lesson_layout_set_by_course?
+    LESSON_LAYOUTS.include?(course&.lesson_layout)
+  end
+
   def slides_layout?
-    lesson_layout_or_default == "slides"
+    effective_lesson_layout == "slides"
   end
 
   DEFAULT_SECTION_ORDER = %w[introduction ai_tutor materials progress quiz_results quiz rating].freeze

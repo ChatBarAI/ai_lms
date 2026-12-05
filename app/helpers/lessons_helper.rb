@@ -25,37 +25,47 @@ module LessonsHelper
   # Slides layout: the tutor stays outside the steps so it is available throughout,
   # and progress, answer feedback and rating are grouped into one closing summary step.
   LESSON_SLIDE_SUMMARY_SECTIONS = %w[progress quiz_results rating].freeze
+  # Materials whose video is scaled to fill its step rather than scrolling.
+  LESSON_SLIDE_FIT_KINDS = %w[video_upload video_url].freeze
 
-  # Steps in the lesson's presentation order. Each is { id:, title:, html:, acknowledge_url: }.
+  # Wraps a material's video so the slides layout can size it to fill the step; otherwise the video as is.
+  def slide_fit_media(fit, &block)
+    content = capture(&block)
+    return content unless fit
+
+    tag.div(class: "slide-fit-media") { tag.div(content, class: "slide-fit-frame") }
+  end
+
+  # Steps in the lesson's presentation order, ending with the summary (or an enrol step). Each is { id:, title:, html:, acknowledge_url:, fit: }.
   # Sections that render nothing for this viewer (no materials, no quiz, not enrolled) are skipped.
   def lesson_slide_steps(lesson)
     steps = []
-    summary_placed = false
 
     lesson.effective_section_order.each do |section|
       case section
-      when "ai_tutor"
+      when "ai_tutor", *LESSON_SLIDE_SUMMARY_SECTIONS
+        # The tutor sits above the deck; the summary is added last, however the sections are ordered.
         next
       when "materials"
         steps.concat(lesson_material_slide_steps(lesson))
-      when *LESSON_SLIDE_SUMMARY_SECTIONS
-        # The summary is always last, however the sections are ordered.
-        next if summary_placed
-
-        summary_placed = true
       else
         html = render(lesson_section_partial(section))
-        next if html.blank?
+        next if lesson_slide_blank?(html)
 
         steps << { id: "lesson-step-#{section}", title: lesson_slide_title(section), html: html }
       end
     end
 
     summary = safe_join(LESSON_SLIDE_SUMMARY_SECTIONS.map { |section| render(lesson_section_partial(section)) })
-    steps << { id: "lesson-step-summary", title: t("lessons.slides.summary"), html: summary } if summary.present?
+    if lesson_slide_blank?(summary)
+      # Nothing to summarise means the viewer is not enrolled: close the deck by inviting them to enrol.
+      enrol = render("lessons/enrol_prompt", variant: :step)
+      steps << { id: "lesson-step-enrol", title: t("lessons.slides.enrol_title"), html: enrol } unless lesson_slide_blank?(enrol)
+    else
+      steps << { id: "lesson-step-summary", title: t("lessons.slides.summary"), html: summary }
+    end
     steps
   end
-
 
   # "Lesson 3 of 12": the lesson's place in the list the viewer can see.
   # Pass the same list the Progress sidebar uses so both numbers agree.
@@ -316,17 +326,32 @@ module LessonsHelper
   def lesson_material_slide_steps(lesson)
     lesson.lesson_materials.map.with_index do |material, index|
       acknowledged = material.acknowledged_by?(@enrollment)
+      fit = lesson_slide_fit?(material)
       html = render("lesson_materials/material", material: material, course: @course, lesson: lesson,
-                                                 enrollment: @enrollment, acknowledged: acknowledged, collapsed: false)
+                                                 enrollment: @enrollment, acknowledged: acknowledged, collapsible: false, fit_media: fit)
       # The quiz's "view required materials" link points at #lesson-materials.
       html = safe_join([ tag.span(id: "lesson-materials"), html ]) if index.zero?
       {
         id: "lesson-step-material-#{material.id}",
         title: material.title,
         html: html,
+        fit: fit,
         acknowledge_url: (@enrollment && !acknowledged ? acknowledge_course_lesson_lesson_material_path(@course, lesson, material) : nil)
       }
     end
+  end
+
+  # Videos, and ChatBar sessions shown as a video (a poster above the start button), fill their step.
+  def lesson_slide_fit?(material)
+    return true if LESSON_SLIDE_FIT_KINDS.include?(material.kind)
+
+    material.kind == "chatbar" && material.chatbar_layout != "columns" && material.poster_image.attached?
+  end
+
+  # A section that rendered nothing for this viewer. Ignores HTML comments, such as the partial
+  # BEGIN / END markers development adds (annotate_rendered_view_with_filenames).
+  def lesson_slide_blank?(html)
+    html.to_s.gsub(/<!--.*?-->/m, "").blank?
   end
 
   def lesson_slide_title(section)

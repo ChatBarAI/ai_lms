@@ -306,4 +306,17 @@ class LessonTest < ActiveSupport::TestCase
 
     assert_equal [ questions(:intro_q2) ], lesson.incorrect_questions_for(enrollment)
   end
+
+  test "a course lesson layout overrides the lesson's own" do
+    lesson = lessons(:intro)
+    lesson.update!(lesson_layout: "page")
+    assert_not lesson.lesson_layout_set_by_course?
+    assert_equal "page", lesson.effective_lesson_layout
+
+    lesson.course.update!(lesson_layout: "slides")
+    lesson.reload
+    assert lesson.lesson_layout_set_by_course?
+    assert_equal "slides", lesson.effective_lesson_layout
+    assert lesson.slides_layout?
+  end
 end

@@ -357,6 +357,9 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_includes step_ids, "lesson-step-quiz"
     assert_operator step_ids.index("lesson-step-material-#{second.id}"), :<, step_ids.index("lesson-step-quiz")
     assert_equal "lesson-step-summary", step_ids.last
+    # The URL hash uses step keys that no element has as an id, so loading it never scrolls the page.
+    assert_select "#lesson-step-introduction[data-lesson-slides-key='step-introduction']"
+    assert_select "#step-introduction", count: 0
     assert_select "[data-lesson-slides-target='dot']", count: step_ids.size
     assert_select "#lesson-step-material-#{first.id} #lesson-materials", count: 1
     assert_select "#lesson-step-summary #lesson-status"
@@ -1076,5 +1079,163 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "#lesson-slides a[rel=prev]", count: 0
     assert_select "#lesson-slides button[data-lesson-slides-target='next']:not([hidden])"
+  end
+
+  test "slides layout puts the enrol prompt beside the AI tutor above the steps" do
+    enrollments(:student_in_algebra).destroy!
+    sign_in users(:student)
+    lessons(:intro).update!(lesson_layout: "slides")
+
+    get course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    assert_select "#lesson-slides-header", count: 1 do
+      assert_select "#cbai_launcher_#{lessons(:intro).id}"
+      assert_select "form[action=?] button", course_enrollments_path(courses(:algebra)), text: /#{I18n.t("lessons.show.enrol_now")}/
+    end
+    # Once in the header, once as the closing step.
+    assert_select "form[action=?]", course_enrollments_path(courses(:algebra)), count: 2
+    assert_operator response.body.index("lesson-slides-header"), :<, response.body.index('id="lesson-slides"')
+  end
+
+  test "slides layout header holds only the tutor once the student is enrolled" do
+    sign_in users(:student)
+    lessons(:intro).update!(lesson_layout: "slides")
+
+    get course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    assert_select "#lesson-slides-header #cbai_launcher_#{lessons(:intro).id}"
+    assert_select "form[action=?]", course_enrollments_path(courses(:algebra)), count: 0
+  end
+
+  test "slides layout sizes video materials to fill their step" do
+    lesson = lessons(:intro)
+    lesson.update!(lesson_layout: "slides")
+    video = lesson.lesson_materials.create!(title: "Watch", kind: :video_url, url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    reading = lesson.lesson_materials.create!(title: "Reading", kind: :html, body: "Read this")
+
+    get course_lesson_path(courses(:algebra), lesson)
+
+    assert_response :success
+    assert_select "#lesson-step-material-#{video.id}.slide-fit-step .slide-fit-media > .slide-fit-frame iframe"
+    assert_select "#lesson-step-material-#{reading.id}.slide-fit-step", count: 0
+
+    lesson.update!(lesson_layout: "page")
+    get course_lesson_path(courses(:algebra), lesson)
+
+    assert_select "#material-#{video.id} iframe"
+    assert_select ".slide-fit-media", count: 0
+  end
+
+  test "slides layout shows materials without collapse toggles" do
+    sign_in users(:student)
+    lesson = lessons(:intro)
+    lesson.update!(lesson_layout: "slides")
+    material = lesson.lesson_materials.create!(title: "Reading", kind: :html, body: "Read this")
+
+    get course_lesson_path(courses(:algebra), lesson)
+
+    assert_response :success
+    assert_select "#material-#{material.id}[data-controller='material-completion']"
+    assert_select "#material-#{material.id} [data-action*='collapsible#toggle']", count: 0
+    assert_select "#material-#{material.id} [data-collapsible-target]", count: 0
+    assert_select "#material-#{material.id} .material-body", text: /Read this/
+
+    lesson.update!(lesson_layout: "page")
+    get course_lesson_path(courses(:algebra), lesson)
+
+    assert_select "#material-#{material.id}[data-controller='collapsible material-completion']"
+    assert_select "#material-#{material.id} button[data-action='click->collapsible#toggle']"
+  end
+
+  test "slides layout closes with an enrol step instead of an empty summary" do
+    enrollments(:student_in_algebra).destroy!
+    sign_in users(:student)
+    lessons(:intro).update!(lesson_layout: "slides")
+    # Development wraps every partial in BEGIN / END comments; they must not count as content.
+    previous = ActionView::Base.annotate_rendered_view_with_filenames
+    ActionView::Base.annotate_rendered_view_with_filenames = true
+
+    get course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    step_ids = css_select("[data-lesson-slides-target='step']").map { |step| step["id"] }
+    assert_equal "lesson-step-enrol", step_ids.last
+    assert_select "#lesson-step-summary", count: 0
+    assert_select "#lesson-step-enrol form[action=?] button", course_enrollments_path(courses(:algebra)), text: /#{I18n.t("lessons.show.enrol_now")}/
+  ensure
+    ActionView::Base.annotate_rendered_view_with_filenames = previous
+  end
+
+  test "slides layout has no closing step for editors who are not enrolled" do
+    sign_in users(:instructor)
+    lessons(:intro).update!(lesson_layout: "slides")
+
+    get course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    assert_select "#lesson-step-summary", count: 0
+    assert_select "#lesson-step-enrol", count: 0
+  end
+
+  test "slides layout leaves the one-at-a-time quiz arrows to the deck" do
+    sign_in users(:student)
+    lesson = lessons(:intro)
+    lesson.update!(lesson_layout: "slides", quiz_layout: "one_at_a_time")
+
+    get course_lesson_path(courses(:algebra), lesson)
+
+    assert_response :success
+    assert_select "#lesson-step-quiz [data-controller~='quiz-single']"
+    assert_select "#lesson-step-quiz [data-quiz-single-target='nextBtn']", count: 0
+    assert_select "#lesson-step-quiz [data-quiz-single-target='prevBtn']", count: 0
+    assert_select "#lesson-slides[data-action*='quiz-single:changed->lesson-slides#quizChanged']"
+
+    lesson.update!(lesson_layout: "page")
+    get course_lesson_path(courses(:algebra), lesson)
+
+    assert_select "[data-quiz-single-target='nextBtn']", count: 1
+  end
+
+  test "a course lesson layout decides how its lessons are shown and locks the lesson setting" do
+    lessons(:intro).update!(lesson_layout: "page")
+    courses(:algebra).update!(lesson_layout: "slides")
+
+    get course_lesson_path(courses(:algebra), lessons(:intro))
+    assert_select "#lesson-slides"
+
+    sign_in users(:instructor)
+    get edit_course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    assert_select "select[name='lesson[lesson_layout]'][disabled] option[selected][value='slides']"
+    assert_select "a[href=?]", edit_course_path(courses(:algebra)), text: /Change it in the/
+    assert_select "[data-lesson-layout-target='pageOnly'].hidden"
+
+    # The disabled field is not submitted, so saving the lesson keeps its own layout.
+    patch course_lesson_path(courses(:algebra), lessons(:intro)), params: { lesson: { title: "Renamed" } }
+    assert_equal "page", lessons(:intro).reload.lesson_layout
+  end
+
+  test "slides layout fits a ChatBar session shown as a video, but not a text-only one" do
+    lesson = lessons(:intro)
+    lesson.update!(lesson_layout: "slides")
+    attrs = { kind: :chatbar, chatbar_token: "tok", chatbar_prompt: "Coach me", body: "Start your session." }
+    video = lesson.lesson_materials.new(attrs.merge(title: "Coach"))
+    video.poster_image.attach(fixture_file_upload("poster.png", "image/png"))
+    video.save!
+    columns = lesson.lesson_materials.new(attrs.merge(title: "Side by side", chatbar_layout: "columns"))
+    columns.poster_image.attach(fixture_file_upload("poster.png", "image/png"))
+    columns.save!
+    text = lesson.lesson_materials.create!(attrs.merge(title: "Text chat"))
+
+    get course_lesson_path(courses(:algebra), lesson)
+
+    assert_response :success
+    assert_select "#lesson-step-material-#{video.id}.slide-fit-step .slide-fit-panel .slide-fit-media .slide-fit-frame"
+    assert_select "#lesson-step-material-#{video.id} .slide-fit-mount[data-chatbar-material-target='mount']"
+    assert_select "#lesson-step-material-#{columns.id}.slide-fit-step", count: 0
+    assert_select "#lesson-step-material-#{text.id}.slide-fit-step", count: 0
   end
 end

@@ -20,19 +20,20 @@
       = link_to t(".edit", **terms), edit_course_lesson_path(@course, @lesson), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
       = link_to t(".questions"), course_lesson_questions_path(@course, @lesson), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
 
+- slide_steps = @lesson.slides_layout? ? lesson_slide_steps(@lesson) : []
 - if @lesson.slides_layout?
-  = render "lessons/sections/ai_tutor"
-  = render "slides", lesson: @lesson
+  -# Tutor and enrol prompt share one row above the steps (stacked below lg) so neither is below the fold.
+  - tutor = render("lessons/sections/ai_tutor")
+  - enrol = render("enrol_prompt", variant: :compact)
+  - if tutor.present? || enrol.present?
+    #lesson-slides-header.mb-6.flex.flex-col.gap-3.lg:flex-row{ class: "*:mb-0 *:min-w-0 *:flex-1" }
+      = tutor
+      = enrol
+  = render "slides", steps: slide_steps
 - else
   - @lesson.effective_section_order.each do |section|
     = render lesson_section_partial(section)
-
-- if !@enrollment && user_signed_in? && !can?(:update, @course)
-  .bg-amber-50.border.border-amber-200.text-amber-800.rounded.p-4.text-sm.flex.items-center.justify-between.gap-3
-    %p.flex-1= t(".enrol_prompt", **terms)
-    = button_to course_enrollments_path(@course), method: :post, class: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-amber-500 text-white hover:bg-amber-600 cursor-pointer transition-colors" do
-      = content_icon(:enrol, size_class: "h-4 w-4")
-      = t(".enrol_now")
+  = render "enrol_prompt"
 
 -# In slides the previous / next lesson links sit at the ends of the deck instead.
-= render "lesson_nav" unless @lesson.slides_layout? && @slides_rendered
+= render "lesson_nav" if slide_steps.empty?

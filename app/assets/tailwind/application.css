@@ -303,3 +303,60 @@ html.theme-dark .pagy.series-nav a[aria-current] {
 html.theme-dark .pagy.series-nav a[role="separator"] {
   @apply border-transparent bg-transparent;
 }
+
+/* ─── LESSON SLIDES: VIDEO MATERIALS FILL THEIR STEP ───────────────────────
+   From sm up every slide has a fixed height (lesson_slides_controller). A video material's
+   step becomes a column; the video box takes the space left under the title and the video
+   is sized to the largest width that fits it, keeping its ratio (--media-ratio is set from an
+   uploaded video's metadata; embeds stay 16:9). Below sm steps keep their natural height. */
+@media (min-width: 40rem) {
+  .slide-fit-step {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The material, its body and (for a ChatBar session) its panel and intro pass the space down to
+     the video or poster. The ChatBar panel and intro only while the intro shows: once the session
+     starts (intro .hidden) the panel takes its natural height. */
+  .slide-fit-step > section,
+  .slide-fit-step .material-body,
+  .slide-fit-step .slide-fit-panel:has(> .slide-fit-column:not(.hidden)),
+  .slide-fit-step .slide-fit-column:not(.hidden) {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .slide-fit-step > section {
+    margin-bottom: 0;
+  }
+
+  /* A started ChatBar session: its own height, not the 24rem minimum, so the avatar can fit the step,
+     and never squeezed by its panel, so any overflow shows on the step and the avatar is narrowed. */
+  .slide-fit-step .slide-fit-mount {
+    min-height: 0;
+    flex: none;
+  }
+
+  .slide-fit-step .slide-fit-column > .prose {
+    flex: none;
+  }
+
+  .slide-fit-media {
+    flex: 1 1 auto;
+    min-height: 12rem;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .slide-fit-media > .slide-fit-frame {
+    width: min(100cqw, calc(100cqh * var(--media-ratio, 1.7778)));
+  }
+}
+
+.slide-fit-frame > * {
+  margin-bottom: 0;
+}
