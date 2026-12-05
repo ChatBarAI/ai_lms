@@ -1,23 +1,42 @@
 - acknowledged = local_assigns.fetch(:acknowledged, material.acknowledged_by?(enrollment))
 - collapsed = local_assigns.fetch(:collapsed, !material.open_by_default?)
-%section.bg-white.border.border-gray-200.rounded-lg.p-4.mb-4{ id: "material-#{material.id}", data: { controller: "collapsible material-completion", action: "material-completion:completed->collapsible#complete", expanded: (collapsed ? "false" : "true"), collapsible_storage_key_value: "material-expanded:#{current_user&.id || 'guest'}:#{material.id}", material_completion_completed_value: "✓ #{t('lessons.materials.marked_complete')}", material_completion_error_value: t("lessons.materials.completion_failed"), material_completion_reload_on_quiz_unlock_value: ("true" if local_assigns[:reload_on_quiz_unlock]) } }
+- engagement = material_engagement(material) if enrollment && !acknowledged
+- lesson_completed = enrollment.present? && enrollment.progresses.completed.exists?(lesson_id: lesson.id)
+-# fit_media: the slides layout sizes a video to fill its step (see .slide-fit-media).
+- fit_media = local_assigns.fetch(:fit_media, false)
+-# collapsible: false (slides layout) always shows the content: no toggle, no collapse on completion,
+-# and the expanded state saved for the page layout is neither read nor changed.
+- collapsible = local_assigns.fetch(:collapsible, true)
+- completion_data = { material_completion_error_value: t("lessons.materials.completion_failed"), material_completion_reload_on_quiz_unlock_value: ("true" if local_assigns[:reload_on_quiz_unlock]), material_completion_locked_value: ("true" if engagement) }
+- completion_actions = "play->material-completion#unlock:capture chatbar-material:started->material-completion#unlock blur@window->material-completion#frameFocused"
+- section_data = completion_data.merge(controller: "material-completion", action: completion_actions)
+- if collapsible
+  - section_data = completion_data.merge(controller: "collapsible material-completion", action: "material-completion:completed->collapsible#complete #{completion_actions}", expanded: (collapsed ? "false" : "true"), collapsible_storage_key_value: "material-expanded:#{current_user&.id || 'guest'}:#{material.id}")
+%section.bg-white.border.border-gray-200.rounded-lg.p-4.mb-4{ id: "material-#{material.id}", data: section_data }
   .flex.items-center.justify-between.gap-3
-    .flex-1.cursor-pointer{ data: { action: "click->collapsible#toggle keydown.enter->collapsible#toggle keydown.space->collapsible#toggle:prevent" }, role: "button", tabindex: "0", "aria-label": "Toggle #{material.title}" }
-      %h3.font-semibold= material.title
+    - title_attributes = collapsible ? { data: { action: "click->collapsible#toggle keydown.enter->collapsible#toggle keydown.space->collapsible#toggle:prevent" }, role: "button", tabindex: "0", "aria-label": "Toggle #{material.title}" } : {}
+    %div{ title_attributes.merge(class: [ "flex-1", ("cursor-pointer" if collapsible) ]) }
+      %h3.flex.items-center.gap-2.font-semibold
+        = lesson_material_icon(material, label: material.kind_label, size_class: "h-5 w-5", class_name: "text-indigo-600 dark:text-indigo-400")
+        %span= material.title
     .flex.items-center.gap-2
       - if enrollment
-        - if acknowledged
-          %span.inline-flex.items-center.gap-1.text-sm.text-green-700
-            %span.text-base ✓
-            = t("lessons.materials.marked_complete")
-        - else
-          = button_to t("lessons.materials.mark_complete"), acknowledge_course_lesson_lesson_material_path(course, lesson, material), method: :post, class: "inline-flex items-center px-3 py-1.5 rounded bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer text-sm", data: { material_completion_target: "button" }, form: { data: { turbo: false, action: "submit->material-completion#submit", material_completion_target: "form" } }
-      %button{ type: "button", class: "inline-flex", data: { action: "click->collapsible#toggle" }, "aria-label": "Toggle #{material.title}" }
-        = collapsible_icon_badge
+        -# The done label and the Mark as complete form are both rendered, one hidden, so Undo can bring the form back in place.
+        %span.inline-flex.items-center.gap-1.text-sm.text-green-700{ hidden: !acknowledged, role: "status", data: { material_completion_target: "done" } }
+          %span.text-base ✓
+          = t("lessons.materials.marked_complete")
+        - if engagement
+          %span.text-xs.text-gray-500{ data: { material_completion_target: "hint" } }= t("lessons.materials.start_#{engagement}_first")
+        = button_to t("lessons.materials.mark_complete"), acknowledge_course_lesson_lesson_material_path(course, lesson, material), method: :post, disabled: engagement.present?, class: "inline-flex items-center px-3 py-1.5 rounded bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer text-sm disabled:opacity-50 disabled:cursor-not-allowed", data: { material_completion_target: "button" }, form: { hidden: acknowledged, data: { turbo: false, action: "submit->material-completion#submit", material_completion_target: "form" } }
+        - unless lesson_completed
+          = button_to t("lessons.materials.undo"), acknowledge_course_lesson_lesson_material_path(course, lesson, material), method: :delete, class: "inline-flex items-center px-3 py-1.5 rounded border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed", "aria-label": t("lessons.materials.undo_label", material: material.title), form: { hidden: !acknowledged, data: { turbo: false, action: "submit->material-completion#undo", material_completion_target: "undo" } }
+      - if collapsible
+        %button{ type: "button", class: "inline-flex", data: { action: "click->collapsible#toggle" }, "aria-label": "Toggle #{material.title}" }
+          = collapsible_icon_badge
 
   %p.text-sm.text-red-700{ role: "alert", data: { material_completion_target: "status" } }
 
-  %div.mt-4{ data: { collapsible_target: "content" } }
+  %div.material-body.mt-4{ data: { collapsible_target: ("content" if collapsible) } }
     %hr.border-gray-200.mb-3
     - case material.kind
     - when "pdf"
@@ -97,15 +116,16 @@
         %p.text-sm.text-gray-500.italic No image file attached.
     - when "video_upload"
       - if material.video_file.attached?
-        %video.w-full.rounded.bg-black{ controls: true, preload: "metadata" }
-          %source{ src: rails_blob_path(material.video_file, disposition: "inline"), type: material.video_file.content_type }
-          %p.text-sm.p-2 Your browser does not support video playback.
+        = slide_fit_media(fit_media) do
+          %video.w-full.rounded.bg-black{ controls: true, preload: "metadata" }
+            %source{ src: rails_blob_path(material.video_file, disposition: "inline"), type: material.video_file.content_type }
+            %p.text-sm.p-2 Your browser does not support video playback.
       - else
         %p.text-sm.text-gray-500.italic No video file attached.
     - when "video_url"
       - if material.url.present?
         - if (video = lesson_video_embed(material.url))
-          = video
+          = slide_fit_media(fit_media) { video }
         - else
           %p.text-sm.p-2
             This video URL cannot be embedded.
@@ -114,7 +134,7 @@
         %p.text-sm.text-gray-500.italic No video URL set.
     - when "chatbar"
       .rounded-lg.border.border-indigo-100.bg-indigo-50.p-4{
-        class: "dark:border-slate-700 dark:bg-slate-800/70",
+        class: [ "dark:border-slate-700 dark:bg-slate-800/70", ("slide-fit-panel" if fit_media) ],
         data: {
           controller: "chatbar-material",
           chatbar_material_token_value: material.chatbar_token,
@@ -124,19 +144,22 @@
       }
         - has_poster = material.poster_image.attached?
         - intro_layout = material.chatbar_layout == "columns" ? "grid grid-cols-1 md:grid-cols-2 items-start gap-6" : (has_poster ? "space-y-4" : "flex items-center justify-between gap-4")
-        %div{ class: intro_layout, data: { chatbar_material_target: "intro" } }
+        %div{ class: [ intro_layout, ("slide-fit-column" if fit_media) ], data: { chatbar_material_target: "intro" } }
           .prose.max-w-none.min-w-0.flex-1.text-sm.text-slate-800{ class: "dark:prose-invert dark:text-slate-100" }= material.body
-          %div{ class: (has_poster ? "relative aspect-video w-full overflow-hidden rounded-lg bg-slate-900" : "shrink-0") }
-            - if has_poster
-              = image_tag image_variant(material.poster_image, :large), alt: "", class: "absolute inset-0 h-full w-full object-cover", loading: "lazy"
-            %div{ class: ("absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/40 p-4 text-center" if has_poster) }
-              - if material.chatbar_token.present?
-                %button.shrink-0.inline-flex.items-center.gap-2.px-4.py-2.rounded.bg-indigo-600.text-white.hover:bg-indigo-700.cursor-pointer.text-sm.font-medium.disabled:opacity-50{ type: "button", class: "shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500", data: { action: "click->chatbar-material#start", chatbar_material_target: "startButton" } }
-                  = site_favicon_img_tag
-                  Start conversation
-                - if has_poster
-                  %p.text-sm.font-medium.text-white Interactive video session
-              - else
-                %p.text-sm{ class: (has_poster ? "text-white" : "text-amber-700 dark:text-amber-300") } This material does not have a ChatBar instance configured.
+          -# Slides: the poster fills the space under the description (see .slide-fit-media).
+          = slide_fit_media(fit_media) do
+            %div{ class: (has_poster ? "relative aspect-video w-full overflow-hidden rounded-lg bg-slate-900" : "shrink-0") }
+              - if has_poster
+                = image_tag image_variant(material.poster_image, :large), alt: "", class: "absolute inset-0 h-full w-full object-cover", loading: "lazy"
+              %div{ class: ("absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/40 p-4 text-center" if has_poster) }
+                - if material.chatbar_token.present?
+                  %button.shrink-0.inline-flex.items-center.gap-2.px-4.py-2.rounded.bg-indigo-600.text-white.hover:bg-indigo-700.cursor-pointer.text-sm.font-medium.disabled:opacity-50{ type: "button", class: "shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500", data: { action: "click->chatbar-material#start", chatbar_material_target: "startButton" } }
+                    = site_favicon_img_tag
+                    Start conversation
+                  - if has_poster
+                    %p.text-sm.font-medium.text-white Interactive video session
+                - else
+                  %p.text-sm{ class: (has_poster ? "text-white" : "text-amber-700 dark:text-amber-300") } This material does not have a ChatBar instance configured.
         %p.hidden.text-sm.text-amber-700.mt-2{ class: "dark:text-amber-300", role: "status", aria: { live: "polite" }, data: { chatbar_material_target: "status" } }
-        .hidden.w-full.min-h-96.bg-white.rounded{ data: { chatbar_material_target: "mount" } }
+        -# The mount stays a plain block: ChatBar sizes its own widget; the controller narrows a video avatar to fit the step.
+        .hidden.w-full.min-h-96.bg-white.rounded{ class: ("slide-fit-mount" if fit_media), data: { chatbar_material_target: "mount" } }

@@ -11,6 +11,7 @@ class SiteSetting < ApplicationRecord
   validates :payment_terms_url, format: { with: %r{\Ahttps://[^\s]+\z} }, allow_blank: true
 
   has_one_attached :logo
+  has_one_attached :logo_dark
   has_one_attached :favicon
   has_one_attached :default_meta_card_image
   has_one_attached :pwa_screenshot_mobile
@@ -19,6 +20,8 @@ class SiteSetting < ApplicationRecord
 
   validates :logo, content_type: %w[image/png image/jpeg image/svg+xml image/webp],
                    size: { less_than: 2.megabytes }
+  validates :logo_dark, content_type: %w[image/png image/jpeg image/svg+xml image/webp],
+                        size: { less_than: 2.megabytes }
   validates :favicon, content_type: %w[image/png image/svg+xml image/webp],
                       size: { less_than: 1.megabyte }
   validates :default_meta_card_image, content_type: %w[image/png image/jpeg image/webp],
@@ -73,7 +76,7 @@ class SiteSetting < ApplicationRecord
   THEME_MODES = %w[system light dark].freeze
   COLOR_FIELDS = %w[
     page_bg_light page_fg_light nav_bg_light nav_fg_light admin_nav_bg_light admin_nav_fg_light
-    card_bg_light card_bg_dark
+    card_bg_light card_bg_dark lead_accent_light lead_accent_dark
     page_bg_dark page_fg_dark nav_bg_dark nav_fg_dark admin_nav_bg_dark admin_nav_fg_dark btn_primary_bg_light btn_primary_fg_light btn_primary_bg_dark btn_primary_fg_dark
     btn_success_bg_light btn_success_fg_light btn_success_bg_dark btn_success_fg_dark
     btn_danger_bg_light btn_danger_fg_light btn_danger_bg_dark btn_danger_fg_dark  ].freeze

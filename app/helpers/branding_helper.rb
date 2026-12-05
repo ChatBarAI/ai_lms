@@ -18,14 +18,32 @@ module BrandingHelper
     site_setting.subjects_enabled
   end
 
-  def site_logo_tag(html_options = {})
+  # The admin bar is dark in both theme modes, so it passes on_dark: true.
+  # With a dark-background logo uploaded, other pages render both logos and
+  # swap them with the dark: variant; the invert option is then not used.
+  # Without one, the main logo renders exactly as before.
+  def site_logo_tag(on_dark: false, **html_options)
+    return main_site_logo_tag(html_options) unless site_setting.logo_dark.attached?
+
+    options = { alt: site_brand_name }.merge(html_options)
+    size_class = options.delete(:class) || "h-8 w-auto"
+    dark_logo = image_variant(site_setting.logo_dark, :logo)
+    return image_tag(dark_logo, options.merge(class: size_class)) if on_dark
+
+    safe_join([
+      image_tag(main_site_logo_source, options.merge(class: "#{size_class} dark:hidden")),
+      image_tag(dark_logo, options.merge(class: "#{size_class} hidden dark:inline"))
+    ])
+  end
+
+  def main_site_logo_tag(html_options = {})
     invert_class = site_setting.invert_logo_on_dark? ? " dark:invert" : ""
     options = { alt: site_brand_name, class: "h-8 w-auto#{invert_class}" }.merge(html_options)
-    if site_setting.logo.attached?
-      image_tag image_variant(site_setting.logo, :logo), options
-    else
-      image_tag "default-logo.png", options
-    end
+    image_tag main_site_logo_source, options
+  end
+
+  def main_site_logo_source
+    site_setting.logo.attached? ? image_variant(site_setting.logo, :logo) : "default-logo.png"
   end
 
   def site_favicon_link_tag
@@ -122,6 +140,7 @@ module BrandingHelper
       "--page-bg"      => s.page_bg_light.presence       || "#f9fafb",
       "--page-fg"      => s.page_fg_light.presence       || "#111827",
       "--card-bg"      => s.card_bg_light.presence       || "#ffffff",
+      "--lead-accent"  => s.try(:lead_accent_light).presence || "#f59e0b",
       "--nav-bg"       => s.nav_bg_light.presence        || "#ffffff",
       "--nav-fg"       => s.nav_fg_light.presence        || "#374151",
       "--admin-nav-bg" => s.admin_nav_bg_light.presence  || "#111827",
@@ -137,6 +156,7 @@ module BrandingHelper
       "--page-bg"      => s.page_bg_dark.presence        || "#111827",
       "--page-fg"      => s.page_fg_dark.presence        || "#f3f4f6",
       "--card-bg"      => s.card_bg_dark.presence        || "#1f2937",
+      "--lead-accent"  => s.try(:lead_accent_dark).presence  || "#f59e0b",
       "--nav-bg"       => s.nav_bg_dark.presence         || "#1f2937",
       "--nav-fg"       => s.nav_fg_dark.presence         || "#d1d5db",
       "--admin-nav-bg" => s.admin_nav_bg_dark.presence   || "#030712",

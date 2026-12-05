@@ -1,0 +1,41 @@
+-# Slides layout: one step at a time (introduction, each material, quiz, summary), sized to fit the screen.
+-# Steps that overflow scroll inside themselves. Next on a material step marks it complete.
+-# steps: lesson_slide_steps(lesson), built by show.html.haml, which leaves out the bottom lesson nav when there are any.
+- if steps.any?
+  - button_class = "inline-flex shrink-0 items-center whitespace-nowrap px-3 py-1.5 rounded text-sm font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+  %section#lesson-slides.mb-6{ aria: { roledescription: "carousel", label: t("lessons.slides.region", **terms) },
+    data: { controller: "lesson-slides",
+            action: "keydown->lesson-slides#keydown click->lesson-slides#followAnchor material-completion:completed->lesson-slides#materialCompleted material-completion:undone->lesson-slides#materialUndone quiz-single:changed->lesson-slides#quizChanged",
+            lesson_slides_counter_value: t("lessons.slides.counter", current: "__CURRENT__", total: "__TOTAL__", title: "__TITLE__"),
+            lesson_slides_question_counter_value: t("lessons.slides.question_counter", current: "__CURRENT__", total: "__TOTAL__"),
+            lesson_slides_quiz_unsubmitted_value: t("lessons.slides.quiz_unsubmitted"),
+            lesson_slides_saving_value: t("lessons.slides.saving"),
+            lesson_slides_error_value: t("lessons.materials.completion_failed") } }
+    %ol.mb-2.flex.gap-1{ aria: { label: t("lessons.slides.steps", **terms) } }
+      - steps.each_with_index do |step, index|
+        %li.min-w-0.flex-1
+          %button.group.block.w-full.py-1.cursor-pointer{ type: "button", title: step[:title], aria: { label: t("lessons.slides.go_to", number: index + 1, title: step[:title]) }, data: { lesson_slides_target: "dot", action: "lesson-slides#jump", lesson_slides_index_param: index } }
+            -# The fill shows progress: full for steps done, part-way through the quiz step's questions.
+            %span.block.h-1.5.overflow-hidden.rounded-full.bg-gray-200.transition-colors.group-hover:bg-indigo-300{ class: "dark:bg-gray-700" }
+              %span.block.h-full.rounded-full.bg-indigo-600.duration-300.motion-reduce:transition-none{ class: "transition-[width]", style: "width: #{index.zero? ? 100 : 0}%", data: { bar_fill: true } }
+
+    .overflow-hidden.rounded-lg{ data: { lesson_slides_target: "viewport" } }
+      .flex.items-start.transition-transform.duration-300.ease-out.motion-reduce:transition-none{ data: { lesson_slides_target: "track" } }
+        - steps.each_with_index do |step, index|
+          .w-full.shrink-0.overflow-y-auto.overscroll-contain.focus:outline-none{ id: step[:id], class: ("slide-fit-step" if step[:fit]), tabindex: "-1", role: "group", inert: (index.zero? ? nil : true),
+            aria: { roledescription: "slide", label: t("lessons.slides.step_label", number: index + 1, total: steps.size, title: step[:title]) },
+            data: { lesson_slides_target: "step", lesson_slides_key: step[:id].delete_prefix("lesson-"), lesson_slides_title: step[:title], lesson_slides_acknowledge_url: step[:acknowledge_url] } }
+            = step[:html]
+
+    .mt-3.flex.items-center.justify-between.gap-3{ data: { lesson_slides_target: "controls" } }
+      %button{ type: "button", class: "#{button_class} border border-gray-300 bg-white text-gray-700 hover:bg-gray-50", disabled: true, hidden: @previous_lesson.present?, data: { action: "lesson-slides#previous", lesson_slides_target: "previous" } }
+        = t("lessons.slides.previous")
+      - if @previous_lesson
+        = render "lessons/slides_lesson_link", lesson: @previous_lesson, direction: :previous, visible: true
+      %p.min-w-0.truncate.text-center.text-sm.text-gray-500.tabular-nums{ aria: { live: "polite" }, data: { lesson_slides_target: "counter" } }
+        = t("lessons.slides.counter", current: 1, total: steps.size, title: steps.first[:title])
+      %button{ type: "button", class: "#{button_class} bg-indigo-600 text-white hover:bg-indigo-700", disabled: steps.one?, hidden: (steps.one? && @following_lesson.present?), data: { action: "lesson-slides#next", lesson_slides_target: "next", label: t("lessons.slides.next") } }
+        = t("lessons.slides.next")
+      - if @following_lesson
+        = render "lessons/slides_lesson_link", lesson: @following_lesson, direction: :next, visible: steps.one?
+    %p.hidden.mt-2.text-sm.text-red-700{ role: "alert", data: { lesson_slides_target: "status" } }

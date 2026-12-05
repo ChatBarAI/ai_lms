@@ -2,6 +2,7 @@
 - enrollment = local_assigns.fetch(:enrollment, nil)
 - queued_for_marking_lesson_ids = local_assigns.fetch(:queued_for_marking_lesson_ids, [])
 - show_course_info = local_assigns.fetch(:show_course_info, true)
+- path = local_assigns.fetch(:path, nil)
 - locked_by = locked_lessons_for_viewer(lesson.course)[lesson.id]
 
 - lesson_accessible = can?(:read, lesson)
@@ -16,29 +17,33 @@
       = default_meta_card_image_tag(class: "w-full aspect-[728/320] object-cover")
     - if lesson.duration_minutes.present?
       .absolute.top-2.right-2.flex.items-center.gap-1.bg-black.bg-opacity-60.text-white.text-xs.font-medium.rounded-full.px-2.py-1
-        = image_tag "clock.png", alt: "", class: "w-3 h-3 invert"
+        = content_icon(:duration, size_class: "h-3 w-3")
         = t(".duration", count: lesson.duration_minutes)
     - if lesson.tags.any?
       .absolute.bottom-2.right-2.flex.flex-wrap.justify-end.gap-1
         - lesson.tags.each do |tag|
           %span.inline-flex.items-center.px-3.py-1.rounded-full.text-xs.font-medium{ style: "background-color: #{tag.color}; color: #{tag.text_color}" }= tag.name
   .p-4
-    .flex.items-start.justify-between.gap-2.mb-1
-      %h3.font-semibold.leading-snug= "#{index ? "#{index}. " : ""}#{lesson.title}"
-      .flex.shrink-0.gap-1
-        - unless lesson.published?
-          %span.text-xs.text-amber-600= t("common.draft")
-        - if locked_by
-          %span.text-amber-500= padlock_icon(label: t("locked.label"))
-        - elsif enrollment
-          - progress = enrollment.progresses.find { |p| p.lesson_id == lesson.id }
-          - if progress&.completed?
-            %span.text-xs.text-green-700= t(".done")
-          - elsif progress&.in_progress?
-            - if queued_for_marking_lesson_ids.include?(lesson.id)
-              %span.text-xs.text-indigo-700= t(".queued_for_marking")
-            - else
-              %span.text-xs.text-indigo-700= t(".in_progress")
+    - if path && index
+      -# Same badge and labels as the Navigator, the home path and the lesson sidebar.
+      - state = path.display_state(lesson)
+      - state_label = state == :in_progress && queued_for_marking_lesson_ids.include?(lesson.id) ? t(".queued_for_marking") : lesson_state_label(state)
+      .flex.items-start.gap-2.mb-1
+        %span.mt-px.flex.size-6.shrink-0.items-center.justify-center.rounded-full.text-xs.font-bold{ class: lesson_state_badge_class(state), title: state_label }= lesson_state_badge_content(state, index, label: state_label)
+        %h3.flex-1.font-semibold.leading-snug= lesson.title
+        .flex.shrink-0.items-center.gap-1
+          - unless lesson.published?
+            %span.text-xs.text-amber-600= t("common.draft")
+          - if enrollment && state != :open && state != :locked
+            %span.font-medium.text-gray-500.dark:text-gray-400{ class: "text-[11px]" }= state_label
+    - else
+      .flex.items-start.justify-between.gap-2.mb-1
+        %h3.font-semibold.leading-snug= "#{index ? "#{index}. " : ""}#{lesson.title}"
+        .flex.shrink-0.gap-1
+          - unless lesson.published?
+            %span.text-xs.text-amber-600= t("common.draft")
+          - if locked_by
+            %span.text-gray-400= padlock_icon(label: t("locked.label"))
     - if show_course_info
       %p.text-sm.text-gray-500.mt-1= subjects_enabled? && lesson.course.subject ? "#{lesson.course.title} · #{lesson.course.subject.name}" : lesson.course.title
     - if lesson.body.present?

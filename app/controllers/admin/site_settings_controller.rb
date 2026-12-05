@@ -4,7 +4,7 @@ class Admin::SiteSettingsController < Admin::BaseController
   SECTION_ATTRIBUTES = {
     "payments" => %i[stripe_secret_key stripe_webhook_secret payments_enabled payment_currency payment_tax_mode payment_tax_behavior payment_seller_name payment_terms_url payment_support_email payment_live_ready],
     "branding" => %i[
-      brand_name show_brand_name invert_logo_on_dark logo favicon default_meta_card_image
+      brand_name show_brand_name invert_logo_on_dark logo logo_dark favicon default_meta_card_image
       brand_primary_color
       pwa_screenshot_mobile pwa_screenshot_desktop
     ],
@@ -41,12 +41,18 @@ class Admin::SiteSettingsController < Admin::BaseController
     "terminology" => "Terminology",
     "hero" => "Home page hero",
     "certificates" => "Certificates",
-    "integration" => "Integration"
+    "integration" => "Integration",
+    "icons" => "Icons"
   }.freeze
+
+  # Tabs whose forms post to their own controller (Icons → Admin::SiteIconsController),
+  # so they can be opened with ?section= but are never saved through #update.
+  OWN_FORM_SECTIONS = %w[icons].freeze
 
   SECTION_ATTACHMENT_PURGE_FLAGS = {
     "branding" => {
       logo: :remove_logo,
+      logo_dark: :remove_logo_dark,
       favicon: :remove_favicon,
       default_meta_card_image: :remove_default_meta_card_image,
       pwa_screenshot_mobile: :remove_pwa_screenshot_mobile,
@@ -60,7 +66,8 @@ class Admin::SiteSettingsController < Admin::BaseController
   PURGEABLE_ATTACHMENTS = SECTION_ATTACHMENT_PURGE_FLAGS.values.flat_map(&:keys).freeze
 
   def edit
-    @active_section = current_section
+    requested = params[:section].to_s
+    @active_section = OWN_FORM_SECTIONS.include?(requested) ? requested : current_section
     @current_base_url = request.base_url
     @redis_info = probe_redis
     @sidekiq_status = SidekiqStatus.current

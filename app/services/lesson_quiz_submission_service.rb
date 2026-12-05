@@ -64,7 +64,7 @@ class LessonQuizSubmissionService
     score = @lesson.immediate_score_for(enrollment: @enrollment, answers: @answers)
     submitted_at = Time.current
     progress.score = score
-    progress.status = score >= @lesson.effective_pass_mark ? :completed : :in_progress
+    progress.status = progress.status_for_score(score)
     progress.save!
 
     progress.quiz_attempts.create!(

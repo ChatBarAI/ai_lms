@@ -30,6 +30,7 @@ function setup() {
   const Chatbar = vm.runInContext(source.replace(/^import .*\n/gm, "")
     .replace("export default class", "globalThis.Chatbar = class"), context)
   const controller = new Chatbar()
+  controller.element = { closest: () => null }
   const rect = { top: 500, bottom: 700, height: 200, left: 0, right: 800 }
   controller.mountTarget = { dataset: { initialised: "1" }, getBoundingClientRect: () => rect }
   controller.startViewportTracking()

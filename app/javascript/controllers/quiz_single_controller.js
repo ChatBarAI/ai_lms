@@ -4,6 +4,8 @@ import { Controller } from "@hotwired/stimulus"
 // Shows one question slide at a time; prev/next arrows navigate between them.
 // Auto-advances to the next unanswered slide on radio selection.
 // Enables submit once every question has been answered.
+// In the lesson slides layout the deck's Next / Previous drive the questions through
+// advance() / retreat(); "quiz-single:changed" tells the deck when the question changes.
 export default class extends Controller {
   static targets = ["slide", "track", "viewport", "submit", "submitContainer", "prevBtn", "nextBtn", "currentIndex", "counter", "hint"]
   static values = { hideProgressWhileCollapsed: Boolean }
@@ -27,13 +29,53 @@ export default class extends Controller {
   }
 
   onExpanded() {
+    this._announce()
     if (!this.hideProgressWhileCollapsedValue || !this.hasCounterTarget) return
     this.counterTarget.classList.remove("hidden")
   }
 
   onCollapsed() {
+    this._announce()
     if (!this.hideProgressWhileCollapsedValue || !this.hasCounterTarget) return
     this.counterTarget.classList.add("hidden")
+  }
+
+  // ── Used by the lesson slides deck ──────────────────────────────────────
+
+  // The questions are on screen: not collapsed and not behind a "start quiz" gate.
+  get isActive() {
+    return this.hasViewportTarget && this.viewportTarget.getClientRects().length > 0
+  }
+
+  get position() {
+    return { index: this.current, total: this.slideTargets.length }
+  }
+
+  // Answers given on this page that would be lost by leaving without submitting.
+  get hasUnsubmittedAnswers() {
+    if (this.answered.size > 0) return true
+    return this.slideTargets.some((slide) => this._freeTextInput(slide)?.value.trim())
+  }
+
+  // Deck Next. Records a typed answer the way the question's own button does, otherwise
+  // moves to the next question. Returns false on the last question, so the deck moves on.
+  advance() {
+    const slide = this.slideTargets[this.current]
+    const input = this._freeTextInput(slide)
+    if (input?.value.trim() && !this.answered.has(slide.dataset.questionId)) {
+      this._recordTextAnswer(slide)
+      return true
+    }
+    if (this.current >= this.slideTargets.length - 1) return false
+    this.next()
+    return true
+  }
+
+  // Deck Previous. Returns false on the first question, so the deck goes back a step.
+  retreat() {
+    if (this.current === 0) return false
+    this.prev()
+    return true
   }
 
   prev() {
@@ -80,6 +122,10 @@ export default class extends Controller {
     if (!slide) return
     const input = this._freeTextInput(slide)
     if (!input || !input.value.trim()) { input && input.focus(); return }
+    this._recordTextAnswer(slide)
+  }
+
+  _recordTextAnswer(slide) {
     this.answered.add(slide.dataset.questionId)
     this._markDone(slide)
     const next = this._nextUnanswered(this.current + 1)
@@ -119,6 +165,11 @@ export default class extends Controller {
       this.nextBtnTarget.disabled = isLast
       this.nextBtnTarget.textContent = isLast ? "Done ✓" : "→"
     }
+    this._announce()
+  }
+
+  _announce() {
+    this.dispatch("changed", { detail: this.position })
   }
 
   _syncViewportHeight(retry = true) {

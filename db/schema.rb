@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_11_29_120000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_05_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -138,6 +138,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_29_120000) do
     t.integer "price_minor"
     t.string "price_currency"
     t.boolean "sequential_lessons", default: false, null: false
+    t.string "lesson_layout", default: "slides"
     t.index ["learning_order"], name: "index_courses_on_learning_order"
     t.index ["owner_id"], name: "index_courses_on_owner_id"
     t.index ["slug"], name: "index_courses_on_slug", unique: true
@@ -237,6 +238,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_29_120000) do
     t.string "tavus_persona_id"
     t.string "tavus_replica_id"
     t.text "tavus_context"
+    t.string "lesson_layout", default: "page", null: false
     t.index ["cbai_token"], name: "index_lessons_on_cbai_token"
     t.index ["course_id", "position"], name: "index_lessons_on_course_id_and_position"
     t.index ["course_id"], name: "index_lessons_on_course_id"
@@ -442,6 +444,14 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_29_120000) do
     t.index ["user_id"], name: "index_ratings_on_user_id"
   end
 
+  create_table "site_icons", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "svg", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_site_icons_on_name", unique: true
+  end
+
   create_table "site_settings", force: :cascade do |t|
     t.string "brand_name"
     t.datetime "created_at", null: false
@@ -522,6 +532,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_29_120000) do
     t.string "anam_sdk_version"
     t.string "daily_sdk_version"
     t.integer "ai_tutor_hidden_tab_seconds"
+    t.string "lead_accent_light", default: "#f59e0b"
+    t.string "lead_accent_dark", default: "#f59e0b"
   end
 
   create_table "subjects", force: :cascade do |t|

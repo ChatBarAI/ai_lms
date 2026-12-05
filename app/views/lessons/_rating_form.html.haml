@@ -1,5 +1,7 @@
 #lesson-rating.bg-white.border.border-gray-200.rounded-lg.p-4.mb-6
-  %h3.font-semibold.mb-3= t("catalog_ui.rate_lesson", **terms)
+  %h3.flex.items-center.gap-2.font-semibold.mb-3
+    = content_icon(:rating, class_name: "text-indigo-600 dark:text-indigo-400")
+    %span= t("catalog_ui.rate_lesson", **terms)
   - rating = user_rating || Rating.new
   - method = rating.persisted? ? :patch : :post
   - url = rating.persisted? ? course_lesson_rating_path(lesson.course, lesson, rating) : course_lesson_ratings_path(lesson.course, lesson)

@@ -142,6 +142,39 @@ class ProgressTest < ActiveSupport::TestCase
     assert_equal 0, progress.completion_percentage
   end
 
+  test "a passing score completes the lesson only once required materials are done" do
+    progress = progresses(:student_intro)
+    material = progress.lesson.lesson_materials.create!(title: "Watch", kind: :html, body: "x", required: true)
+
+    assert_equal :in_progress, progress.status_for_score(100)
+
+    LessonMaterialAcknowledgement.create!(lesson_material: material, enrollment: progress.enrollment)
+    assert_equal :completed, progress.status_for_score(100)
+    assert_equal :in_progress, progress.status_for_score(0)
+  end
+
+  test "acknowledging the last required material completes a lesson whose quiz was already passed" do
+    progress = progresses(:student_intro)
+    progress.update!(status: :in_progress, score: 100)
+    material = progress.lesson.lesson_materials.create!(title: "Watch", kind: :html, body: "x", required: true)
+    LessonMaterialAcknowledgement.create!(lesson_material: material, enrollment: progress.enrollment)
+
+    progress.refresh_material_progress!
+
+    assert progress.reload.completed?
+  end
+
+  test "acknowledging materials does not complete a lesson whose quiz was failed" do
+    progress = progresses(:student_intro)
+    progress.update!(status: :in_progress, score: 0)
+    material = progress.lesson.lesson_materials.create!(title: "Watch", kind: :html, body: "x", required: true)
+    LessonMaterialAcknowledgement.create!(lesson_material: material, enrollment: progress.enrollment)
+
+    progress.refresh_material_progress!
+
+    assert progress.reload.in_progress?
+  end
+
   private
 
   def content_progress

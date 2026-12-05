@@ -1,6 +1,8 @@
 - content_for :title, t(".title", **terms)
 
-%h1.text-2xl.font-bold.mb-4= terms[:subjects]
+%h1.flex.items-center.gap-2.text-2xl.font-bold.mb-4
+  = content_icon(:subject, size_class: "h-7 w-7", class_name: "text-indigo-600 dark:text-indigo-400")
+  %span= terms[:subjects]
 
 .grid.grid-cols-1.sm:grid-cols-2.md:grid-cols-3.gap-4
   - @subjects.each do |subject|

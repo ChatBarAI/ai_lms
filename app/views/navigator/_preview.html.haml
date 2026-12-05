@@ -1,0 +1,6 @@
+-# locals: level ("course" or "lesson"), record (Course, Lesson or nil)
+-# Desktop only: the selected item's cover, swapped by navigator#setPreview. Same size with or without an image, so the layer never jumps.
+- image = record && navigator_cover_url(record)
+.overflow-hidden.rounded-md.shadow-sm{ class: "aspect-[728/320]", data: { navigator_target: "preview", level: level } }
+  %img.size-full.object-cover.transition-opacity.duration-300.motion-reduce:transition-none{ src: image, alt: "", hidden: image.nil?, data: { preview_image: true } }
+  .flex.size-full.items-center.justify-center.border.border-dashed.border-gray-300.bg-white.text-xs.text-gray-400{ hidden: image.present?, class: "dark:border-gray-600 dark:bg-gray-900/40", data: { preview_empty: true } }= t("navigator.no_image")

@@ -362,4 +362,12 @@ class Admin::CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_admin_course_path(course)
     assert flash[:alert].present?
   end
+
+  test "admin can set the course lesson layout" do
+    sign_in users(:admin)
+
+    patch admin_course_path(courses(:algebra)), params: { course: { lesson_layout: "slides" } }
+
+    assert_equal "slides", courses(:algebra).reload.lesson_layout
+  end
 end

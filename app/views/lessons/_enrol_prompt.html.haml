@@ -1,0 +1,20 @@
+-# Asks a signed-in student who is not enrolled to enrol. Renders nothing for anyone else.
+-# variant: :banner (page layout, below the lesson), :compact (slides, beside the AI tutor),
+-# or :step (slides, the closing step in place of the summary).
+- if !@enrollment && user_signed_in? && !can?(:update, @course)
+  - variant = local_assigns.fetch(:variant, :banner)
+  - enrol_button = capture do
+    = button_to course_enrollments_path(@course), method: :post, class: "inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-amber-500 text-white hover:bg-amber-600 cursor-pointer transition-colors" do
+      = content_icon(:enrol, size_class: "h-4 w-4")
+      = t("lessons.show.enrol_now")
+  - if variant == :step
+    .bg-white.border.border-gray-200.rounded-lg.p-6.sm:p-10.text-center
+      .mx-auto.mb-3.flex.h-12.w-12.items-center.justify-center.rounded-full.bg-amber-100.text-amber-600
+        = content_icon(:enrol, size_class: "h-6 w-6")
+      %h2.text-lg.font-semibold= t("lessons.slides.enrol_heading")
+      %p.mx-auto.mt-2.max-w-md.text-sm.text-gray-600= t("lessons.show.enrol_prompt", **terms)
+      .mt-5.flex.justify-center= enrol_button
+  - else
+    %div{ class: "bg-amber-50 border border-amber-200 text-amber-800 text-sm flex items-center justify-between gap-3 p-4 #{variant == :compact ? 'rounded-lg' : 'rounded'}" }
+      %p.flex-1= variant == :compact ? t("lessons.slides.enrol_prompt") : t("lessons.show.enrol_prompt", **terms)
+      = enrol_button

@@ -84,4 +84,15 @@ class LessonScoringJobTest < ActiveJob::TestCase
 
     assert_equal 100.0, @progress.reload.score.to_f
   end
+
+  test "a passing AI score leaves the lesson in progress while a required material is not done" do
+    @lesson.lesson_materials.create!(title: "Watch", kind: :html, body: "x", required: true)
+    QuestionAnswer.create!(enrollment: @enrollment, question: questions(:intro_q1), answer_text: "2")
+    QuestionAnswer.create!(enrollment: @enrollment, question: questions(:intro_q2), answer_text: "4")
+
+    LessonScoringJob.new.perform(@progress.id)
+
+    assert_equal 100.0, @progress.reload.score.to_f
+    assert @progress.in_progress?
+  end
 end
