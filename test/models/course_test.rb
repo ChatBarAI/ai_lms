@@ -124,4 +124,16 @@ class CourseTest < ActiveSupport::TestCase
     assert_not scheduled.published?
     assert_not_includes Course.published, scheduled
   end
+
+  test "new courses default to the slides lesson layout; blank lets each lesson choose" do
+    assert_equal "slides", Course.new.lesson_layout
+
+    course = courses(:algebra)
+    assert_nil course.lesson_layout
+    course.update!(lesson_layout: "")
+    assert_nil course.reload.lesson_layout
+
+    course.lesson_layout = "carousel"
+    assert_not course.valid?
+  end
 end

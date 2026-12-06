@@ -1,10 +1,17 @@
--# locals: id, links (Array of [label, path]); block supplies the current page
+-# locals: id, links (Array of [label, path, icon]), current_icon; the block supplies the current page.
+-# icon / current_icon are optional content icon names (see ContentIconsHelper); they are decorative.
+- current_icon = local_assigns[:current_icon]
 %nav.min-w-0.text-sm.text-gray-600.dark:text-gray-300{ id: id, "aria-label": t("common.breadcrumb") }
   %ol.flex.flex-wrap.items-center.gap-x-2.gap-y-1
-    - links.each do |label, path|
+    - links.each do |label, path, icon|
       %li.flex.items-center.gap-2
-        = link_to label, path, class: "hover:text-indigo-700 hover:underline"
+        = link_to path, class: "inline-flex items-center gap-1.5 hover:text-indigo-700 hover:underline" do
+          - if icon
+            = content_icon(icon, size_class: "h-3.5 w-3.5", class_name: "text-gray-400 dark:text-gray-500")
+          %span= label
         %svg.h-4.w-4.shrink-0.text-gray-500.dark:text-gray-400{ xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }
           %path{ d: "M7.5 4.5 13 10l-5.5 5.5" }
-    %li.font-medium.text-gray-900.dark:text-gray-100{ "aria-current": "page" }
-      = yield
+    %li.inline-flex.items-center.font-medium.text-gray-900.dark:text-gray-100{ class: "gap-1.5", "aria-current": "page" }
+      - if current_icon
+        = content_icon(current_icon, size_class: "h-3.5 w-3.5", class_name: "text-gray-400 dark:text-gray-500")
+      %span= yield

@@ -1,12 +1,13 @@
 - content_for :title, @course.title
 - purchase_required = @course.paid? && !course_access_available?(@course)
 
-.mb-4.flex.items-center.justify-end
+.mb-4.flex.flex-wrap.items-center.justify-between.gap-3
+  = render "courses/breadcrumb", course: @course, admin: false
   .flex.flex-wrap.gap-2.items-center
     = link_to courses_path, class: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors" do
       = t(".back", **terms)
     - if can?(:report, @course)
-      = link_to "Report", report_course_path(@course), class: "px-3 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100"
+      = link_to t("common.report"), report_course_path(@course), class: "px-3 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100"
       - if @pending_marking_count.to_i.positive?
         = link_to "#{t('catalog_ui.needs_marking', **terms)} (#{@pending_marking_count})", marking_queue_path, class: "px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200"
     - if can?(:update, @course)
@@ -16,7 +17,7 @@
         = button_to t("common.publish_now"), publish_course_path(@course), method: :post, class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-600 text-white hover:bg-green-700 cursor-pointer transition-colors"
       = link_to t("common.edit"), edit_course_path_for(@course), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
 
-.bg-white.border.border-gray-200.rounded-lg.overflow-hidden.mb-6
+.lead-card.bg-white.border.border-gray-200.rounded-lg.overflow-hidden.mb-6
   .p-6.flow-root
     - if @course.cover_image.attached?
       = image_tag image_variant(@course.cover_image, :large), class: "float-right ml-4 mb-2 object-contain max-w-full sm:max-w-96"
@@ -42,17 +43,24 @@
             - pct = @enrollment.completion_percentage.to_i
             - circ = (2 * Math::PI * 20).round(2)
             - offset = (circ * (1 - pct / 100.0)).round(2)
-            - ring_color = pct >= 100 ? "#16a34a" : "#6366f1"
+            -# Colours come from utility classes (currentColor), so dark mode and the theme apply;
+            -# green at 100% matches the completed lesson badge.
+            - ring_color = pct >= 100 ? "text-emerald-500" : "text-indigo-600 dark:text-indigo-400"
             .flex.flex-wrap.items-center.gap-3
-              %svg{ width: "48", height: "48", viewBox: "0 0 48 48", fill: "none" }
-                %circle{ cx: "24", cy: "24", r: "20", stroke: "#e5e7eb", "stroke-width": "4", fill: "none" }
-                %circle{ cx: "24", cy: "24", r: "20", stroke: ring_color, "stroke-width": "4", fill: "none", "stroke-dasharray": circ.to_s, "stroke-dashoffset": offset.to_s, "stroke-linecap": "round", transform: "rotate(-90 24 24)" }
-                %text{ x: "24", y: "24", "text-anchor": "middle", "dominant-baseline": "central", "font-size": "10", fill: ring_color, "font-weight": "600" }= "#{pct}%"
-              = button_to t(".unenrol"), course_enrollment_path(@course, @enrollment), method: :delete, data: { turbo_confirm: t(".unenrol_confirm", **terms) }, class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 cursor-pointer transition-colors"
+              %svg{ width: "48", height: "48", viewBox: "0 0 48 48", fill: "none", role: "img", "aria-label": t("lessons.course_sidebar.percent_complete", percent: pct) }
+                %circle.text-gray-200.dark:text-gray-700{ cx: "24", cy: "24", r: "20", stroke: "currentColor", "stroke-width": "4", fill: "none" }
+                %circle{ class: ring_color, cx: "24", cy: "24", r: "20", stroke: "currentColor", "stroke-width": "4", fill: "none", "stroke-dasharray": circ.to_s, "stroke-dashoffset": offset.to_s, "stroke-linecap": "round", transform: "rotate(-90 24 24)" }
+                %text{ class: ring_color, x: "24", y: "24", "text-anchor": "middle", "dominant-baseline": "central", "font-size": "10", fill: "currentColor", "font-weight": "600", "aria-hidden": "true" }= "#{pct}%"
+              = render "learning/continue_button", path: @learning_path
+              = button_to course_enrollment_path(@course, @enrollment), method: :delete, data: { turbo_confirm: t(".unenrol_confirm", **terms) }, class: "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 cursor-pointer transition-colors" do
+                = content_icon(:unenrol, size_class: "h-3.5 w-3.5")
+                = t(".unenrol")
           - else
             .bg-amber-50.border.border-amber-200.text-amber-800.rounded.p-4.text-sm.flex.items-center.justify-between.gap-3
               %p.flex-1= t(".enrol_prompt", **terms)
-              = button_to t(".enrol_now"), course_enrollments_path(@course), method: :post, **locked_button_to_options(missing_prerequisites_for_enrollment(@course)), class: "inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-amber-500 text-white hover:bg-amber-600 cursor-pointer transition-colors"
+              = button_to course_enrollments_path(@course), method: :post, **locked_button_to_options(missing_prerequisites_for_enrollment(@course)), class: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-amber-500 text-white hover:bg-amber-600 cursor-pointer transition-colors" do
+                = content_icon(:enrol, size_class: "h-4 w-4")
+                = t(".enrol_now")
         - else
           .bg-blue-50.border.border-blue-200.text-blue-800.rounded.p-4.text-sm.flex.items-center.justify-between.gap-3
             %p.flex-1= t(".signin_prompt", **terms)
@@ -64,14 +72,18 @@
 
 %section
   .flex.flex-wrap.items-baseline.gap-x-3.gap-y-1.mb-3
-    %h2.text-lg.font-semibold= t(".lessons_heading", **terms)
+    %h2.flex.items-center.gap-2.text-lg.font-semibold
+      = content_icon(:lesson, class_name: "text-indigo-600 dark:text-indigo-400")
+      %span= t(".lessons_heading", **terms)
     - if can?(:create, Lesson.new(course: @course))
-      = link_to t("catalog_ui.add_lesson", **terms), new_course_lesson_path(@course), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
+      = link_to new_course_lesson_path(@course), class: "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors" do
+        = content_icon(:add, size_class: "h-3.5 w-3.5")
+        = t("catalog_ui.add_lesson", **terms)
     - if @course.sequential_lessons?
       %p.ml-auto.text-sm.text-gray-600= t(".lessons_in_order", **terms)
   - if @lessons.any?
     .grid.grid-cols-1.sm:grid-cols-2.lg:grid-cols-3.gap-4
       - @lessons.each_with_index do |lesson, i|
-        = render "lessons/card", lesson: lesson, index: i + 1, enrollment: @enrollment, queued_for_marking_lesson_ids: @queued_for_marking_lesson_ids, show_course_info: false
+        = render "lessons/card", lesson: lesson, index: i + 1, enrollment: @enrollment, path: @learning_path, queued_for_marking_lesson_ids: @queued_for_marking_lesson_ids, show_course_info: false
   - else
     %p.text-gray-500= t(".no_lessons", **terms)

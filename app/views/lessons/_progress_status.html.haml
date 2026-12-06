@@ -11,7 +11,7 @@
         - if ai_scoring_pending
           .flex.items-center.gap-1.5.mt-0.5
             = site_favicon_img_tag(class: "w-4 h-4 shrink-0 animate-pulse")
-            %p.text-xs.text-indigo-600.font-medium Queued for marking…
+            %p.text-xs.text-indigo-600.font-medium= t("lessons.show.queued_for_marking")
         - elsif progress.score.present?
           %p.text-xs.text-gray-500= t("lessons.show.score", score: progress.score.to_f.round(1), **terms)
       - if !progress.completed? && lesson.questions.none?

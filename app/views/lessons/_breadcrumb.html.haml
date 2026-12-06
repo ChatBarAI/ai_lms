@@ -3,9 +3,9 @@
 - subject = course.subject
 - links = []
 - if subjects_enabled? && subject && can?(:read, subject)
-  - links << [subject.name, subject_path(subject)]
-- links << [course.title, course_path(course)]
-= render layout: "shared/breadcrumb", locals: { id: "lesson-breadcrumb", links: links } do
+  - links << [subject.name, subject_path(subject), :subject]
+- links << [course.title, course_path(course), :course]
+= render layout: "shared/breadcrumb", locals: { id: "lesson-breadcrumb", links: links, current_icon: :lesson } do
   - if position
     %span= position
     %span.text-gray-500.dark:text-gray-400{ "aria-hidden": "true" } ·

@@ -150,9 +150,10 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
-    assert_no_match(/Algebra/, response.body)
-    assert_no_match(/Intro to Algebra/, response.body)
-    assert_match(/Physics 101/, response.body)
+    # Language filters the catalogue; an existing enrolment still shows under "Your path".
+    recent = css_select("#recent-publications").text
+    assert_no_match(/Algebra/, recent)
+    assert_match(/Physics 101/, recent)
   end
 
   test "signed in student does not see future-scheduled items" do
@@ -179,5 +180,151 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_no_match(/Future Course/, response.body)
     assert_no_match(/Future Lesson/, response.body)
+  end
+
+  test "your path links an enrolled student to their subject, course and next lesson" do
+    sign_in users(:student)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path" do
+      assert_select "a[href=?]", subject_path(subjects(:math))
+      assert_select "a[href=?]", course_path(courses(:algebra))
+      assert_select "a[href=?]", course_lesson_path(courses(:algebra), lessons(:intro)), minimum: 2
+      assert_select "a[aria-current=step]", count: 1
+    end
+  end
+
+  test "your path suggests a first step when the student has no enrolment" do
+    enrollments(:student_in_algebra).destroy!
+    sign_in users(:student)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path", text: /Start here/
+  end
+
+  test "your path keeps its navigator link when subjects are disabled" do
+    SiteSetting.current.update!(subjects_enabled: false)
+    sign_in users(:student)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path a[href=?]", navigator_path, count: 1
+    assert_select "#your-path a[href=?]", subject_path(subjects(:math)), count: 0
+  end
+
+  test "starter path keeps its navigator link when subjects are disabled" do
+    SiteSetting.current.update!(subjects_enabled: false)
+    enrollments(:student_in_algebra).destroy!
+    sign_in users(:student)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path", text: /Start here/
+    assert_select "#your-path a[href=?]", navigator_path, count: 1
+  end
+
+  test "your path does not send a student back to a course they have finished" do
+    courses(:algebra).update!(learning_order: 1)
+    courses(:other_owner_course).update!(learning_order: 2)
+    enrollments(:student_in_algebra).update!(completed_at: Time.current)
+    sign_in users(:student)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path", text: /Start here/
+    assert_select "#your-path a[href=?]", course_path(courses(:other_owner_course))
+    assert_select "#your-path a[href=?]", course_path(courses(:algebra)), count: 0
+  end
+
+  test "your path says so when the student has finished everything" do
+    enrollments(:student_in_algebra).update!(completed_at: Time.current)
+    Enrollment.create!(user: users(:student), course: courses(:other_owner_course), enrolled_at: 1.day.ago, completed_at: Time.current)
+    sign_in users(:student)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path", text: /You've finished everything/
+    assert_select "#your-path a[href=?]", courses_path
+    assert_no_match(/Learn with an AI tutor/, response.body)
+  end
+
+  test "my learning links an unfinished enrolment to its next lesson" do
+    sign_in users(:student)
+
+    get me_path
+
+    assert_response :success
+    assert_select "a[href=?]", course_lesson_path(courses(:algebra), lessons(:intro)), text: /Continue: Lesson 1 of 2/
+  end
+
+  test "my learning groups enrolments as in progress, completed and archived" do
+    student = users(:student)
+    Enrollment.create!(user: student, course: courses(:other_owner_course), enrolled_at: 1.day.ago, completed_at: Time.current)
+    archived_course = Course.create!(title: "Old Geometry", subject: subjects(:math), owner: users(:instructor), published_at: 1.month.ago)
+    Enrollment.create!(user: student, course: archived_course, enrolled_at: 2.weeks.ago, archived_at: 1.day.ago)
+    sign_in student
+
+    get me_path
+
+    assert_response :success
+    assert_select "#my-learning-in-progress-heading", text: /In progress\s*1/
+    assert_select "a[href=?]", courses_path, text: /Browse/, count: 0
+    assert_select "#my-learning-in-progress h3", text: "Algebra"
+    assert_select "#my-learning-in-progress h3", count: 1
+    assert_select "#my-learning-completed h3", text: "Physics 101"
+    assert_select "#my-learning-completed h3", count: 1
+    assert_select "details#my-learning-archived:not([open]) h3", text: "Old Geometry"
+    assert_select "section, details" do |groups|
+      ids = groups.map { |group| group["id"] }.grep(/\Amy-learning-/)
+      assert_equal %w[my-learning-in-progress my-learning-completed my-learning-archived], ids
+    end
+  end
+
+  test "my learning hides groups with no enrolments" do
+    sign_in users(:student)
+
+    get me_path
+
+    assert_select "#my-learning-in-progress"
+    assert_select "#my-learning-completed", count: 0
+    assert_select "#my-learning-archived", count: 0
+  end
+
+  test "signed in student with a path sees the your path panel instead of the welcome hero" do
+    sign_in users(:student)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path"
+    assert_no_match(/Learn with an AI tutor/, response.body)
+    assert_no_match(/Browse subjects/, response.body)
+  end
+
+  test "signed in student with nothing to start still sees the welcome hero" do
+    sign_in users(:student)
+    Lesson.update_all(published_at: nil)
+
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path", count: 0
+    assert_match(/Learn with an AI tutor/, response.body)
+  end
+
+  test "signed out visitors see the welcome hero and no path panel" do
+    get root_path
+
+    assert_response :success
+    assert_select "#your-path", count: 0
+    assert_match(/Learn with an AI tutor/, response.body)
   end
 end

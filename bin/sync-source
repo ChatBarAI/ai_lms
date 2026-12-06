@@ -84,6 +84,7 @@ rsync_options=(
   "--exclude=/storage/"
   "--exclude=/public/assets/"
   "--exclude=/vendor/bundle/"
+  "--exclude=/vendor/bundle-*/"
   "--exclude=/node_modules/"
   "--exclude=/ai-lms-clone-*.tar.gz"
   "--exclude=*.dump"

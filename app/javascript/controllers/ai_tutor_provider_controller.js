@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["providerSelect", "chatbarFields", "anamFields", "tavusFields", "customFields", "customEmbedTypeSelect", "customUrlField", "customScriptField", "displayField"]
+  static targets = ["providerSelect", "anamFields", "tavusFields", "customFields", "customEmbedTypeSelect", "customUrlField", "customScriptField", "displayField"]
 
   connect() {
     this.update()
@@ -12,7 +12,6 @@ export default class extends Controller {
     const isCustom = provider === "custom"
     const embedType = this.selectedCustomEmbedType
 
-    this.chatbarFieldsTargets.forEach((el) => this.toggle(el, provider === "chatbar"))
     this.tavusFieldsTargets.forEach((el) => this.toggle(el, provider === "tavus"))
     this.anamFieldsTargets.forEach((el) => this.toggle(el, provider === "anam"))
     this.customFieldsTargets.forEach((el) => this.toggle(el, isCustom))

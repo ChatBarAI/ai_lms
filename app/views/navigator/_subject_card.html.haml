@@ -1,0 +1,9 @@
+-# locals: subject, course_count, selected (bool)
+%li.shrink-0.snap-start{ class: "w-48 sm:w-56", data: { navigator_target: "item", level: "subject", id: subject.id, name: subject.name, url: subject_path(subject) } }
+  %div{ class: NavigatorHelper::NAVIGATOR_CARD }
+    %button{ type: "button", class: NavigatorHelper::NAVIGATOR_SELECT_BUTTON, "aria-pressed": selected.to_s, data: { action: "navigator#select" } }
+      %span.font-semibold.text-gray-900.dark:text-gray-100= subject.name
+      %span.text-xs.text-gray-500= t("subjects.index.courses_count", count: course_count, **terms)
+      - if subject.description.present?
+        %span.line-clamp-2.text-xs.text-gray-600.dark:text-gray-400= subject.description
+    = link_to t("navigator.open_subject", **terms), subject_path(subject), class: NavigatorHelper::NAVIGATOR_OPEN_LINK

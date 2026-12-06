@@ -1,87 +1,154 @@
-- content_for :title, "#{@course.title} – Report"
+- content_for :title, "#{@course.title} – #{t('reports.breadcrumb_current')}"
+-# Shared by the instructor report (/courses/:id/report) and the admin report; links stay inside the area it was opened from.
+- course_home = admin_report_context? ? edit_admin_course_path(@course) : course_path(@course)
+- subject = @course.subject
+- crumbs = []
+- if subjects_enabled? && subject && can?(:read, subject)
+  - crumbs << [ subject.name, (admin_report_context? ? edit_admin_subject_path(subject) : subject_path(subject)), :subject ]
+- crumbs << [ @course.title, course_home, :course ]
 
-.flex.flex-wrap.items-start.justify-between.gap-3.mb-6
-  %div
-    %h1.text-2xl.font-bold.text-gray-900= @course.title
-    .mt-1.text-sm.text-gray-700= t("catalog_ui.course_report", **terms)
-  = link_to t("catalog_ui.back_to_course_without_arrow", **terms), (admin_report_context? ? edit_admin_course_path(@course) : course_path(@course)), class: "px-3 py-1.5 rounded bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-300 text-sm font-medium"
+.mb-2.flex.flex-wrap.items-center.justify-between.gap-3
+  = render layout: "shared/breadcrumb", locals: { id: "report-breadcrumb", links: crumbs, current_icon: :progress } do
+    = t("reports.breadcrumb_current")
+  = link_to course_home, class: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors dark:bg-gray-800 dark:text-gray-200" do
+    = content_icon(:course, size_class: "h-3.5 w-3.5")
+    = t("catalog_ui.back_to_course_without_arrow", **terms)
+
+.mb-6
+  %h1.flex.items-center.gap-2.text-2xl.font-bold.text-gray-900.dark:text-gray-100
+    = content_icon(:progress, size_class: "h-7 w-7", class_name: "text-indigo-600 dark:text-indigo-400")
+    %span= t("reports.course.heading", course: @course.title)
+  %p.mt-1.text-sm.text-gray-600.dark:text-gray-400= t("reports.course.subtitle", **terms)
 
 -# Only lessons marked by hand need action; AI-queued answers are shown in the table but not in the alert.
 - manual_pending = @lesson_summary.map { |row| row[:lesson] }.select(&:manual_marking?).map { |l| @pending_by_lesson.fetch(l.id, 0) }.select(&:positive?)
 - if manual_pending.any?
   = render "shared/marking_alert", summary: { answers: manual_pending.sum, lessons: manual_pending.size }, path: learning_marking_queue_path
 
-.grid.grid-cols-2.md:grid-cols-5.gap-3.mb-6
-  - tiles = [ [ "Enrolments", @enrollment_count ], [ "Active learners", @active_learners ], [ "Completion rate", "#{@completion_rate}%" ], [ "Avg score", @average_score&.round(1) || "—" ], [ "Avg rating", @average_rating&.round(2) || "—" ] ]
-  - tiles.each do |label, value|
-    %div{ class: "#{report_card_class} px-4 py-3" }
-      .text-xs.font-semibold.uppercase.tracking-wide.text-gray-600= label
-      .mt-1.text-2xl.font-semibold.text-gray-900= value
+-# Headline numbers
+.grid.grid-cols-1.gap-3.mb-6.sm:grid-cols-2.lg:grid-cols-5
+  = report_stat_tile icon: :students, tone: :sky, label: t("reports.course.stats.enrolled"), value: number_with_delimiter(@enrollment_count), hint: t("reports.course.stats.enrolled_hint")
+  = report_stat_tile icon: :in_progress, tone: :indigo, label: t("reports.course.stats.active"), value: number_with_delimiter(@active_learners), hint: t("reports.course.stats.active_hint", **terms)
+  = report_stat_tile icon: :completed, tone: :emerald, label: t("reports.course.stats.completion"), value: report_percent(@completion_rate), percent: @completion_rate, hint: t("reports.course.stats.completion_hint", **terms)
+  = report_stat_tile icon: :quiz_feedback, tone: :indigo, label: t("reports.course.stats.score"), value: report_number(@average_score), percent: @average_score, hint: t("reports.course.stats.score_hint", **terms)
+  = report_stat_tile icon: :rating, tone: :amber, label: t("reports.course.stats.rating"), value: report_number(@average_rating, precision: 2), percent: (@average_rating && @average_rating * 20), hint: t("reports.course.stats.rating_hint", **terms)
 
-.grid.grid-cols-1.lg:grid-cols-2.lg:items-start.gap-4.mb-6
-  %div{ class: report_card_class }
-    %h2{ class: report_card_heading_class } Enrolments per week (12w)
-    .p-4= svg_chart @enrollments_per_week, type: :column, color: "#0ea5e9"
-  %div{ class: report_card_class }
-    %h2{ class: report_card_heading_class } Completions per week (12w)
-    .p-4= svg_chart @completions_per_week, type: :column, color: "#16a34a"
-  %div{ class: "#{report_card_class} lg:col-span-2" }
-    %h2{ class: report_card_heading_class } Score distribution
+-# Trends
+.grid.grid-cols-1.gap-4.mb-6.lg:grid-cols-2.lg:items-start
+  %section{ class: report_card_class }
+    = report_card_heading :students, t("reports.course.charts.enrolments")
+    .p-4
+      %p.mb-2.text-xs.text-gray-500.dark:text-gray-400= t("reports.course.charts.last_12_weeks")
+      = svg_chart @enrollments_per_week, type: :column, color: "#0ea5e9"
+  %section{ class: report_card_class }
+    = report_card_heading :completed, t("reports.course.charts.completions", **terms)
+    .p-4
+      %p.mb-2.text-xs.text-gray-500.dark:text-gray-400= t("reports.course.charts.last_12_weeks")
+      = svg_chart @completions_per_week, type: :column, color: "#16a34a"
+  %section{ class: "#{report_card_class} lg:col-span-2" }
+    = report_card_heading :quiz_feedback, t("reports.course.charts.scores")
     - if @score_distribution.any?
-      .p-4= svg_chart @score_distribution, type: :column, color: "#6366f1"
+      .p-4
+        %p.mb-2.text-xs.text-gray-500.dark:text-gray-400= t("reports.course.charts.scores_hint")
+        = svg_chart @score_distribution, type: :column, color: "#6366f1"
     - else
-      %div{ class: report_empty_class } No scored attempts yet.
+      %p{ class: report_empty_class }= t("reports.course.charts.no_scores")
 
-%div{ class: "#{report_card_class} overflow-x-auto mb-6" }
-  %h2{ class: report_card_heading_class }= t("catalog_ui.per_lesson_summary", **terms)
-  %table.w-full.text-sm
-    %thead.bg-gray-50
-      %tr
-        %th.text-left{ class: report_th_class }= terms[:lesson]
-        %th.text-right{ class: report_th_class } Attempts
-        %th.text-right{ class: report_th_class } Completions
-        %th.text-right{ class: report_th_class } Avg score
-        %th.text-right{ class: report_th_class } Pass rate
-        %th.text-right{ class: report_th_class } Avg rating
-        %th.text-right{ class: report_th_class } Pending marking
-        %th{ class: report_th_class }
-    %tbody.divide-y.divide-gray-200
-      - @lesson_summary.each do |row|
-        - lesson = row[:lesson]
-        - pending = @pending_by_lesson.fetch(lesson.id, 0)
-        %tr.hover:bg-gray-50
-          %td.px-4.py-3.font-medium.text-gray-900= link_to lesson.title, learning_lesson_report_path(@course, lesson), class: "hover:text-indigo-700 hover:underline"
-          %td.px-4.py-3.text-right.text-gray-900= row[:attempts]
-          %td.px-4.py-3.text-right.text-gray-900= row[:completions]
-          %td.px-4.py-3.text-right.text-gray-900= row[:average_score]&.round(1) || "—"
-          %td.px-4.py-3.text-right.text-gray-900= row[:pass_rate] ? "#{row[:pass_rate]}%" : "—"
-          %td.px-4.py-3.text-right.text-gray-900= row[:average_rating]&.round(2) || "—"
-          %td.px-4.py-3.text-right
-            - if pending.positive? && lesson.manual_marking?
-              = link_to number_with_delimiter(pending), learning_marking_queue_path(lesson: lesson.id), title: t("catalog_ui.marking_alert", count: pending), class: "inline-flex rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-200"
-            - elsif pending.positive?
-              %span.inline-flex.rounded-full.border.border-indigo-300.bg-indigo-50.px-2.py-0.5.text-xs.font-semibold.text-indigo-800{ title: t("catalog_ui.ai_queue_heading") }= "#{number_with_delimiter(pending)} AI"
-            - else
-              %span.text-gray-600 0
-          %td.px-4.py-3.text-right.whitespace-nowrap
-            = link_to "Report", learning_lesson_report_path(@course, lesson), class: "font-medium text-indigo-700 hover:underline"
-
-%div{ class: report_card_class }
-  %h2{ class: report_card_heading_class } Top learners
-  - if @top_learners.any?
-    %table.w-full.text-sm
-      %thead.bg-gray-50
-        %tr
-          %th.text-left{ class: report_th_class } User
-          %th.text-right{ class: report_th_class } Completed
-          %th.text-right{ class: report_th_class } Avg score
-          %th.text-left{ class: report_th_class } Last activity
-      %tbody.divide-y.divide-gray-200
-        - @top_learners.each do |e|
+-# Lesson by lesson
+%section{ class: "#{report_card_class} mb-6 overflow-hidden" }
+  = report_card_heading :lesson, t("reports.course.lessons.heading", **terms)
+  - if @lesson_summary.any?
+    .overflow-x-auto
+      %table.w-full.text-sm
+        %thead.bg-gray-50.dark:bg-gray-800
           %tr
-            %td.px-4.py-2.text-gray-900= learning_report_user(e.user)
-            %td.px-4.py-2.text-right.text-gray-900= e.lessons_completed_count
-            %td.px-4.py-2.text-right.text-gray-900= e.average_score&.round(1) || "—"
-            %td.px-4.py-2.text-gray-600.whitespace-nowrap= e.last_progress_at&.in_time_zone&.strftime("%Y-%m-%d") || "—"
+            %th.text-left{ class: report_th_class }= terms[:lesson]
+            %th.text-right{ class: report_th_class }= t("reports.course.lessons.attempts")
+            %th.text-right{ class: report_th_class }= t("reports.course.lessons.completions")
+            %th.text-right{ class: report_th_class }= t("reports.course.lessons.score")
+            %th.text-right{ class: report_th_class }= t("reports.course.lessons.pass_rate")
+            %th.text-right{ class: report_th_class }= t("reports.course.lessons.rating")
+            %th.text-right{ class: report_th_class }= t("reports.course.lessons.pending")
+            %th{ class: report_th_class }
+              %span.sr-only= t("reports.course.lessons.report")
+        %tbody.divide-y.divide-gray-200.dark:divide-gray-700
+          - @lesson_summary.each_with_index do |row, index|
+            - lesson = row[:lesson]
+            - pending = @pending_by_lesson.fetch(lesson.id, 0)
+            %tr.hover:bg-gray-50.dark:hover:bg-gray-800
+              %td.px-4.py-3
+                .flex.items-center.gap-3
+                  %span.flex.h-6.w-6.shrink-0.items-center.justify-center.rounded-full.bg-gray-100.text-xs.font-semibold.text-gray-600.dark:bg-gray-800.dark:text-gray-300= index + 1
+                  = link_to lesson.title, learning_lesson_report_path(@course, lesson), class: "font-medium text-gray-900 hover:text-indigo-700 hover:underline dark:text-gray-100"
+                  - unless lesson.published?
+                    %span.shrink-0.rounded.bg-amber-100.text-xs.text-amber-800{ class: "px-1.5 py-0.5" }= t("common.draft")
+              %td.px-4.py-3.text-right.tabular-nums.text-gray-900.dark:text-gray-100= number_with_delimiter(row[:attempts])
+              %td.px-4.py-3.text-right.tabular-nums.text-gray-900.dark:text-gray-100= number_with_delimiter(row[:completions])
+              %td.px-4.py-3
+                .ml-auto.flex.w-28.flex-col.items-end.gap-1
+                  %span.tabular-nums.text-gray-900.dark:text-gray-100= report_number(row[:average_score])
+                  = report_meter(row[:average_score], size_class: "h-1") if row[:average_score]
+              %td.px-4.py-3
+                .ml-auto.flex.w-28.flex-col.items-end.gap-1
+                  %span.tabular-nums.text-gray-900.dark:text-gray-100= report_percent(row[:pass_rate])
+                  = report_meter(row[:pass_rate], tone: :emerald, size_class: "h-1") if row[:pass_rate]
+              %td.px-4.py-3.text-right.whitespace-nowrap
+                - if row[:average_rating]
+                  %span.inline-flex.items-center.gap-1.tabular-nums.text-gray-900.dark:text-gray-100
+                    = content_icon(:rating, size_class: "h-3.5 w-3.5", class_name: "text-amber-500")
+                    = report_number(row[:average_rating], precision: 2)
+                - else
+                  %span.text-gray-500 —
+              %td.px-4.py-3.text-right
+                - if pending.positive? && lesson.manual_marking?
+                  = link_to learning_marking_queue_path(lesson: lesson.id), title: t("catalog_ui.marking_alert", count: pending), class: "inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-200" do
+                    = content_icon(:marking, size_class: "h-3.5 w-3.5")
+                    = number_with_delimiter(pending)
+                - elsif pending.positive?
+                  %span.inline-flex.items-center.gap-1.rounded-full.border.border-indigo-300.bg-indigo-50.px-2.py-0.5.text-xs.font-semibold.text-indigo-800{ title: t("catalog_ui.ai_queue_heading") }
+                    = content_icon(:ai_tutor, size_class: "h-3.5 w-3.5")
+                    = t("reports.course.lessons.ai_pending", count: number_with_delimiter(pending))
+                - else
+                  %span.tabular-nums.text-gray-500 0
+              %td.px-4.py-3.text-right.whitespace-nowrap
+                = link_to learning_lesson_report_path(@course, lesson), class: "inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline dark:text-indigo-300", "aria-label": t("reports.course.lessons.report_for", title: lesson.title) do
+                  = content_icon(:progress, size_class: "h-4 w-4")
+                  = t("reports.course.lessons.report")
   - else
-    %div{ class: report_empty_class } No enrolments yet.
+    %p{ class: report_empty_class }= t("reports.course.lessons.empty", **terms)
+
+-# Top students
+%section{ class: "#{report_card_class} overflow-hidden" }
+  = report_card_heading :students, t("reports.course.students.heading")
+  - if @top_learners.any?
+    %p.px-5.pt-3.text-xs.text-gray-500.dark:text-gray-400= t("reports.course.students.hint", **terms)
+    .overflow-x-auto
+      %table.mt-2.w-full.text-sm
+        %thead.bg-gray-50.dark:bg-gray-800
+          %tr
+            %th.text-left{ class: report_th_class }= t("reports.course.students.student")
+            %th.text-left{ class: report_th_class }= t("reports.course.students.completed")
+            %th.text-right{ class: report_th_class }= t("reports.course.students.score")
+            %th.text-right{ class: report_th_class }= t("reports.course.students.last_activity")
+        %tbody.divide-y.divide-gray-200.dark:divide-gray-700
+          - @top_learners.each_with_index do |enrollment, index|
+            - done = enrollment.lessons_completed_count
+            - required = enrollment.lessons_required_count
+            - last_at = enrollment.last_progress_at
+            %tr
+              %td.px-4.py-3
+                .flex.items-center.gap-3
+                  %span.flex.h-6.w-6.shrink-0.items-center.justify-center.rounded-full.text-xs.font-semibold{ class: index.zero? ? "bg-amber-100 text-amber-800" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300" }= index + 1
+                  %span.min-w-0.break-all.text-gray-900.dark:text-gray-100= learning_report_user(enrollment.user)
+              %td.px-4.py-3
+                .flex.min-w-32.items-center.gap-2
+                  %span.shrink-0.tabular-nums.text-gray-900.dark:text-gray-100= required.positive? ? "#{done} / #{required}" : done
+                  = report_meter(required.positive? ? done * 100.0 / required : 0, tone: :emerald, size_class: "h-1.5") if required.positive?
+              %td.px-4.py-3.text-right.tabular-nums.text-gray-900.dark:text-gray-100= report_number(enrollment.average_score)
+              %td.px-4.py-3.text-right.whitespace-nowrap.text-gray-600.dark:text-gray-400
+                - if last_at
+                  %time{ datetime: last_at.iso8601 }= l(last_at.in_time_zone.to_date, format: :long)
+                - else
+                  = t("reports.never")
+  - else
+    %p{ class: report_empty_class }= t("reports.course.students.empty")

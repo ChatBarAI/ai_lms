@@ -1,7 +1,9 @@
 - total = questions.size
 .bg-white.border.border-gray-200.rounded-lg.p-2.sm:p-4.mb-6{ data: { controller: "quiz-single collapsible", expanded: (collapsed ? "false" : "true"), action: "collapsible:expanded->quiz-single#onExpanded collapsible:collapsed->quiz-single#onCollapsed", quiz_single_hide_progress_while_collapsed_value: (collapsed ? "true" : "false") } }
   .flex.items-center.justify-between
-    %h3.font-semibold= terms[:quiz]
+    %h3.flex.items-center.gap-2.font-semibold
+      = content_icon(:quiz, class_name: "text-indigo-600 dark:text-indigo-400")
+      %span= terms[:quiz]
     .flex.items-center.gap-3
       - if retry_mode
         %span.text-xs.font-medium.px-2.py-0.5.rounded-full.bg-amber-100.text-amber-700 Retry mode
@@ -9,11 +11,13 @@
         Question
         %span{ data: { quiz_single_target: "currentIndex" } } 1
         of #{total}
-      .flex.gap-1
-        %button.px-2.py-1.rounded.border.border-gray-300.text-gray-600.font-bold.hover:text-gray-900.hover:bg-gray-100.hover:border-gray-400.disabled:opacity-30.disabled:cursor-not-allowed.transition-colors{ type: "button", data: { action: "click->quiz-single#prev", quiz_single_target: "prevBtn" }, "aria-label": "Previous question" }
-          ←
-        %button.px-2.py-1.rounded.border.border-gray-300.text-gray-600.font-bold.hover:text-gray-900.hover:bg-gray-100.hover:border-gray-400.disabled:opacity-30.disabled:cursor-not-allowed.transition-colors{ type: "button", data: { action: "click->quiz-single#next", quiz_single_target: "nextBtn" }, "aria-label": "Next question" }
-          →
+      -# In the slides layout the deck's Previous / Next drive the questions, so the arrows are left out.
+      - unless lesson.slides_layout?
+        .flex.gap-1
+          %button.px-2.py-1.rounded.border.border-gray-300.text-gray-600.font-bold.hover:text-gray-900.hover:bg-gray-100.hover:border-gray-400.disabled:opacity-30.disabled:cursor-not-allowed.transition-colors{ type: "button", data: { action: "click->quiz-single#prev", quiz_single_target: "prevBtn" }, "aria-label": "Previous question" }
+            ←
+          %button.px-2.py-1.rounded.border.border-gray-300.text-gray-600.font-bold.hover:text-gray-900.hover:bg-gray-100.hover:border-gray-400.disabled:opacity-30.disabled:cursor-not-allowed.transition-colors{ type: "button", data: { action: "click->quiz-single#next", quiz_single_target: "nextBtn" }, "aria-label": "Next question" }
+            →
       %button{ type: "button", class: "inline-flex", data: { action: "click->collapsible#toggle" }, "aria-label": "Toggle #{terms[:quiz_l]}" }
         = collapsible_icon_badge
 

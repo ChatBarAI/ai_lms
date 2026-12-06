@@ -100,11 +100,16 @@ en:
     publish_now: "Publish now"
     cancel: "Cancel"
     ok: "OK"
+    report: "Report"
+    dismiss: "Dismiss"
+    skip_to_content: "Skip to content"
+    notice: "Notice"
 
   layouts:
     application:
       subjects: "%{subjects}"
       courses: "%{courses}"
+      navigator: "Navigator"
       my_learning: "My learning"
       my_profile: "My profile"
       my_courses: "My %{courses_l}"
@@ -116,8 +121,50 @@ en:
       pwa_safari: "Use Safari to install: open this site in Safari, tap Share (square with up arrow), then tap Add to Home Screen."
       install: "Install"
       not_now: "Not now"
+      admin: "Admin"
+
+  # Lesson and progress words shared by the home "Your path" panel and the Navigator.
+  learning_path:
+    lessons_count:
+      one: "1 %{lessons_l}"
+      other: "%{count} %{lessons_l}"
+    materials:
+      one: "1 material"
+      other: "%{count} materials"
+    questions:
+      one: "1 question"
+      other: "%{count} questions"
+    ai_tutor: "AI tutor"
+    start_lesson: "Start: %{lesson} %{n} of %{total}"
+    continue_lesson: "Continue: %{lesson} %{n} of %{total}"
+    states:
+      completed: "Done"
+      in_progress: "Started"
+      current: "Up next"
+      open: "Open"
+      locked: "Locked"
+    progress:
+      completed: "Completed ✓"
+      in_progress: "In progress"
+      not_started: "Not started yet"
 
   home:
+    your_path:
+      label_continue: "Pick up where you left off"
+      label_start: "Start here"
+      how_it_works: "Explore in the navigator"
+      see_all_in_subject: "See every %{course_l} in it"
+      lessons_done: "%{done} of %{total} %{lessons_l} done"
+      next_lesson: "Next %{lesson}"
+      lesson_n_of: "%{lesson} %{n} of %{total}"
+      continue: "Continue"
+      start: "Start"
+      inside: "Inside this %{lesson_l}"
+      inside_hint: "Your progress saves as you go."
+      also_in_progress: "Also in progress"
+      finished_heading: "You've finished everything"
+      finished_body: "You've completed every %{course_l} open to you. New ones will appear here when they're published."
+      browse: "Browse %{courses_l}"
     index:
       title: "Home"
       hero_heading: "Learn with an AI tutor"
@@ -136,7 +183,6 @@ en:
       title: "My learning"
       heading: "My learning"
       not_enrolled: "You're not enrolled in any %{courses_l} yet."
-      browse_courses: "Browse %{courses_l}"
       progress: "Progress"
       lessons_completed: "%{lessons} completed"
       avg_score: "Avg score"
@@ -146,6 +192,11 @@ en:
       course_completion_hint: "% of %{lessons_l} completed in each enrolled %{course_l}"
       lessons_per_week: "%{lessons} completed per week"
       last_12_weeks: "Last 12 weeks"
+      groups:
+        in_progress: "In progress"
+        completed: "Completed"
+        archived: "Archived"
+        archived_hint: "%{courses} you have left. Rejoin from the %{course_l} page."
 
   profiles:
     show:
@@ -189,6 +240,10 @@ en:
       mark_complete: "Mark as complete"
       marked_complete: "Marked as complete"
       completion_failed: "The material could not be marked complete. Please try again."
+      start_video_first: "Play the video to mark it complete."
+      start_chatbar_first: "Start the conversation to mark it complete."
+      undo: "Undo"
+      undo_label: "Mark “%{material}” as not complete"
     section_order:
       title: "Presentation order"
       hint: "Drag sections or use the arrows, then save the %{lesson_l}. Sections appear only when available to the learner."
@@ -206,6 +261,24 @@ en:
         quiz_results: "%{quiz} answer feedback"
         quiz: "%{quiz}"
         rating: "Rating"
+    slides:
+      region: "%{lesson} steps"
+      steps: "%{lesson} progress"
+      introduction: "Introduction"
+      summary: "Summary"
+      previous: "← Previous"
+      next: "Next →"
+      saving: "Completing…"
+      counter: "Step %{current} of %{total} · %{title}"
+      step_label: "Step %{number} of %{total}: %{title}"
+      go_to: "Go to step %{number}: %{title}"
+      question_counter: "Question %{current} of %{total}"
+      quiz_unsubmitted: "Your answers have not been submitted yet. Press Next again to continue without submitting."
+      enrol_title: "Enrol"
+      enrol_heading: "Keep your progress"
+      enrol_prompt: "Enrol to track your progress."
+      previous_lesson: "Previous %{lesson_l}"
+      next_lesson: "Next %{lesson_l}"
     course_sidebar:
       open: "Progress"
       close: "Close %{course_l} contents"
@@ -215,9 +288,6 @@ en:
       lesson_navigation: "%{lessons} in this %{course_l}"
       duration: "%{count} min"
       details_for: "Show or hide details for %{title}"
-      completed: "Completed"
-      in_progress: "In progress"
-      not_started: "Not started"
       back: "Back to %{course_l}"
     breadcrumb:
       position: "%{lesson} %{number} of %{total}"
@@ -227,9 +297,7 @@ en:
       empty: "No %{lessons_l} yet."
     card:
       duration: "%{count} min"
-      done: "✓ completed"
-      in_progress: "in progress"
-      queued_for_marking: "queued for marking"
+      queued_for_marking: "Queued for marking"
     show:
       edit: "Edit %{lesson_l}"
       questions: "Edit questions"
@@ -243,6 +311,9 @@ en:
       quiz_scores: "%{quiz} scores"
       pass_mark: "Pass mark: %{percent}%"
       no_attempts: "No attempts yet"
+      queued_for_marking: "Queued for marking…"
+      awaiting_manual_marking: "Awaiting manual marking…"
+      attempt_number: "Attempt Number"
       attempts:
         one: "1 attempt"
         other: "%{count} attempts"
@@ -250,6 +321,8 @@ en:
       confirm_mark_complete: "Mark this %{lesson_l} as completed?"
       completed: "✓ completed"
       next_lesson: "Next %{lesson_l} →"
+      previous_lesson: "← Previous %{lesson_l}"
+      lesson_nav: "%{lesson} navigation"
       enrol_prompt: "Enrol in this %{course_l} to track progress and rate %{lessons_l}."
       enrol_now: "Enrol now"
       view_required_materials: "View required materials"
@@ -266,6 +339,8 @@ en:
       answers_scored: "You scored %{score}%. %{message}"
       lesson_marked_complete: "%{lesson} marked complete."
       material_marked_complete: "“%{material}” marked as complete."
+      material_marked_incomplete: "“%{material}” marked as not complete."
+      material_undo_unavailable: "This %{lesson_l} is complete, so its materials can no longer be marked as not complete."
       keep_practising: "Keep practising - pass mark is %{pass_mark}%."
       created: "%{lesson} created."
       updated: "%{lesson} updated."
@@ -322,6 +397,79 @@ en:
     show:
       back: "← %{subjects}"
       empty: "No published %{courses_l} in this %{subject_l} yet."
+
+  navigator:
+    title: "Navigator"
+    eyebrow: "Navigator"
+    no_image: "No image"
+    about_level: "About the %{level} level"
+    levels:
+      subject:
+        title: "%{subject}"
+        tag: "The big theme"
+        body: "The overall topic you are here to learn."
+      course:
+        title: "%{course}"
+        tag: "Several per %{subject_l}"
+        body: "A focused programme inside the %{subject_l}. Each one builds one capability and can earn a certificate."
+      course_standalone:
+        tag: "Build a capability"
+        body: "A focused programme that builds one capability and can earn a certificate."
+      lesson:
+        title: "%{lesson}"
+        tag: "Several per %{course_l}"
+        body: "One short step inside a %{course_l}. Work through them in order and your progress is saved as you go."
+      inside:
+        title: "Inside each %{lesson_l}"
+        tag: "What you actually do"
+        body: "Every %{lesson_l} can carry supporting material, questions for you to answer, a quick rating and your progress tick."
+    chips:
+      materials: "Materials"
+      questions: "Questions"
+      rating: "Rating"
+      progress: "Progress"
+    scroll_back: "Scroll back"
+    scroll_forward: "Scroll forward"
+    open_subject: "Open %{subject_l} →"
+    open_course: "Open %{course_l} →"
+    open_lesson_card: "Open %{lesson_l} →"
+    open_lesson: "Open this %{lesson_l}"
+    back_to_here: "Back to where I am"
+    you_are_here: "You are here"
+    pick_a_lesson: "Pick a %{lesson_l} above to see what is inside it."
+    empty_lessons: "No %{lessons_l} published yet."
+    ai_tutor_hint: "Ask questions as you go"
+    rating_hint: "Tell us how it went"
+    captions:
+      subjects:
+        one: "1 %{subject_l}"
+        other: "%{count} %{subjects_l}"
+      all_courses:
+        one: "1 %{course_l}"
+        other: "%{count} %{courses_l}"
+      courses:
+        one: "1 %{course_l} in %{name}"
+        other: "%{count} %{courses_l} in %{name}"
+      lessons:
+        one: "1 %{lesson_l} in %{name}"
+        other: "%{count} %{lessons_l} in %{name}"
+      inside: "Inside “%{name}”"
+    material_kinds:
+      pdf: "PDF"
+      html: "Reading"
+      raw_html: "Interactive"
+      audio_upload: "Audio"
+      audio_url: "Audio"
+      image_upload: "Image"
+      video_upload: "Video"
+      video_url: "Video"
+      google_doc: "Document"
+      raw_html_iframe: "Interactive"
+      web_page: "Web page"
+      chatbar: "AI chat"
+    path_label: "Your path:"
+    path_without_subjects: "%{course} → %{lesson}."
+    path: "%{subject} → %{course} → %{lesson}."
 
   enrollments:
     flash:

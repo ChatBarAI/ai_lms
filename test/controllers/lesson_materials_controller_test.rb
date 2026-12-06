@@ -877,6 +877,7 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal true, response.parsed_body["acknowledged"]
+    assert_equal false, response.parsed_body["lesson_completed"]
     assert progresses(:student_intro).reload.in_progress?
     assert_equal 20, progresses(:student_intro).completion_percentage
   end
@@ -946,6 +947,7 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal false, response.parsed_body["quiz_unlocked"], "a lesson without a quiz has nothing to unlock"
     assert_equal true, response.parsed_body["progress_changed"]
+    assert_equal true, response.parsed_body["lesson_completed"]
     progress = enrollments(:student_in_algebra).progresses.find_by!(lesson: lesson)
     assert progress.completed?
     assert_not_nil progress.completed_at
@@ -967,6 +969,159 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert enrollment.progresses.find_by!(lesson: lesson).completed?
+  end
+
+  # ---------------------------------------------------------------------------
+  # Undo "Marked as complete"
+  # ---------------------------------------------------------------------------
+
+  test "student can undo a material marked complete" do
+    LessonMaterialAcknowledgement.create!(lesson_material: @material, enrollment: enrollments(:student_in_algebra))
+    sign_in users(:student)
+
+    assert_difference("LessonMaterialAcknowledgement.count", -1) do
+      delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
+    end
+
+    assert_redirected_to course_lesson_path(@course, @lesson, anchor: "material-#{@material.id}")
+    assert_equal "“Pre-read” marked as not complete.", flash[:notice]
+    assert progresses(:student_intro).reload.in_progress?
+  end
+
+  test "undo of a material that was not marked complete changes nothing" do
+    sign_in users(:student)
+
+    assert_no_difference("LessonMaterialAcknowledgement.count") do
+      delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
+    end
+
+    assert_redirected_to course_lesson_path(@course, @lesson, anchor: "material-#{@material.id}")
+  end
+
+  test "undo is refused once the lesson is complete" do
+    LessonMaterialAcknowledgement.create!(lesson_material: @material, enrollment: enrollments(:student_in_algebra))
+    progresses(:student_intro).update!(status: :completed)
+    sign_in users(:student)
+
+    assert_no_difference("LessonMaterialAcknowledgement.count") do
+      delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
+    end
+
+    assert_redirected_to course_lesson_path(@course, @lesson, anchor: "material-#{@material.id}")
+    assert_match "is complete", flash[:alert]
+    assert progresses(:student_intro).reload.completed?
+  end
+
+  test "undo answers JSON for the in-place Undo button" do
+    @material.update!(required: false)
+    LessonMaterialAcknowledgement.create!(lesson_material: @material, enrollment: enrollments(:student_in_algebra))
+    sign_in users(:student)
+
+    assert_difference("LessonMaterialAcknowledgement.count", -1) do
+      delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material), as: :json
+    end
+
+    assert_response :success
+    body = response.parsed_body
+    assert_equal false, body["acknowledged"]
+    assert_equal true, body["progress_changed"]
+    assert_equal false, body["quiz_locked"]
+  end
+
+  test "undo of the last required material says the quiz is locked again" do
+    LessonMaterialAcknowledgement.create!(lesson_material: @material, enrollment: enrollments(:student_in_algebra))
+    assert @lesson.questions.exists?
+    sign_in users(:student)
+
+    delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material), as: :json
+
+    assert_response :success
+    assert_equal true, response.parsed_body["quiz_locked"]
+  end
+
+  test "undo refused because the lesson is complete answers JSON with the reason" do
+    LessonMaterialAcknowledgement.create!(lesson_material: @material, enrollment: enrollments(:student_in_algebra))
+    progresses(:student_intro).update!(status: :completed)
+    sign_in users(:student)
+
+    assert_no_difference("LessonMaterialAcknowledgement.count") do
+      delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material), as: :json
+    end
+
+    assert_response :unprocessable_entity
+    assert_equal true, response.parsed_body["lesson_completed"]
+    assert_match "is complete", response.parsed_body["error"]
+  end
+
+  test "guest is redirected to sign-in when undoing" do
+    delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
+    assert_redirected_to new_user_session_path
+  end
+
+  test "undo while AI marking is pending keeps a later pass in progress until the material is done again" do
+    @lesson.update!(cbai_api_key: "test-key")
+    questions(:intro_q1).update!(kind: :free_text)
+    progress = progresses(:student_intro)
+    progress.update!(status: :in_progress, score: nil)
+    sign_in users(:student)
+
+    post acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
+    post submit_quiz_course_lesson_path(@course, @lesson),
+         params: { answers: { questions(:intro_q1).id.to_s => "Two", questions(:intro_q2).id.to_s => "4" } }
+    assert_nil progress.reload.score
+
+    delete acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
+
+    client = Object.new
+    client.define_singleton_method(:score_answer) { |**| 10 }
+    CbaiClient.stub(:new, client) { LessonScoringJob.new.perform(progress.id) }
+    assert_equal 100.0, progress.reload.score.to_f
+    assert progress.in_progress?
+
+    post acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)
+    assert progress.reload.completed?
+  end
+
+  test "a video material must be started before it can be marked complete" do
+    video = @lesson.lesson_materials.create!(title: "Clip", kind: :video_url, url: "https://youtu.be/Hla6u6WpRE0")
+    sign_in users(:student)
+
+    get course_lesson_lesson_material_path(@course, @lesson, video)
+
+    assert_select "#material-#{video.id}[data-material-completion-locked-value='true']"
+    assert_select "form[action='#{acknowledge_course_lesson_lesson_material_path(@course, @lesson, video)}'] button[disabled]"
+    assert_select "[data-material-completion-target='hint']", text: "Play the video to mark it complete."
+  end
+
+  test "a video that cannot be embedded can be marked complete straight away" do
+    link = @lesson.lesson_materials.create!(title: "Link", kind: :video_url, url: "https://example.com/watch/1")
+    sign_in users(:student)
+
+    get course_lesson_lesson_material_path(@course, @lesson, link)
+
+    assert_select "#material-#{link.id}[data-material-completion-locked-value]", count: 0
+    assert_select "form[action='#{acknowledge_course_lesson_lesson_material_path(@course, @lesson, link)}'] button[disabled]", count: 0
+  end
+
+  test "undo is offered for a completed material until the lesson is complete" do
+    LessonMaterialAcknowledgement.create!(lesson_material: @material, enrollment: enrollments(:student_in_algebra))
+    undo = "form[action='#{acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)}']"
+    sign_in users(:student)
+
+    get course_lesson_lesson_material_path(@course, @lesson, @material)
+    assert_select "#{undo}:not([hidden]) input[name='_method'][value='delete']", count: 1
+
+    progresses(:student_intro).update!(status: :completed)
+    get course_lesson_lesson_material_path(@course, @lesson, @material)
+    assert_select "#{undo} input[name='_method'][value='delete']", count: 0
+  end
+
+  test "undo is rendered hidden before the material is marked complete" do
+    sign_in users(:student)
+
+    get course_lesson_lesson_material_path(@course, @lesson, @material)
+
+    assert_select "form[hidden][action='#{acknowledge_course_lesson_lesson_material_path(@course, @lesson, @material)}'] input[name='_method'][value='delete']", count: 1
   end
 
   # ---------------------------------------------------------------------------
@@ -1001,6 +1156,8 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "nav#lesson-breadcrumb a[href=?]", course_path(@course)
     assert_select "nav#lesson-breadcrumb [aria-current='page']", text: /Intro to Algebra/
+    assert_select "nav#lesson-breadcrumb a[href=?] .cb-icon[aria-hidden='true']", course_path(@course)
+    assert_select "nav#lesson-breadcrumb [aria-current='page'] .cb-icon[style*='icons/default/lesson']"
   end
 
   test "index is drag-sortable for the lesson owner" do

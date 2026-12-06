@@ -15,7 +15,7 @@ class LessonProgressScoreService
 
     score = calculate_score
     @progress.score = score
-    @progress.status = score >= @lesson.effective_pass_mark ? :completed : :in_progress
+    @progress.status = @progress.status_for_score(score)
     @progress.save!
     finalize_attempt(score)
     score

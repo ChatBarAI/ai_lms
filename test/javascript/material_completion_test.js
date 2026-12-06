@@ -4,12 +4,14 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const vm = require("node:vm")
 
-function setup(fetch, { window = {}, elementIds = [], elements = {} } = {}) {
+function setup(fetch, { window = {}, elementIds = [], elements = {}, activeElement = null, all = [] } = {}) {
   let Controller
   const context = {
-    Controller: class {}, fetch, window, URL,
+    Controller: class {}, fetch, window, URL, setTimeout: (callback) => callback(),
     document: {
+      activeElement,
       querySelector: () => ({ content: "csrf-token" }),
+      querySelectorAll: () => all,
       createElement: () => ({ style: {}, setAttribute() {} }),
       getElementById: (id) => elements[id] ?? (elementIds.includes(id) ? {} : null)
     }
@@ -23,15 +25,14 @@ function setup(fetch, { window = {}, elementIds = [], elements = {} } = {}) {
   controller.hasFormTarget = true
   controller.formTarget = {
     action: "/materials/1/acknowledge",
-    getBoundingClientRect: () => ({ height: 36 }),
-    replaceWith: (element) => {
-      controller.completed = element
-      controller.hasFormTarget = false
-    }
+    hidden: false,
+    getBoundingClientRect: () => ({ height: 36 })
   }
+  controller.hasDoneTarget = true
+  controller.doneTarget = { hidden: true, style: {} }
+  controller.hasButtonTarget = true
   controller.buttonTarget = { disabled: false }
   controller.statusTarget = { textContent: "" }
-  controller.completedValue = "✓ Marked as complete"
   controller.errorValue = "Please try again."
   controller.dispatch = (event, options) => {
     controller.event = event
@@ -40,7 +41,7 @@ function setup(fetch, { window = {}, elementIds = [], elements = {} } = {}) {
   return controller
 }
 
-test("completion posts JSON with CSRF protection and replaces only the form", async () => {
+test("completion posts JSON with CSRF protection and swaps the form for the done label", async () => {
   let prevented = false
   const controller = setup(async (url, options) => {
     assert.equal(url, "/materials/1/acknowledge")
@@ -52,8 +53,9 @@ test("completion posts JSON with CSRF protection and replaces only the form", as
   })
   await controller.submit({ preventDefault() { prevented = true } })
   assert.equal(prevented, true)
-  assert.equal(controller.completed.textContent, "✓ Marked as complete")
-  assert.equal(controller.completed.style.minHeight, "36px")
+  assert.equal(controller.formTarget.hidden, true)
+  assert.equal(controller.doneTarget.hidden, false)
+  assert.equal(controller.doneTarget.style.minHeight, "36px")
   assert.equal(controller.event, "completed")
 })
 
@@ -65,7 +67,8 @@ test("failed and unconfirmed responses keep the button available for retry", asy
   ]) {
     const controller = setup(fetch)
     await controller.submit({ preventDefault() {} })
-    assert.equal(controller.completed, undefined)
+    assert.equal(controller.formTarget.hidden, false)
+    assert.equal(controller.doneTarget.hidden, true)
     assert.equal(controller.event, undefined)
     assert.equal(controller.statusTarget.textContent, "Please try again.")
     assert.equal(controller.buttonTarget.disabled, false)
@@ -274,3 +277,131 @@ test("scroller slides leave the quiz reload to the scroller and refresh only the
   assert.equal(frame.getAttribute("src"), "http://localhost/courses/algebra/lessons/1")
   assert.equal(controller.eventDetail.quizUnlocked, true)
 })
+
+test("a locked material is not marked complete until it is used", async () => {
+  let requests = 0
+  const controller = setup(async () => {
+    requests++
+    return { ok: true, json: async () => ({ acknowledged: true }) }
+  })
+  controller.lockedValue = true
+  assert.equal(await controller.complete(), false)
+  assert.equal(requests, 0)
+
+  let hintRemoved = false
+  controller.buttonTarget.disabled = true
+  controller.hasHintTarget = true
+  controller.hintTarget = { remove() { hintRemoved = true } }
+  controller.unlock()
+  assert.equal(controller.lockedValue, false)
+  assert.equal(controller.buttonTarget.disabled, false)
+  assert.equal(hintRemoved, true)
+  assert.equal(await controller.complete(), true)
+  assert.equal(requests, 1)
+})
+
+test("clicking into an embedded player unlocks only its own material", () => {
+  const player = { tagName: "IFRAME" }
+  const own = setup(async () => ({}), { activeElement: player })
+  own.element = { contains: (element) => element === player }
+  own.lockedValue = true
+  own.buttonTarget.disabled = true
+  own.frameFocused()
+  assert.equal(own.lockedValue, false)
+  assert.equal(own.buttonTarget.disabled, false)
+
+  const other = setup(async () => ({}), { activeElement: player })
+  other.element = { contains: () => false }
+  other.lockedValue = true
+  other.frameFocused()
+  assert.equal(other.lockedValue, true)
+})
+
+test("undo appears after marking complete unless that completed the lesson", async () => {
+  for (const [lessonCompleted, hidden] of [[false, false], [true, true]]) {
+    const controller = setup(async () => ({ ok: true, json: async () => ({ acknowledged: true, lesson_completed: lessonCompleted }) }))
+    controller.hasUndoTarget = true
+    controller.undoTarget = { hidden: true }
+    await controller.submit({ preventDefault() {} })
+    assert.equal(controller.undoTarget.hidden, hidden)
+  }
+})
+
+test("completing the lesson removes every undo button on the page", async () => {
+  const removed = []
+  const other = { remove() { removed.push("other") } }
+  const controller = setup(async () => ({ ok: true, json: async () => ({ acknowledged: true, lesson_completed: true }) }), { all: [other] })
+  await controller.submit({ preventDefault() {} })
+  assert.deepEqual(removed, ["other"])
+})
+
+function undoSetup(fetch, options) {
+  const controller = setup(fetch, options)
+  controller.formTarget.hidden = true
+  controller.doneTarget.hidden = false
+  controller.hasUndoTarget = true
+  controller.undoTarget = { action: "/materials/1/acknowledge", hidden: false, querySelector: () => controller.undoButton }
+  controller.undoButton = { disabled: false }
+  return controller
+}
+
+test("undo sends DELETE as JSON and brings Mark as complete back in place", async () => {
+  let prevented = false
+  const controller = undoSetup(async (url, options) => {
+    assert.equal(url, "/materials/1/acknowledge")
+    assert.equal(options.method, "DELETE")
+    assert.equal(options.headers.Accept, "application/json")
+    assert.equal(options.headers["X-CSRF-Token"], "csrf-token")
+    return { ok: true, json: async () => ({ acknowledged: false, quiz_locked: false, progress_changed: false }) }
+  })
+  await controller.undo({ preventDefault() { prevented = true } })
+  assert.equal(prevented, true)
+  assert.equal(controller.formTarget.hidden, false)
+  assert.equal(controller.doneTarget.hidden, true)
+  assert.equal(controller.undoTarget.hidden, true)
+  assert.equal(controller.undoButton.disabled, false)
+  assert.equal(controller.event, "undone")
+  assert.deepEqual({ ...controller.eventDetail }, { acknowledgeUrl: "/materials/1/acknowledge" })
+})
+
+test("undo that locks the quiz again fetches the lesson, staying on the current step", async () => {
+  const visits = []
+  const window = { location: { href: "https://lms.test/courses/a/lessons/1#step-material-1" }, Turbo: { visit: (url, options) => visits.push([url, options.action]) } }
+  const controller = undoSetup(async () => ({ ok: true, json: async () => ({ acknowledged: false, quiz_locked: true }) }), { window })
+  controller.element = { id: "material-1" }
+  await controller.undo({ preventDefault() {} })
+  assert.deepEqual(visits, [["https://lms.test/courses/a/lessons/1#step-material-1", "replace"]])
+})
+
+test("undo refused because the lesson is complete keeps the material done and removes every undo button", async () => {
+  const removed = []
+  const controller = undoSetup(async () => ({ ok: false, status: 422, json: async () => ({ acknowledged: true, lesson_completed: true, error: "This lesson is complete." }) }),
+    { all: [{ remove() { removed.push("undo") } }] })
+  await controller.undo({ preventDefault() {} })
+  assert.equal(controller.formTarget.hidden, true)
+  assert.equal(controller.doneTarget.hidden, false)
+  assert.equal(controller.statusTarget.textContent, "This lesson is complete.")
+  assert.deepEqual(removed, ["undo"])
+  assert.equal(controller.event, undefined)
+})
+
+test("failed undo keeps the material done and asks to try again", async () => {
+  for (const fetch of [async () => ({ ok: false, status: 500, json: async () => { throw new Error("html") } }), async () => { throw new Error("offline") }]) {
+    const controller = undoSetup(fetch)
+    await controller.undo({ preventDefault() {} })
+    assert.equal(controller.formTarget.hidden, true)
+    assert.equal(controller.doneTarget.hidden, false)
+    assert.equal(controller.statusTarget.textContent, "Please try again.")
+    assert.equal(controller.undoButton.disabled, false)
+    assert.equal(controller.undoRequest, null)
+  }
+})
+
+test("a material marked complete is not completed again", async () => {
+  let requests = 0
+  const controller = setup(async () => { requests += 1; return { ok: true, json: async () => ({ acknowledged: true }) } })
+  controller.formTarget.hidden = true
+  assert.equal(await controller.complete(), false)
+  assert.equal(requests, 0)
+})
+

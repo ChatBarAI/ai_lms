@@ -50,6 +50,11 @@
   %div
     = render "shared/tag_picker", f: f, record: course
 
+  %div.sm:w-96
+    = f.label :lesson_layout, t("catalog_ui.lesson_layout_label", **terms), class: "block text-sm font-medium mb-1"
+    = f.select :lesson_layout, [ [ t("catalog_ui.lesson_layout_slides", **terms), "slides" ], [ t("catalog_ui.lesson_layout_page", **terms), "page" ], [ t("catalog_ui.lesson_layout_each", **terms), "" ] ], {}, class: "w-full border border-gray-300 rounded px-3 h-10 bg-white"
+    %p.mt-1.text-xs.text-gray-500= t("catalog_ui.lesson_layout_hint", **terms)
+
   %section.border-t.border-gray-200.pt-4.space-y-4{ "aria-labelledby": "course-gating-heading" }
     %h3.text-sm.font-semibold.text-gray-900#course-gating-heading= t("catalog_ui.gating_heading")
     %div

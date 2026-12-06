@@ -13,7 +13,8 @@ class PaidCourseAccessTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "Public syllabus title"
     assert_select "a:not([href])" do
-      assert_select "h3", text: "1. Public syllabus title"
+      assert_select "span.rounded-full", text: "1"
+      assert_select "h3", text: "Public syllabus title"
       assert_select "p.line-clamp-2", text: @lesson.body.to_plain_text.truncate(300)
     end
     assert_select "a[href=?]", course_lesson_path(@course, @lesson), count: 0

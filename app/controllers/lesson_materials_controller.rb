@@ -26,8 +26,8 @@ class LessonMaterialsController < ApplicationController
   before_action :normalize_copy_kind, only: :create
   before_action :normalize_ai_designed_kind, only: :create
   load_and_authorize_resource through: :lesson
-  skip_authorize_resource only: [ :acknowledge, :reorder, :document, :copy ]
-  before_action :enforce_lesson_order, only: [ :index, :show, :acknowledge, :document ]
+  skip_authorize_resource only: [ :acknowledge, :unacknowledge, :reorder, :document, :copy ]
+  before_action :enforce_lesson_order, only: [ :index, :show, :acknowledge, :unacknowledge, :document ]
 
   def index
     @lesson_materials = @lesson.lesson_materials.accessible_by(current_ability)
@@ -138,6 +138,7 @@ class LessonMaterialsController < ApplicationController
 
     quiz_unlocked = false
     progress_changed = false
+    lesson_completed = false
     LessonMaterialAcknowledgement.transaction do
       progress = enrollment.progresses.find_or_create_by!(lesson: @lesson)
       progress.with_lock do
@@ -153,6 +154,7 @@ class LessonMaterialsController < ApplicationController
         progress.refresh_material_progress!
         quiz_unlocked = !quiz_was_unlocked && @lesson.lesson_materials_complete_for?(enrollment) && @lesson.questions.exists?
         progress_changed = progress.completion_percentage != percentage_before
+        lesson_completed = progress.completed?
       end
     end
 
@@ -161,7 +163,44 @@ class LessonMaterialsController < ApplicationController
         redirect_to course_lesson_path(@course, @lesson, anchor: "material-#{@lesson_material.id}"),
                     notice: t("lessons.flash.material_marked_complete", material: @lesson_material.title)
       end
-      format.json { render json: { acknowledged: true, quiz_unlocked: quiz_unlocked, progress_changed: progress_changed } }
+      format.json { render json: { acknowledged: true, quiz_unlocked: quiz_unlocked, progress_changed: progress_changed, lesson_completed: lesson_completed } }
+    end
+  end
+
+  def unacknowledge
+    authorize! :read, @lesson_material
+    enrollment = current_enrollment
+    raise CanCan::AccessDenied unless enrollment
+
+    lesson_completed = false
+    quiz_locked = false
+    progress_changed = false
+    progress = enrollment.progresses.find_or_create_by!(lesson: @lesson)
+    progress.with_lock do
+      # A completed lesson stays completed, so its materials stay done too.
+      lesson_completed = progress.completed?
+      ack = LessonMaterialAcknowledgement.find_by(lesson_material_id: @lesson_material.id, enrollment_id: enrollment.id)
+      if ack && !lesson_completed
+        authorize! :destroy, ack
+        quiz_was_unlocked = @lesson.lesson_materials_complete_for?(enrollment)
+        percentage_before = progress.completion_percentage
+        ack.destroy!
+        # Undoing a required material locks the quiz again, so the page has to show it locked.
+        quiz_locked = quiz_was_unlocked && !@lesson.lesson_materials_complete_for?(enrollment) && @lesson.questions.exists?
+        progress_changed = progress.completion_percentage != percentage_before
+      end
+    end
+
+    anchor = "material-#{@lesson_material.id}"
+    respond_to do |format|
+      if lesson_completed
+        message = t("lessons.flash.material_undo_unavailable", **helpers.terms)
+        format.html { redirect_to course_lesson_path(@course, @lesson, anchor: anchor), alert: message }
+        format.json { render json: { acknowledged: true, lesson_completed: true, error: message }, status: :unprocessable_entity }
+      else
+        format.html { redirect_to course_lesson_path(@course, @lesson, anchor: anchor), notice: t("lessons.flash.material_marked_incomplete", material: @lesson_material.title) }
+        format.json { render json: { acknowledged: false, quiz_locked: quiz_locked, progress_changed: progress_changed } }
+      end
     end
   end
 

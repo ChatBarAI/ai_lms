@@ -1,0 +1,15 @@
+-# Previous / Next through the course, for everyone who can see the lesson (enrolled or not, editors too).
+-# A locked lesson keeps its link but shows the padlock and opens the shared locked dialog, like the sidebar.
+- if @previous_lesson || @following_lesson
+  - link_class = "group flex min-w-0 max-w-full flex-col gap-0.5 rounded-lg border border-gray-200 bg-white px-4 py-3 transition-colors hover:border-indigo-400 hover:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 dark:hover:bg-indigo-950 sm:max-w-[48%]"
+  %nav.mt-8.flex.flex-wrap.items-stretch.gap-3.border-t.border-gray-200.pt-6.dark:border-gray-700{ "aria-label": t("lessons.show.lesson_nav", **terms) }
+    - [ [ @previous_lesson, :previous ], [ @following_lesson, :next ] ].each do |lesson, direction|
+      - next unless lesson
+      - locked_by = @locked_lessons[lesson.id]
+      = tag.a(**adjacent_lesson_link_attributes(lesson, direction, "#{link_class} #{direction == :next ? 'ml-auto items-end text-right' : 'items-start'}")) do
+        %span.text-xs.font-semibold.uppercase.tracking-wide.text-gray-500.group-hover:text-indigo-700
+          = direction == :previous ? t("lessons.show.previous_lesson", **terms) : t("lessons.show.next_lesson", **terms)
+        %span.inline-flex.max-w-full.items-center.gap-1.5.text-sm.font-medium.text-gray-900.dark:text-gray-100
+          - if locked_by
+            %span.shrink-0.text-amber-500= padlock_icon(label: t("locked.label"))
+          %span.truncate= lesson.title

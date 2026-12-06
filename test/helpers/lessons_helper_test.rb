@@ -180,4 +180,17 @@ class LessonsHelperTest < ActionView::TestCase
     assert_includes html, %(stroke-dashoffset="#{(circ / 2).round(2)}")
     assert_not_includes html, "non-scaling-stroke"
   end
+
+  test "material_engagement asks for video and ChatBar materials to be started" do
+    assert_equal :video, material_engagement(LessonMaterial.new(kind: :video_url, url: "https://youtu.be/Hla6u6WpRE0"))
+    assert_equal :video, material_engagement(LessonMaterial.new(kind: :video_url, url: "https://example.com/clip.mp4"))
+    assert_equal :chatbar, material_engagement(LessonMaterial.new(kind: :chatbar, chatbar_token: "role-play"))
+  end
+
+  test "material_engagement is nil when there is nothing on the page to start" do
+    assert_nil material_engagement(LessonMaterial.new(kind: :video_url, url: "https://example.com/watch/1"))
+    assert_nil material_engagement(LessonMaterial.new(kind: :video_upload))
+    assert_nil material_engagement(LessonMaterial.new(kind: :chatbar))
+    assert_nil material_engagement(LessonMaterial.new(kind: :html, body: "x"))
+  end
 end

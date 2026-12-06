@@ -1,7 +1,9 @@
 - total = questions.size
 .bg-white.border.border-gray-200.rounded-lg.p-2.sm:p-4.mb-6{ data: { controller: "quiz collapsible", expanded: (collapsed ? "false" : "true"), action: "collapsible:expanded->quiz#onExpanded collapsible:collapsed->quiz#onCollapsed", quiz_hide_progress_while_collapsed_value: (collapsed ? "true" : "false") } }
   .flex.items-center.justify-between
-    %h3.font-semibold= terms[:quiz]
+    %h3.flex.items-center.gap-2.font-semibold
+      = content_icon(:quiz, class_name: "text-indigo-600 dark:text-indigo-400")
+      %span= terms[:quiz]
     .flex.items-center.gap-2
       - if retry_mode
         %span.text-xs.font-medium.px-2.py-0.5.rounded-full.bg-amber-100.text-amber-700 Retry mode

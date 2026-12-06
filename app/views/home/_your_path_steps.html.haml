@@ -1,0 +1,84 @@
+-# locals: path (LearningPath). Subject → Course → Lesson → inside the lesson, each step a link.
+- course = path.course
+- lesson = path.next_lesson
+- show_subject = subjects_enabled? && path.subject
+- step_class = "group relative flex h-full flex-col rounded-lg border border-gray-200 bg-gray-50 p-4 transition hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800/60"
+- chip = "inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-900 dark:bg-amber-900/30 dark:text-amber-200"
+- label_class = "text-[11px] font-semibold uppercase tracking-wider text-amber-700"
+- arrow = capture do
+  .hidden.items-center.justify-center.text-xl.text-gray-300.lg:flex{ "aria-hidden": "true" } →
+
+%ol.mt-5.grid.grid-cols-1.gap-3{ class: show_subject ? "lg:grid-cols-[1fr_auto_1.3fr_auto_1.3fr_auto_1fr]" : "lg:grid-cols-[1.3fr_auto_1.3fr_auto_1fr]" }
+  - if show_subject
+    %li
+      = link_to subject_path(path.subject), class: step_class do
+        %span.inline-flex.items-center{ class: "gap-1.5 #{label_class}" }
+          = content_icon(:subject, size_class: "h-3.5 w-3.5")
+          = "1 · #{terms[:subject]}"
+        %span.mt-1.font-semibold.text-gray-900.group-hover:text-indigo-700.dark:text-gray-100= path.subject.name
+        %span.mt-auto.pt-2.text-xs.text-gray-500= t("home.your_path.see_all_in_subject", **terms)
+    %li.contents= arrow
+
+  %li
+    = link_to course_path(course), class: step_class do
+      %span.inline-flex.items-center{ class: "gap-1.5 #{label_class}" }
+        = content_icon(:course, size_class: "h-3.5 w-3.5")
+        = "#{show_subject ? 2 : 1} · #{terms[:course]}"
+      %span.mt-1.font-semibold.text-gray-900.group-hover:text-indigo-700.dark:text-gray-100= course.title
+      %span.mt-auto.pt-3
+        - if path.started?
+          %span.flex.items-center.justify-between.text-xs.text-gray-600.dark:text-gray-300
+            %span= t("home.your_path.lessons_done", done: path.completed_count, total: path.lessons.size, lessons_l: terms[:lessons_l])
+            %span.font-semibold= "#{path.percentage}%"
+          %span.mt-1.block.h-2.overflow-hidden.rounded-full.bg-gray-200.dark:bg-gray-700
+            %span.block.h-full.rounded-full.bg-emerald-500{ style: "width: #{path.percentage}%" }
+        - else
+          %span.text-xs.text-gray-500= t("learning_path.lessons_count", count: path.lessons.size, lessons_l: terms[:lessons_l])
+  %li.contents= arrow
+
+  %li
+    .flex.h-full.flex-col.rounded-lg.border-2.border-indigo-500.bg-indigo-50.p-4{ class: "dark:bg-indigo-950/40" }
+      %span.inline-flex.items-center{ class: "gap-1.5 #{label_class}" }
+        = content_icon(:lesson, size_class: "h-3.5 w-3.5")
+        = "#{show_subject ? 3 : 2} · #{t('home.your_path.next_lesson', lesson: terms[:lesson])}"
+      - if lesson
+        = link_to course_lesson_path(course, lesson), class: "mt-1 font-semibold text-indigo-950 hover:underline dark:text-indigo-100" do
+          = lesson.title
+        %span.text-xs.text-gray-600.dark:text-gray-300= t("home.your_path.lesson_n_of", n: path.next_lesson_number, total: path.lessons.size, lesson: terms[:lesson])
+      -# One dot per lesson: click any open one to jump there.
+      %ul.mt-3.flex.flex-wrap{ class: "gap-1.5", "aria-label": terms[:lessons] }
+        - path.lesson_states.each_with_index do |(item, state), index|
+          - tip = "#{index + 1}. #{item.title} — #{lesson_state_label(state)}"
+          %li
+            - if state == :locked
+              %span.flex.size-6.items-center.justify-center.rounded-full{ class: lesson_state_badge_class(state), title: tip }= lesson_state_badge_content(state, index + 1, label: tip)
+            - else
+              = link_to lesson_state_badge_content(state, index + 1), course_lesson_path(course, item), class: "flex size-6 items-center justify-center rounded-full text-[10px] font-bold transition hover:scale-125 #{lesson_state_badge_class(state)}", title: tip, "aria-label": tip, "aria-current": (state == :current ? "step" : nil)
+      - if lesson
+        = link_to course_lesson_path(course, lesson), class: "mt-4 inline-flex items-center justify-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700" do
+          = content_icon(:lesson, size_class: "h-4 w-4")
+          = path.started? && path.completed_count.positive? ? t("home.your_path.continue") : t("home.your_path.start")
+  %li.contents= arrow
+
+  %li
+    - if lesson
+      - materials = lesson.lesson_materials.size
+      - questions = lesson.questions.size
+      .flex.h-full.flex-col.rounded-lg.border.border-dashed.border-gray-300.p-4.dark:border-gray-600
+        %span.inline-flex.items-center{ class: "gap-1.5 #{label_class}" }
+          = content_icon(:materials, size_class: "h-3.5 w-3.5")
+          = "#{show_subject ? 4 : 3} · #{t('home.your_path.inside', lesson_l: terms[:lesson_l])}"
+        %ul.mt-2.flex.flex-wrap.gap-2
+          - if materials.positive?
+            %li{ class: chip }
+              = content_icon(:materials, size_class: "h-3.5 w-3.5")
+              = t("learning_path.materials", count: materials)
+          - if questions.positive?
+            %li{ class: chip }
+              = content_icon(:quiz, size_class: "h-3.5 w-3.5")
+              = t("learning_path.questions", count: questions)
+          - if lesson.cbai_token.present?
+            %li{ class: chip }
+              = content_icon(:ai_tutor, size_class: "h-3.5 w-3.5")
+              = t("learning_path.ai_tutor")
+        %p.mt-auto.pt-3.text-xs.text-gray-500= t("home.your_path.inside_hint")

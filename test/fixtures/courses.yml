@@ -1,4 +1,5 @@
 algebra:
+  lesson_layout: # existing courses: each lesson chooses (new courses default to slides)
   title: Algebra
   slug: algebra
   subject: math
@@ -8,6 +9,7 @@ algebra:
   public_access_enabled: true
 
 draft_course:
+  lesson_layout: # existing courses: each lesson chooses (new courses default to slides)
   title: Draft Course
   slug: draft-course
   subject: math
@@ -15,6 +17,7 @@ draft_course:
   description: Not published yet
 
 other_owner_course:
+  lesson_layout: # existing courses: each lesson chooses (new courses default to slides)
   title: Physics 101
   slug: physics-101
   subject: science
