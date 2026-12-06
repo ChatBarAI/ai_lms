@@ -45,6 +45,8 @@ en:
         password: "Password"
         password_confirmation: "Password confirmation"
         current_password: "Current password"
+        created_material_design_assets: "Design assets"
+        created_material_design_revisions: "Design revisions"
       site_setting:
         anam_sdk_version: "Anam SDK version"
         daily_sdk_version: "Daily SDK version"

@@ -27,6 +27,14 @@ class User < ApplicationRecord
   has_many :progresses, through: :enrollments
   has_many :ratings, dependent: :destroy
   has_many :certificates, dependent: :destroy
+  # Every users foreign key needs an association here, or deleting the user
+  # raises a foreign key error instead of being blocked by deletion_blocked?.
+  has_many :created_ai_model_configurations, class_name: "AiModelConfiguration",
+           foreign_key: :created_by_id, dependent: :nullify, inverse_of: :created_by
+  has_many :created_material_design_assets, class_name: "MaterialDesignAsset",
+           foreign_key: :created_by_id, dependent: :restrict_with_error, inverse_of: :created_by
+  has_many :created_material_design_revisions, class_name: "MaterialDesignRevision",
+           foreign_key: :created_by_id, dependent: :restrict_with_error, inverse_of: :created_by
 
   # True when a restrict_with_error association (purchases, entitlements, owned
   # courses, ...) would stop #destroy, so the account must be kept.

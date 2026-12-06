@@ -50,6 +50,8 @@ de:
         password: "Passwort"
         password_confirmation: "Passwortbestätigung"
         current_password: "Aktuelles Passwort"
+        created_material_design_assets: "Design-Assets"
+        created_material_design_revisions: "Design-Revisionen"
 
   delete_dialogs:
     course:
