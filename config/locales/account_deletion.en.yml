@@ -5,3 +5,4 @@ en:
     warning_with_certificates: "Deleting this account permanently deletes all its certificates, enrolments, learning progress and ratings. This cannot be undone."
     confirm: "Delete account"
     cancel: "Cancel"
+    blocked: "This account has purchase or course records that must be kept, so it can't be deleted here. Please contact an administrator to close it."

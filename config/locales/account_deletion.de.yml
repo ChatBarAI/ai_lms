@@ -5,3 +5,4 @@ de:
     warning_with_certificates: "Beim Löschen dieses Kontos werden alle zugehörigen Zertifikate, Einschreibungen, Lernfortschritte und Bewertungen dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden."
     confirm: "Konto löschen"
     cancel: "Abbrechen"
+    blocked: "Zu diesem Konto gibt es Kauf- oder Kursdaten, die aufbewahrt werden müssen. Es kann daher hier nicht gelöscht werden. Bitte wende dich an eine Administratorin oder einen Administrator, um es zu schließen."

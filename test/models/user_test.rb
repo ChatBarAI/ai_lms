@@ -219,4 +219,47 @@ class UserTest < ActiveSupport::TestCase
     assert_not user.valid?
     assert user.errors.where(:avatar).any?
   end
+
+  test "every foreign key to users has a User association that handles deletion" do
+    handled = User.reflect_on_all_associations(:has_many).reject(&:through_reflection?)
+                  .map { |a| [ a.klass.table_name, a.foreign_key.to_s ] }
+    connection = ActiveRecord::Base.connection
+
+    connection.tables.each do |table|
+      connection.foreign_keys(table).each do |fk|
+        next unless fk.to_table == "users" && fk.on_delete.nil?
+
+        assert_includes handled, [ table, fk.column ],
+          "#{table}.#{fk.column} references users without a User association, so deleting the user raises a foreign key error"
+      end
+    end
+  end
+
+  test "design revisions block deletion instead of raising a foreign key error" do
+    user = users(:other_student)
+    material = LessonMaterial.create!(lesson: lessons(:intro), title: "Designed material", kind: :raw_html_iframe,
+      raw_html_content: "<html><body>Material</body></html>")
+    material.material_design_revisions.create!(ai_model_configuration: ai_model_configuration_for_test,
+      created_by: user, request: "Improve the layout", status: "failed")
+
+    assert user.deletion_blocked?
+    assert_not user.destroy
+    assert User.exists?(user.id)
+  end
+
+  test "deleting a user keeps their AI model configurations without a creator" do
+    user = users(:other_student)
+    configuration = ai_model_configuration_for_test(created_by: user)
+
+    assert_not user.deletion_blocked?
+    assert user.destroy
+    assert_nil configuration.reload.created_by_id
+  end
+
+  private
+
+  def ai_model_configuration_for_test(**attributes)
+    AiModelConfiguration.create!(name: "Test model", provider: "openai", model: "test-model",
+      base_url: "https://api.openai.com/v1", api_key: "secret", **attributes)
+  end
 end
