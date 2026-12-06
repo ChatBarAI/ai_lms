@@ -15,7 +15,6 @@
       = "New question"
 
 = render "ai_generate", lesson: @lesson
-= render "ai_generate_unavailable", lesson: @lesson
 
 - if @questions.any?
   %ol.space-y-2{ data: { controller: "questions-sortable", "questions-sortable-url-value": reorder_course_lesson_questions_path(@course, @lesson) } }

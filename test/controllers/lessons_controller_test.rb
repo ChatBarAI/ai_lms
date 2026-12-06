@@ -534,6 +534,24 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_select 'input[type="checkbox"][name="lesson[remove_anam_api_key]"]', count: 0
   end
 
+  test "edit form shows the ChatBar AI key outside the tutor provider fields, whatever the tutor" do
+    lessons(:intro).update!(ai_tutor_provider: "anam", cbai_api_key: "saved-cbai-secret")
+    sign_in users(:instructor)
+
+    CbaiClient.stub(:new, Struct.new(:details).new({ "business_name" => "Algebra tutor" })) do
+      get edit_course_lesson_path(courses(:algebra), lessons(:intro))
+    end
+
+    assert_response :success
+    assert_select "fieldset#chatbar-ai-key" do
+      assert_select 'input[name="lesson[cbai_api_key]"][type="password"]'
+      assert_select '[data-chatbar-name-target="name"]', text: /Algebra tutor/
+      assert_select 'input[type="checkbox"][name="lesson[remove_cbai_api_key]"]'
+      assert_select "#chatbar-ai-key-hint", text: /AI marking/
+    end
+    assert_select '[data-ai-tutor-provider-target] input[name="lesson[cbai_api_key]"]', count: 0
+  end
+
   test "edit remains available when ChatBar name lookup fails" do
     lessons(:intro).update!(cbai_api_key: "saved-key")
     sign_in users(:instructor)
@@ -928,7 +946,7 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#manual-marking-reason", text: /no ChatBar AI API key/
-    assert_select "#manual-marking-reason a[href=?]", edit_course_lesson_path(courses(:algebra), lessons(:intro))
+    assert_select "#manual-marking-reason a[href=?]", edit_course_lesson_path(courses(:algebra), lessons(:intro), anchor: "chatbar-ai-key")
   end
 
   test "student sees awaiting manual marking without the staff hint" do

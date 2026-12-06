@@ -116,6 +116,7 @@ en:
     duplicate_certificate: "already has a certificate for this %{course_l}"
     per_lesson_summary: "Per-%{lesson_l} summary"
     tutor_display_hint: "Choose how the tutor opens, or disable it for this %{lesson_l}."
+    chatbar_key_purpose: "Turns on AI marking of free-text answers and AI question generation for this %{lesson_l}, whichever AI tutor you pick. With ChatBar AI as the tutor, it also powers the tutor."
     tutor_key_hint: "Provide the ChatBar AI API key to fetch the instance details automatically and save its token on this %{lesson_l}."
     manage_lessons: "Manage all %{lessons_l}"
     lessons_drag_title: "Drag to reorder"

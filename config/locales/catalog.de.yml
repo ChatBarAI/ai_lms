@@ -116,6 +116,7 @@ de:
     duplicate_certificate: "hat bereits ein Zertifikat für %{course}"
     per_lesson_summary: "Zusammenfassung je %{lesson}"
     tutor_display_hint: "Wähle, wie der Tutor geöffnet wird, oder deaktiviere ihn für %{lesson}."
+    chatbar_key_purpose: "Aktiviert die KI-Bewertung von Freitextantworten und die KI-Fragengenerierung für %{lesson}, unabhängig vom gewählten KI-Tutor. Ist ChatBar AI der Tutor, betreibt der Schlüssel auch den Tutor."
     tutor_key_hint: "Gib den ChatBar-AI-API-Schlüssel ein, um die Instanzdetails automatisch abzurufen und das Token für %{lesson} zu speichern."
     manage_lessons: "Alle %{lessons} verwalten"
     lessons_drag_title: "Zum Sortieren ziehen"

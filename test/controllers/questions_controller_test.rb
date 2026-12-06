@@ -208,27 +208,29 @@ class QuestionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav#lesson-breadcrumb [aria-current='page']", text: /Intro to Algebra/
   end
 
-  test "owner sees why AI generation is unavailable when the lesson has no ChatBar key" do
+  test "lesson without a ChatBar key still shows the generate form, and Generate opens the key dialog" do
     @lesson.update!(cbai_api_key: nil)
     sign_in users(:instructor)
 
     get course_lesson_questions_path(@course, @lesson)
 
     assert_response :success
-    assert_select "#ai-generate-unavailable", text: /Set a ChatBar AI API key/
-    assert_select "#ai-generate-unavailable", text: /marked manually/
-    assert_select "#ai-generate-unavailable a[href=?]", edit_course_lesson_path(@course, @lesson)
+    assert_select "textarea[name=?]", "question_generation_task[prompt]"
     assert_select "input[type=submit][value=?]", "Generate questions", count: 0
+    assert_select "button[type=button][data-action=?][data-status-modal-dialog-id-value=?]",
+                  "click->status-modal#open", "ai-generate-key-required", text: "Generate questions"
+    assert_select "#ai-generate-key-required.hidden[role=dialog]", text: /Set a ChatBar AI API key/
+    assert_select "#ai-generate-key-required a[href=?]", edit_course_lesson_path(@course, @lesson, anchor: "chatbar-ai-key")
   end
 
-  test "lesson with key shows the generate form and no unavailable panel" do
+  test "lesson with key submits the generate form and has no key dialog" do
     @lesson.update!(cbai_api_key: "k")
     sign_in users(:instructor)
 
     get course_lesson_questions_path(@course, @lesson)
 
     assert_select "input[type=submit][value=?]", "Generate questions"
-    assert_select "#ai-generate-unavailable", count: 0
+    assert_select "#ai-generate-key-required", count: 0
   end
 
   test "failed task error is shown in full" do
