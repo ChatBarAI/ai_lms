@@ -12,6 +12,9 @@ class ScoringCleanupJob < ApplicationJob
     enrollment = progress.enrollment
     lesson     = progress.lesson
 
+    # Key removed after submission: the instructor marks these by hand, so never zero them.
+    return if lesson.manual_marking?
+
     pending_count = QuestionAnswer
       .joins(:question)
       .where(enrollment_id: enrollment.id,

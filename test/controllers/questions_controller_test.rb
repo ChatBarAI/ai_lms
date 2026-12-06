@@ -207,4 +207,40 @@ class QuestionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav#lesson-breadcrumb a[href=?]", course_path(@course)
     assert_select "nav#lesson-breadcrumb [aria-current='page']", text: /Intro to Algebra/
   end
+
+  test "lesson without a ChatBar key still shows the generate form, and Generate opens the key dialog" do
+    @lesson.update!(cbai_api_key: nil)
+    sign_in users(:instructor)
+
+    get course_lesson_questions_path(@course, @lesson)
+
+    assert_response :success
+    assert_select "textarea[name=?]", "question_generation_task[prompt]"
+    assert_select "input[type=submit][value=?]", "Generate questions", count: 0
+    assert_select "button[type=button][data-action=?][data-status-modal-dialog-id-value=?]",
+                  "click->status-modal#open", "ai-generate-key-required", text: "Generate questions"
+    assert_select "#ai-generate-key-required.hidden[role=dialog]", text: /Set a ChatBar AI API key/
+    assert_select "#ai-generate-key-required a[href=?]", edit_course_lesson_path(@course, @lesson, anchor: "chatbar-ai-key")
+  end
+
+  test "lesson with key submits the generate form and has no key dialog" do
+    @lesson.update!(cbai_api_key: "k")
+    sign_in users(:instructor)
+
+    get course_lesson_questions_path(@course, @lesson)
+
+    assert_select "input[type=submit][value=?]", "Generate questions"
+    assert_select "#ai-generate-key-required", count: 0
+  end
+
+  test "failed task error is shown in full" do
+    @lesson.update!(cbai_api_key: "k")
+    message = "CBAI API error 422: selection_model and summary_model are required. Provide them in the request or set defaults on the CBAI."
+    @lesson.question_generation_tasks.create!(status: "failed", error_message: message)
+    sign_in users(:instructor)
+
+    get course_lesson_questions_path(@course, @lesson)
+
+    assert_select "span.text-red-600", text: message
+  end
 end

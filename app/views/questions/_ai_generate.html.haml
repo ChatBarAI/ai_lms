@@ -1,4 +1,7 @@
-- return unless lesson.cbai_api_key.present? && can?(:manage, lesson)
+- return unless can?(:manage, lesson)
+
+- key_missing = lesson.cbai_api_key.blank?
+- key_dialog_id = "ai-generate-key-required"
 
 - recent_tasks = lesson.question_generation_tasks.recent.limit(5)
 
@@ -38,8 +41,12 @@
                      {}, class: "w-full border border-gray-300 rounded px-3 py-2 bg-white text-sm"
 
     .flex.justify-end
-      = f.submit "Generate questions",
-                  class: "inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer transition-colors"
+      - generate_class = "inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer transition-colors"
+      - if key_missing
+        -# No key: the button explains what's needed instead of submitting (the controller still refuses a submit).
+        %button{ type: "button", class: generate_class, data: { controller: "status-modal", status_modal_dialog_id_value: key_dialog_id, action: "click->status-modal#open" }, aria: { haspopup: "dialog", controls: key_dialog_id } } Generate questions
+      - else
+        = f.submit "Generate questions", class: generate_class
 
   %details.mt-3.text-xs
     %summary.cursor-pointer.text-indigo-600.hover:text-indigo-800.font-medium Preview prompt template
@@ -60,7 +67,7 @@
               - if t.questions_created_count.to_i.positive?
                 = " · #{pluralize(t.questions_created_count, 'question')} added"
             - if t.error_message.present?
-              %span.text-red-600.truncate.ml-2{ title: t.error_message }= t.error_message.truncate(60)
+              %span.text-red-600.ml-2.break-words= t.error_message
           - if Rails.env.development? && (t.pending? || t.queued?)
             %li.mt-1
               %details.text-xs
@@ -98,3 +105,11 @@
         document.addEventListener("turbo:load", start);
         document.addEventListener("turbo:before-visit", function () { clearInterval(timer); }, { once: true });
       })();
+
+- if key_missing
+  - key_actions = capture do
+    = link_to "Add a ChatBar AI API key", edit_course_lesson_path(@course, lesson, anchor: "chatbar-ai-key"),
+              class: "px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700"
+  = render "shared/dialog", id: key_dialog_id, title: "ChatBar AI API key needed", kind: :alert, open: false,
+           actions: key_actions, close_label: t("common.cancel"),
+           body: "#{t("catalog_ui.question_api_key_required", **terms)} Generating questions uses ChatBar AI, so it needs this #{terms[:lesson_l]}'s API key."

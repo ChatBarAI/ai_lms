@@ -114,11 +114,26 @@ class CbaiClient
       when Net::HTTPSuccess
         res.body
       else
-        raise Error, "CBAI API error #{res.code}: #{res.body.to_s[0, 200]}"
+        raise Error, api_error_message(res)
       end
     end
   rescue SocketError, Errno::ECONNREFUSED, Errno::ETIMEDOUT, Net::OpenTimeout, Net::ReadTimeout => e
     raise Error, "CBAI API network error: #{e.class}: #{e.message}"
+  end
+
+  # ChatBar AI answers errors as {"error": "..."} or {"errors": [...]}; show that text, not raw JSON.
+  def api_error_message(res)
+    body = res.body.to_s
+    detail = begin
+      parsed = JSON.parse(body)
+      if parsed.is_a?(Hash)
+        error = parsed["error"]
+        (error.presence if error.is_a?(String)) || Array(parsed["errors"]).grep(String).join("; ").presence
+      end
+    rescue JSON::ParserError
+      nil
+    end
+    "CBAI API error #{res.code}: #{(detail || body)[0, 300]}"
   end
 
 
@@ -144,7 +159,7 @@ class CbaiClient
         raise Error, "Too many redirects" if redirects_left <= 0
         get(build_uri(URI.parse(res["Location"]).request_uri), redirects_left: redirects_left - 1)
       else
-        raise Error, "CBAI API error #{res.code}: #{res.body.to_s[0, 200]}"
+        raise Error, api_error_message(res)
       end
     end
   end

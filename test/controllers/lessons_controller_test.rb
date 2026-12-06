@@ -534,6 +534,24 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_select 'input[type="checkbox"][name="lesson[remove_anam_api_key]"]', count: 0
   end
 
+  test "edit form shows the ChatBar AI key outside the tutor provider fields, whatever the tutor" do
+    lessons(:intro).update!(ai_tutor_provider: "anam", cbai_api_key: "saved-cbai-secret")
+    sign_in users(:instructor)
+
+    CbaiClient.stub(:new, Struct.new(:details).new({ "business_name" => "Algebra tutor" })) do
+      get edit_course_lesson_path(courses(:algebra), lessons(:intro))
+    end
+
+    assert_response :success
+    assert_select "fieldset#chatbar-ai-key" do
+      assert_select 'input[name="lesson[cbai_api_key]"][type="password"]'
+      assert_select '[data-chatbar-name-target="name"]', text: /Algebra tutor/
+      assert_select 'input[type="checkbox"][name="lesson[remove_cbai_api_key]"]'
+      assert_select "#chatbar-ai-key-hint", text: /AI marking/
+    end
+    assert_select '[data-ai-tutor-provider-target] input[name="lesson[cbai_api_key]"]', count: 0
+  end
+
   test "edit remains available when ChatBar name lookup fails" do
     lessons(:intro).update!(cbai_api_key: "saved-key")
     sign_in users(:instructor)
@@ -915,6 +933,33 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_not_nil attempt
     assert attempt.pending?
     assert_nil attempt.score
+  end
+
+  test "owner viewing a manual-marking lesson is told why AI marking is off" do
+    lessons(:intro).update!(cbai_api_key: nil)
+    questions(:intro_q1).update!(kind: :free_text)
+    enrollment = Enrollment.create!(user: users(:instructor), course: courses(:algebra), role: 0, enrolled_at: Time.current)
+    QuestionAnswer.create!(enrollment: enrollment, question: questions(:intro_q1), answer_text: "my answer")
+    sign_in users(:instructor)
+
+    get course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    assert_select "#manual-marking-reason", text: /no ChatBar AI API key/
+    assert_select "#manual-marking-reason a[href=?]", edit_course_lesson_path(courses(:algebra), lessons(:intro), anchor: "chatbar-ai-key")
+  end
+
+  test "student sees awaiting manual marking without the staff hint" do
+    lessons(:intro).update!(cbai_api_key: nil)
+    questions(:intro_q1).update!(kind: :free_text)
+    QuestionAnswer.create!(enrollment: enrollments(:student_in_algebra), question: questions(:intro_q1), answer_text: "my answer")
+    sign_in users(:student)
+
+    get course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    assert_includes response.body, "Awaiting manual marking"
+    assert_select "#manual-marking-reason", count: 0
   end
 
   test "lesson sidebar thumbnails keep the 728x320 upload shape" do
