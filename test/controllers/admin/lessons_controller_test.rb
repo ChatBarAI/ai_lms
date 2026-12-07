@@ -55,6 +55,21 @@ class Admin::LessonsControllerTest < ActionDispatch::IntegrationTest
     post reorder_admin_course_lessons_path(course), params: { ids: ids }, as: :json
     assert_response :no_content
     assert_equal ids, course.lessons.order(:position).pluck(:id)
+    assert_equal [ 1, 2, 3 ], course.lessons.pluck(:position)
+  end
+
+  test "partial reorder retains omitted lessons and ignores repeated or foreign ids" do
+    sign_in users(:admin)
+    course = courses(:algebra)
+    other = lessons(:physics_lesson)
+    post reorder_admin_course_lessons_path(course), params: {
+      ids: [ other.id, lessons(:advanced).id, lessons(:advanced).id ]
+    }, as: :json
+
+    assert_response :no_content
+    assert_equal [ lessons(:advanced).id, lessons(:intro).id, lessons(:draft_lesson).id ], course.lessons.pluck(:id)
+    assert_equal [ 1, 2, 3 ], course.lessons.pluck(:position)
+    assert_equal 1, other.reload.position
   end
 
   test "reorder ignores lessons from other courses" do

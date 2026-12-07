@@ -37,7 +37,7 @@ class Course < ApplicationRecord
   belongs_to :subject, optional: true
   belongs_to :owner, class_name: "User"
 
-  has_many :lessons, -> { order(:position) }, dependent: :destroy
+  has_many :lessons, -> { order(:position, :id) }, dependent: :destroy
   has_many :enrollments, dependent: :destroy
   has_many :students, through: :enrollments, source: :user
   has_many :taggings, as: :taggable, dependent: :destroy

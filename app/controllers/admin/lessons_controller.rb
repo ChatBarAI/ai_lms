@@ -8,11 +8,13 @@ class Admin::LessonsController < Admin::BaseController
 
   # Drag-to-reorder from the index. Ids from other courses are ignored.
   def reorder
-    ids = Array(params[:ids]).map(&:to_i)
-    lessons = @course.lessons.where(id: ids).index_by(&:id)
-    Lesson.transaction do
-      ids.each_with_index do |id, idx|
-        lessons[id]&.update_column(:position, idx + 1)
+    ids = Array(params[:ids]).map(&:to_i).uniq
+    @course.with_lock do
+      lessons = @course.lessons.reload.index_by(&:id)
+      # Keep omitted lessons (e.g. added since the table loaded) after the requested order.
+      ordered_ids = (ids & lessons.keys) + (lessons.keys - ids)
+      ordered_ids.each_with_index do |id, idx|
+        lessons.fetch(id).update_column(:position, idx + 1)
       end
     end
     head :no_content

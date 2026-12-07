@@ -30,6 +30,7 @@ class Lesson < ApplicationRecord
 
   validates :title, presence: true
   validates :position, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :position, uniqueness: { scope: :course_id }
   validates :pass_mark, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }, allow_nil: true
   validates :duration_minutes, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validates :free_text_pass_level, numericality: { only_integer: true, in: 1..10 }

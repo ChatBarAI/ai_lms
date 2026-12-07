@@ -126,6 +126,7 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
 
   test "completed lesson links to the next published lesson in course order" do
     progresses(:student_intro).update!(status: :completed)
+    lessons(:advanced).update!(position: 4)
     lessons(:draft_lesson).update!(position: 2)
     lessons(:advanced).update!(position: 3)
     sign_in users(:student)
@@ -504,6 +505,32 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     created = Lesson.order(:id).last
     assert_redirected_to course_lesson_path(courses(:algebra), created)
     assert_equal 4, created.position
+  end
+
+  test "create shows an error when another lesson has the position" do
+    sign_in users(:instructor)
+
+    assert_no_difference "Lesson.count" do
+      post course_lessons_path(courses(:algebra)), params: {
+        lesson: { title: "Duplicate position", position: lessons(:intro).position }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "li", text: "Position has already been taken"
+  end
+
+  test "update rejects a duplicate position and preserves the saved order" do
+    sign_in users(:instructor)
+    lesson = lessons(:advanced)
+
+    patch course_lesson_path(courses(:algebra), lesson), params: {
+      lesson: { position: lessons(:intro).position }
+    }
+
+    assert_response :unprocessable_entity
+    assert_select "li", text: "Position has already been taken"
+    assert_equal 2, lesson.reload.position
   end
 
   test "edit form masks saved ChatBar and Anam keys" do

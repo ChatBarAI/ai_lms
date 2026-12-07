@@ -22,6 +22,29 @@ class LessonTest < ActiveSupport::TestCase
     assert_not l.valid?
   end
 
+  test "position must be unique within a course including draft lessons" do
+    lesson = courses(:algebra).lessons.build(title: "Another lesson", position: lessons(:draft_lesson).position)
+
+    assert_not lesson.valid?
+    assert_includes lesson.errors[:position], "has already been taken"
+  end
+
+  test "position can be reused in another course and retained when editing" do
+    assert_equal lessons(:intro).position, lessons(:physics_lesson).position
+    assert lessons(:physics_lesson).valid?
+    assert lessons(:intro).update(title: "Updated title")
+  end
+
+  test "existing duplicates must be corrected on their next save" do
+    lesson = lessons(:advanced)
+    lesson.update_columns(position: lessons(:intro).position)
+
+    assert_not lesson.update(title: "Edited lesson")
+    assert_includes lesson.errors[:position], "has already been taken"
+    assert_equal lessons(:intro).position, lesson.reload.position
+    assert lesson.update(position: 10)
+  end
+
   test "published? checks published_at" do
     assert lessons(:intro).published?
     assert_not lessons(:draft_lesson).published?
