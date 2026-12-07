@@ -92,4 +92,14 @@ class RatingsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to root_path
   end
+
+  test "create is blocked when the course rates only itself" do
+    courses(:algebra).update!(rating_mode: "course")
+    sign_in users(:other_student)
+
+    assert_no_difference -> { Rating.count } do
+      post course_lesson_ratings_path(courses(:algebra), lessons(:intro)), params: { rating: { stars: 4 } }
+    end
+    assert_match "disabled", flash[:alert]
+  end
 end

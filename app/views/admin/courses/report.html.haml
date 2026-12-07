@@ -26,12 +26,15 @@
   = render "shared/marking_alert", summary: { answers: manual_pending.sum, lessons: manual_pending.size }, path: learning_marking_queue_path
 
 -# Headline numbers
-.grid.grid-cols-1.gap-3.mb-6.sm:grid-cols-2.lg:grid-cols-5
+.grid.grid-cols-1.gap-3.mb-6.sm:grid-cols-2{ class: (@show_course_rating && @show_lesson_rating ? "lg:grid-cols-3 xl:grid-cols-6" : "lg:grid-cols-5") }
   = report_stat_tile icon: :students, tone: :sky, label: t("reports.course.stats.enrolled"), value: number_with_delimiter(@enrollment_count), hint: t("reports.course.stats.enrolled_hint")
   = report_stat_tile icon: :in_progress, tone: :indigo, label: t("reports.course.stats.active"), value: number_with_delimiter(@active_learners), hint: t("reports.course.stats.active_hint", **terms)
   = report_stat_tile icon: :completed, tone: :emerald, label: t("reports.course.stats.completion"), value: report_percent(@completion_rate), percent: @completion_rate, hint: t("reports.course.stats.completion_hint", **terms)
   = report_stat_tile icon: :quiz_feedback, tone: :indigo, label: t("reports.course.stats.score"), value: report_number(@average_score), percent: @average_score, hint: t("reports.course.stats.score_hint", **terms)
-  = report_stat_tile icon: :rating, tone: :amber, label: t("reports.course.stats.rating"), value: report_number(@average_rating, precision: 2), percent: (@average_rating && @average_rating * 20), hint: t("reports.course.stats.rating_hint", **terms)
+  - if @show_course_rating
+    = report_stat_tile icon: :rating, tone: :amber, label: t("reports.course.stats.course_rating", **terms), value: report_number(@average_course_rating, precision: 2), percent: (@average_course_rating && @average_course_rating * 20), hint: t("reports.course.stats.course_rating_hint", count: @course_ratings_count, **terms)
+  - if @show_lesson_rating
+    = report_stat_tile icon: :rating, tone: :amber, label: (@show_course_rating ? t("reports.course.stats.lesson_rating", **terms) : t("reports.course.stats.rating")), value: report_number(@average_rating, precision: 2), percent: (@average_rating && @average_rating * 20), hint: t("reports.course.stats.rating_hint", **terms)
 
 -# Trends
 .grid.grid-cols-1.gap-4.mb-6.lg:grid-cols-2.lg:items-start
@@ -116,6 +119,21 @@
                   = t("reports.course.lessons.report")
   - else
     %p{ class: report_empty_class }= t("reports.course.lessons.empty", **terms)
+
+- if @show_course_rating
+  %section{ class: "#{report_card_class} mb-6 overflow-hidden" }
+    = report_card_heading :rating, t("reports.course.stats.course_comments", **terms)
+    - if @recent_course_comments.any?
+      %ul.divide-y.divide-gray-200.dark:divide-gray-700
+        - @recent_course_comments.each do |r|
+          %li.px-5.py-3.text-sm
+            .flex.justify-between.gap-2
+              %span.font-semibold.text-gray-900.break-all= learning_report_user(r.user)
+              - if r.stars
+                %span.font-semibold.text-amber-700 #{r.stars}★
+            .mt-1.text-gray-800= r.comment
+    - else
+      %p{ class: report_empty_class }= t("reports.course.stats.no_course_comments")
 
 -# Top students
 %section{ class: "#{report_card_class} overflow-hidden" }

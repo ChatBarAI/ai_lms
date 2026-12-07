@@ -57,12 +57,22 @@
 
     .bg-white.border.border-gray-200.rounded
       .px-4.py-2.border-b.border-gray-100.font-semibold Ratings given
-      - if @ratings_given.any?
+      - if @course_ratings_given.any? || @ratings_given.any?
         %ul.divide-y.divide-gray-100
+          - @course_ratings_given.each do |r|
+            %li.px-4.py-2.text-sm.flex.justify-between.gap-3
+              %span.min-w-0
+                %span.mr-1.inline-flex.items-center.rounded-full.bg-indigo-50.px-2.py-0.5.text-xs.font-medium.text-indigo-700= terms[:course]
+                = link_to r.course.title, admin_course_path(r.course), class: "hover:underline"
+              - if r.stars
+                %span.text-amber-600.shrink-0 #{r.stars}★
           - @ratings_given.each do |r|
-            %li.px-4.py-2.text-sm.flex.justify-between
-              %span= r.lesson&.title
-              %span.text-amber-600 #{r.stars}★
+            %li.px-4.py-2.text-sm.flex.justify-between.gap-3
+              %span.min-w-0
+                %span.mr-1.inline-flex.items-center.rounded-full.bg-gray-100.px-2.py-0.5.text-xs.font-medium.text-gray-700= terms[:lesson]
+                = r.lesson&.title
+              - if r.stars
+                %span.text-amber-600.shrink-0 #{r.stars}★
       - else
         .px-4.py-3.text-sm.text-gray-500 No ratings yet.
 

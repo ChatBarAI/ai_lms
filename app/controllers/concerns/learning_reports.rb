@@ -12,7 +12,16 @@ module LearningReports
     @active_learners = @course.active_learners_count
     @completion_rate = @course.completion_rate
     @average_score = @course.average_score
-    @average_rating = @course.average_rating
+    @average_rating = @course.average_lesson_rating
+    # Course ratings are reported apart from lesson ratings, so "both" mode keeps the two readable.
+    @show_course_rating = @course.course_ratings_on? || @course.course_ratings.exists?
+    @show_lesson_rating = @course.lesson_ratings_on? || @average_rating.present? || !@show_course_rating
+    if @show_course_rating
+      @average_course_rating = @course.average_course_rating
+      @course_ratings_count = @course.course_ratings.where.not(stars: nil).count
+      @recent_course_comments = @course.course_ratings.where.not(comment: [ nil, "" ])
+                                       .includes(:user).order(created_at: :desc).limit(10)
+    end
 
     @enrollments_per_week = enrollments.where(enrolled_at: 12.weeks.ago..).group_by_week(:enrolled_at).count
     @completions_per_week = progresses.completed.where(completed_at: 12.weeks.ago..).group_by_week(:completed_at).count

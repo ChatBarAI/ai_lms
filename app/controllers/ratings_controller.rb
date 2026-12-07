@@ -44,7 +44,7 @@ class RatingsController < ApplicationController
   end
 
   def ensure_ratings_enabled!
-    return if @lesson.ratings_enabled?
+    return if @lesson.lesson_rating_open?
 
     redirect_to course_lesson_path(@lesson.course, @lesson), alert: t("ratings.flash.disabled", **helpers.terms)
   end

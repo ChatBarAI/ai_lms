@@ -1,0 +1,18 @@
+-# Locals: course, user_rating (the student's CourseRating, or nil)
+#course-rating.bg-white.border.border-gray-200.rounded-lg.p-4.mb-6
+  %h3.flex.items-center.gap-2.font-semibold.mb-1
+    = content_icon(:rating, class_name: "text-indigo-600 dark:text-indigo-400")
+    %span= t("catalog_ui.rate_course", **terms)
+  %p.text-xs.text-gray-500.mb-3= t("catalog_ui.rate_course_hint", **terms)
+  - rating = user_rating || CourseRating.new
+  = form_with model: rating, url: course_rating_path(course), method: (rating.persisted? ? :patch : :post), local: true, class: "space-y-3" do |f|
+    .flex.items-start.gap-3
+      .flex.flex-col.gap-1.shrink-0
+        = f.label :stars, "Stars (optional)", class: "block text-sm font-medium"
+        = f.select :stars, (1..5).map { |n| [ "#{n} ★", n ] }, { include_blank: "—" }, class: "border border-gray-300 rounded px-2 py-1"
+      .flex-1
+        = f.label :comment, "Comment (optional)", class: "block text-sm font-medium mb-1"
+        = f.text_area :comment, rows: 1, class: "w-full border border-gray-300 rounded px-3 py-2"
+    = f.submit (rating.persisted? ? "Update rating" : "Submit rating"), class: "w-full px-3 py-1.5 rounded bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer text-sm mt-3"
+  - if rating.persisted?
+    = button_to "Remove rating", course_rating_path(course), method: :delete, data: { turbo_confirm: "Remove your rating?" }, class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 hover:bg-red-200 cursor-pointer transition-colors border-0 mt-3"

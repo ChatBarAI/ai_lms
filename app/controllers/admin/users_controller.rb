@@ -13,6 +13,7 @@ class Admin::UsersController < Admin::BaseController
   def show
     @enrollments = @user.enrollments.includes(course: :lessons).order(enrolled_at: :desc)
     @ratings_given = @user.ratings.includes(:lesson).order(created_at: :desc).limit(20)
+    @course_ratings_given = @user.course_ratings.includes(:course).order(created_at: :desc).limit(20)
     @recent_completions = Progress.where(enrollment_id: @user.enrollments.select(:id))
                                   .completed
                                   .includes(:lesson)
@@ -142,6 +143,8 @@ class Admin::UsersController < Admin::BaseController
           u.certificates_earned.to_i,
           u.ratings_given.to_i,
           u.avg_rating_given&.to_f&.round(2),
+          u.course_ratings_given.to_i,
+          u.avg_course_rating_given&.to_f&.round(2),
           u.sign_in_count.to_i,
           u.current_sign_in_ip,
           u.locked_at&.iso8601,
@@ -196,6 +199,7 @@ class Admin::UsersController < Admin::BaseController
       .left_joins(:organization)
       .joins(progress_stats_join_sql)
       .joins(ratings_stats_join_sql)
+      .joins(course_ratings_stats_join_sql)
       .joins(certificate_stats_join_sql)
       .select(export_select_clause)
   end
@@ -218,6 +222,8 @@ class Admin::UsersController < Admin::BaseController
       certificates_earned
       ratings_given
       avg_rating_given
+      course_ratings_given
+      avg_course_rating_given
       sign_in_count
       current_sign_in_ip
       locked_at
@@ -253,6 +259,8 @@ class Admin::UsersController < Admin::BaseController
       COALESCE(cert_stats.certificates_earned, 0) AS certificates_earned,
       COALESCE(rating_stats.ratings_given, 0) AS ratings_given,
       rating_stats.avg_rating_given AS avg_rating_given,
+      COALESCE(course_rating_stats.course_ratings_given, 0) AS course_ratings_given,
+      course_rating_stats.avg_course_rating_given AS avg_course_rating_given,
       GREATEST(users.last_sign_in_at, progress_stats.last_progress_at) AS last_activity_at
     SQL
   end
@@ -288,6 +296,19 @@ class Admin::UsersController < Admin::BaseController
         FROM ratings
         GROUP BY ratings.user_id
       ) rating_stats ON rating_stats.user_id = users.id
+    SQL
+  end
+
+  def course_ratings_stats_join_sql
+    <<~SQL.squish
+      LEFT JOIN (
+        SELECT
+          course_ratings.user_id AS user_id,
+          COUNT(course_ratings.id) AS course_ratings_given,
+          AVG(course_ratings.stars) FILTER (WHERE course_ratings.stars IS NOT NULL) AS avg_course_rating_given
+        FROM course_ratings
+        GROUP BY course_ratings.user_id
+      ) course_rating_stats ON course_rating_stats.user_id = users.id
     SQL
   end
 

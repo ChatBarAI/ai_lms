@@ -1,2 +1,5 @@
-- if @enrollment && @progress.completed? && @lesson.ratings_enabled?
+- if @enrollment && @progress.completed? && @lesson.lesson_rating_open?
   = render "lessons/rating_form", lesson: @lesson, user_rating: @user_rating
+-# The course rating appears in a lesson once, when the student has just completed the course; afterwards it is on the course page.
+- if @enrollment && @course.course_ratings_on? && course_completed?(@course) && !current_user.course_ratings.exists?(course: @course)
+  = render "course_ratings/form", course: @course, user_rating: nil

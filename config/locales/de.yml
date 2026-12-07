@@ -483,6 +483,8 @@ de:
       updated: "Bewertung aktualisiert."
       removed: "Bewertung entfernt."
       disabled: "Bewertungen für %{lesson} sind deaktiviert."
+      course_disabled: "Bewertungen für %{course} sind deaktiviert."
+      course_not_completed: "Du kannst %{course} bewerten, sobald du es abgeschlossen hast."
 
   progresses:
     flash:

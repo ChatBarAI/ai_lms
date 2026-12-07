@@ -1,5 +1,6 @@
 algebra:
   lesson_layout: # existing courses: each lesson chooses (new courses default to slides)
+  rating_mode: lessons # existing courses: lesson ratings (new courses default to course)
   title: Algebra
   slug: algebra
   subject: math
@@ -10,6 +11,7 @@ algebra:
 
 draft_course:
   lesson_layout: # existing courses: each lesson chooses (new courses default to slides)
+  rating_mode: lessons # existing courses: lesson ratings (new courses default to course)
   title: Draft Course
   slug: draft-course
   subject: math
@@ -18,6 +20,7 @@ draft_course:
 
 other_owner_course:
   lesson_layout: # existing courses: each lesson chooses (new courses default to slides)
+  rating_mode: lessons # existing courses: lesson ratings (new courses default to course)
   title: Physics 101
   slug: physics-101
   subject: science

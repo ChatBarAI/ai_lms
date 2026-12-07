@@ -25,5 +25,5 @@
           - if enrollment.fully_completed?
             = link_to "Download Certificate", course_certificate_path(course), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-600 text-white hover:bg-green-700 transition-colors"
 
-  - if progress.completed? && lesson.ratings_enabled?
+  - if progress.completed? && lesson.lesson_rating_open?
     = render "lessons/rating_form", lesson: lesson, user_rating: user_rating

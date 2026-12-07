@@ -39,6 +39,7 @@ class Course < ApplicationRecord
 
   has_many :lessons, -> { order(:position, :id) }, dependent: :destroy
   has_many :enrollments, dependent: :destroy
+  has_many :course_ratings, dependent: :destroy
   has_many :students, through: :enrollments, source: :user
   has_many :taggings, as: :taggable, dependent: :destroy
   has_many :tags, through: :taggings
@@ -64,6 +65,11 @@ class Course < ApplicationRecord
   # Lesson layout for every lesson in the course; nil lets each lesson choose (see Lesson#effective_lesson_layout).
   normalizes :lesson_layout, with: ->(value) { value.presence }
   validates :lesson_layout, inclusion: { in: Lesson::LESSON_LAYOUTS }, allow_nil: true
+
+  # Who students rate: the course once they complete it, each lesson (where the lesson's own
+  # switch is on), both, or nothing.
+  RATING_MODES = %w[course lessons both none].freeze
+  validates :rating_mode, inclusion: { in: RATING_MODES }
   validates :slug, presence: true, uniqueness: true,
                    format: { with: /\A[a-z0-9-]+\z/ }, if: -> { title.present? }
 
@@ -127,6 +133,8 @@ class Course < ApplicationRecord
     avg_score
     avg_rating
     ratings_count
+    avg_course_rating
+    course_ratings_count
     certificates_issued
     last_enrollment_at
     last_completion_at
@@ -234,7 +242,21 @@ class Course < ApplicationRecord
     progresses.where.not(score: nil).average(:score)&.round(1)
   end
 
-  def average_rating
+  def course_ratings_on?
+    rating_mode.in?(%w[course both])
+  end
+
+  def lesson_ratings_on?
+    rating_mode.in?(%w[lessons both])
+  end
+
+  # Average of the ratings students gave the course itself.
+  def average_course_rating
+    course_ratings.average(:stars)&.round(2)
+  end
+
+  # Average of the ratings students gave this course's lessons.
+  def average_lesson_rating
     Rating.where(lesson_id: lessons.select(:id)).average(:stars)&.round(2)
   end
 
@@ -249,6 +271,7 @@ class Course < ApplicationRecord
       .joins(enrollment_stats_join_sql)
       .joins(progress_stats_join_sql)
       .joins(rating_stats_join_sql)
+      .joins(course_rating_stats_join_sql)
       .joins(certificate_stats_join_sql)
       .select(export_select_clause)
       .order(created_at: :desc)
@@ -294,6 +317,8 @@ class Course < ApplicationRecord
       course.avg_score&.to_f&.round(1),
       course.avg_rating&.to_f&.round(2),
       course.ratings_count.to_i,
+      course.avg_course_rating&.to_f&.round(2),
+      course.course_ratings_count.to_i,
       course.certificates_issued.to_i,
       course.last_enrollment_at&.iso8601,
       course.last_completion_at&.iso8601
@@ -324,6 +349,8 @@ class Course < ApplicationRecord
       progress_stats.last_completion_at AS last_completion_at,
       COALESCE(rating_stats.ratings_count, 0) AS ratings_count,
       rating_stats.avg_rating AS avg_rating,
+      COALESCE(course_rating_stats.course_ratings_count, 0) AS course_ratings_count,
+      course_rating_stats.avg_course_rating AS avg_course_rating,
       COALESCE(cert_stats.certificates_issued, 0) AS certificates_issued
     SQL
   end
@@ -386,6 +413,19 @@ class Course < ApplicationRecord
         LEFT JOIN ratings ON ratings.lesson_id = lessons.id
         GROUP BY lessons.course_id
       ) rating_stats ON rating_stats.course_id = courses.id
+    SQL
+  end
+
+  def self.course_rating_stats_join_sql
+    <<~SQL.squish
+      LEFT JOIN (
+        SELECT
+          course_ratings.course_id AS course_id,
+          COUNT(course_ratings.id) AS course_ratings_count,
+          AVG(course_ratings.stars) FILTER (WHERE course_ratings.stars IS NOT NULL) AS avg_course_rating
+        FROM course_ratings
+        GROUP BY course_ratings.course_id
+      ) course_rating_stats ON course_rating_stats.course_id = courses.id
     SQL
   end
 

@@ -16,6 +16,11 @@ de:
         score_hint: "Über alle bewerteten Versuche: %{quiz_l}."
         rating: "Durchschnittliche Bewertung"
         rating_hint: "Von 5, über alle %{lessons_l}."
+        course_rating: "Bewertung: %{course}"
+        course_rating_hint: "Von 5, aus %{count} Bewertungen nach Abschluss."
+        lesson_rating: "Bewertung: %{lesson}"
+        course_comments: "Neueste Kommentare zu %{course}"
+        no_course_comments: "Noch keine Kommentare."
       charts:
         enrolments: "Einschreibungen pro Woche"
         completions: "Abschlüsse pro Woche: %{lesson}"

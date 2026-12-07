@@ -109,8 +109,16 @@
         = toggle_switch_field f, :retry_incorrect_only,
             label: "Enable retry mode"
       %div.flex-1
+        -# When the course turns lesson ratings off, the switch is shown off and read-only (a disabled field is not submitted).
+        - ratings_off_by_course = course && !course.lesson_ratings_on?
         = toggle_switch_field f, :ratings_enabled,
-            label: t("catalog_ui.lesson_ratings", **terms)
+            label: t("catalog_ui.lesson_ratings", **terms),
+            checkbox_options: (ratings_off_by_course ? { checked: false, disabled: true } : {})
+        - if ratings_off_by_course
+          %p.mt-1.text-xs.text-gray-500
+            = t("catalog_ui.lesson_ratings_off_by_course", **terms)
+            - if can?(:update, course)
+              = link_to t("catalog_ui.lesson_layout_change_in_course", **terms), edit_course_path(course), class: "text-indigo-600 hover:underline"
       %div.flex-1{:title => "Free-text pass level (1 easy/relaxed markeing to 10 hard/exact marking)"}
         = f.label :free_text_pass_level, "Free-text pass level", class: "block text-sm font-medium mb-1"
         = f.number_field :free_text_pass_level, min: 1, max: 10, title: "Minimum AI score (out of 10) for a free-text answer to count as correct in retry mode. Default 6.", class: "w-full border border-gray-300 rounded px-3 h-10"
