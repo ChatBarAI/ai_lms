@@ -201,6 +201,8 @@ class Admin::CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_includes headers, "not_started_progresses"
     assert_includes headers, "avg_score"
     assert_includes headers, "avg_rating"
+    assert_includes headers, "avg_course_rating"
+    assert_includes headers, "course_ratings_count"
     assert_includes headers, "certificates_issued"
 
     row = csv.find { |r| r["slug"] == "algebra" }
@@ -221,6 +223,7 @@ class Admin::CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "77.5", row["avg_score"]
     assert_equal "4.5", row["avg_rating"]
     assert_equal "2", row["ratings_count"]
+    assert_equal "0", row["course_ratings_count"]
     assert_equal "1", row["certificates_issued"]
     assert row["last_enrollment_at"].present?
     assert row["last_completion_at"].present?

@@ -351,4 +351,26 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     patch course_path(courses(:algebra)), params: { course: { lesson_layout: "" } }
     assert_nil courses(:algebra).reload.lesson_layout
   end
+
+  test "new course form rates the course and the owner can change the rating mode" do
+    sign_in users(:instructor)
+
+    get new_course_path
+    assert_select "select[name='course[rating_mode]'] option[selected][value='course']"
+
+    patch course_path(courses(:algebra)), params: { course: { rating_mode: "both" } }
+    assert_equal "both", courses(:algebra).reload.rating_mode
+  end
+
+  test "course report shows course and lesson ratings separately in both mode" do
+    courses(:algebra).update!(rating_mode: "both")
+    CourseRating.create!(user: users(:student), course: courses(:algebra), stars: 3, comment: "Solid course")
+    sign_in users(:instructor)
+
+    get report_course_path(courses(:algebra))
+    assert_response :success
+    assert_match "Course rating", response.body
+    assert_match "Lesson rating", response.body
+    assert_match "Solid course", response.body
+  end
 end

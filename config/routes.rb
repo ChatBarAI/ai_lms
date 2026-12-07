@@ -34,6 +34,7 @@ Rails.application.routes.draw do
 
   resources :courses do
     resources :purchases, only: :create
+    resource :rating, controller: "course_ratings", only: [ :create, :update, :destroy ]
     post "chatbar_name", to: "chatbar_names#create", as: :chatbar_name
     member do
       get :report

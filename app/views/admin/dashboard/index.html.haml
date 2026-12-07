@@ -39,9 +39,16 @@
     %h2.font-semibold.mb-2= t("catalog_ui.top_courses", **terms)
     = svg_chart @top_courses_by_enrollment, type: :bar, color: "#f59e0b"
 
-.bg-white.border.border-gray-200.rounded-xl.shadow-sm.p-5
-  %h2.font-semibold.mb-2= t("catalog_ui.top_lessons", **terms)
-  - if @top_rated_lessons.any?
-    = svg_chart @top_rated_lessons.transform_values { |v| v.to_f.round(2) }, type: :bar, color: "#ef4444", max: 5
-  - else
-    .text-sm.text-gray-500 No ratings yet.
+.grid.grid-cols-1.gap-4.lg:grid-cols-2
+  .bg-white.border.border-gray-200.rounded-xl.shadow-sm.p-5
+    %h2.font-semibold.mb-2= t("catalog_ui.top_rated_courses", **terms)
+    - if @top_rated_courses.any?
+      = svg_chart @top_rated_courses.transform_values { |v| v.to_f.round(2) }, type: :bar, color: "#f97316", max: 5
+    - else
+      .text-sm.text-gray-500 No ratings yet.
+  .bg-white.border.border-gray-200.rounded-xl.shadow-sm.p-5
+    %h2.font-semibold.mb-2= t("catalog_ui.top_lessons", **terms)
+    - if @top_rated_lessons.any?
+      = svg_chart @top_rated_lessons.transform_values { |v| v.to_f.round(2) }, type: :bar, color: "#ef4444", max: 5
+    - else
+      .text-sm.text-gray-500 No ratings yet.

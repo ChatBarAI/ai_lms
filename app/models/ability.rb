@@ -53,6 +53,7 @@ class Ability
 
   def allow_student_capabilities(user)
     can [ :create, :read, :update, :destroy ], Rating, user_id: user.id
+    can [ :create, :read, :update, :destroy ], CourseRating, user_id: user.id
     can [ :read, :create ], Enrollment, user_id: user.id
     can :read, Progress, enrollment: { user_id: user.id }
     can :read, QuestionAnswer, enrollment: { user_id: user.id }

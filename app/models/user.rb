@@ -26,6 +26,7 @@ class User < ApplicationRecord
   has_many :courses, through: :enrollments
   has_many :progresses, through: :enrollments
   has_many :ratings, dependent: :destroy
+  has_many :course_ratings, dependent: :destroy
   has_many :certificates, dependent: :destroy
   # Every users foreign key needs an association here, or deleting the user
   # raises a foreign key error instead of being blocked by deletion_blocked?.

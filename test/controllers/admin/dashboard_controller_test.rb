@@ -20,6 +20,15 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_match(/Enrolments/, response.body)
   end
 
+  test "admin dashboard shows top-rated courses" do
+    CourseRating.create!(user: users(:student), course: courses(:algebra), stars: 4)
+    sign_in users(:admin)
+    get admin_root_path
+    assert_response :success
+    assert_match "Top-rated courses", response.body
+    assert_match "Algebra", response.body
+  end
+
   test "admin dashboard links to marking queue when lessons need marking" do
     questions(:intro_q1).update!(kind: :free_text)
     QuestionAnswer.create!(

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_05_180000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_07_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -121,6 +121,18 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_05_180000) do
     t.check_constraint "course_id <> prerequisite_course_id", name: "course_prerequisites_not_self"
   end
 
+  create_table "course_ratings", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "course_id", null: false
+    t.integer "stars"
+    t.text "comment"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["course_id"], name: "index_course_ratings_on_course_id"
+    t.index ["user_id", "course_id"], name: "index_course_ratings_on_user_id_and_course_id", unique: true
+    t.index ["user_id"], name: "index_course_ratings_on_user_id"
+  end
+
   create_table "courses", force: :cascade do |t|
     t.bigint "subject_id"
     t.bigint "owner_id", null: false
@@ -139,6 +151,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_05_180000) do
     t.string "price_currency"
     t.boolean "sequential_lessons", default: false, null: false
     t.string "lesson_layout", default: "slides"
+    t.string "rating_mode", default: "course", null: false
     t.index ["learning_order"], name: "index_courses_on_learning_order"
     t.index ["owner_id"], name: "index_courses_on_owner_id"
     t.index ["slug"], name: "index_courses_on_slug", unique: true
@@ -609,6 +622,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_05_180000) do
   add_foreign_key "course_entitlements", "users", column: "granted_by_id"
   add_foreign_key "course_prerequisites", "courses"
   add_foreign_key "course_prerequisites", "courses", column: "prerequisite_course_id"
+  add_foreign_key "course_ratings", "courses"
+  add_foreign_key "course_ratings", "users"
   add_foreign_key "courses", "subjects"
   add_foreign_key "courses", "users", column: "owner_id"
   add_foreign_key "enrollments", "courses"

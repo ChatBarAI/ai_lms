@@ -16,6 +16,11 @@ en:
         score_hint: "Across all scored %{quiz_l} attempts."
         rating: "Average rating"
         rating_hint: "Out of 5, across all %{lessons_l}."
+        course_rating: "%{course} rating"
+        course_rating_hint: "Out of 5, from %{count} ratings by students who completed it."
+        lesson_rating: "%{lesson} rating"
+        course_comments: "Recent %{course_l} comments"
+        no_course_comments: "No comments yet."
       charts:
         enrolments: "Enrolments per week"
         completions: "%{lesson} completions per week"

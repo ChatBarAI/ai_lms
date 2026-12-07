@@ -41,5 +41,12 @@ class Admin::DashboardController < Admin::BaseController
                                .order(Arel.sql("AVG(ratings.stars) DESC"))
                                .limit(5).average("ratings.stars")
                                .transform_keys { |k| k.is_a?(Array) ? k.last : k }
+
+    course_ratings_scope = CourseRating.where.not(stars: nil)
+    course_ratings_scope = course_ratings_scope.where(user_id: users_scope.select(:id)) if @organization
+    @top_rated_courses = course_ratings_scope.joins(:course).group("courses.id", "courses.title")
+                                             .order(Arel.sql("AVG(course_ratings.stars) DESC"))
+                                             .limit(5).average("course_ratings.stars")
+                                             .transform_keys { |k| k.is_a?(Array) ? k.last : k }
   end
 end

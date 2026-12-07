@@ -82,6 +82,15 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_match "student@example.com", response.body
   end
 
+  test "admin user dossier lists course ratings with lesson ratings" do
+    CourseRating.create!(user: users(:student), course: courses(:algebra), stars: 4)
+    sign_in users(:admin)
+    get admin_user_path(users(:student))
+    assert_response :success
+    assert_select "a[href=?]", admin_course_path(courses(:algebra)), text: "Algebra"
+    assert_match "4★", response.body
+  end
+
   test "admin can create a user" do
     sign_in users(:admin)
     assert_difference -> { User.count }, 1 do
@@ -348,6 +357,8 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "1", row["certificates_earned"]
     assert_equal "1", row["ratings_given"]
     assert_equal "5.0", row["avg_rating_given"]
+    assert_equal "0", row["course_ratings_given"]
+    assert_nil row["avg_course_rating_given"]
     assert_equal "7", row["sign_in_count"]
     assert_equal "203.0.113.10", row["current_sign_in_ip"]
     assert_equal "true", row["active_last_30_days"]

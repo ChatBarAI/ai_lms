@@ -128,6 +128,11 @@ class Lesson < ApplicationRecord
     effective_lesson_layout == "slides"
   end
 
+  # Students rate this lesson only when its course allows lesson ratings and the lesson's own switch is on.
+  def lesson_rating_open?
+    ratings_enabled? && (course.nil? || course.lesson_ratings_on?)
+  end
+
   DEFAULT_SECTION_ORDER = %w[introduction ai_tutor materials progress quiz_results quiz rating].freeze
   validate :section_order_is_valid
 

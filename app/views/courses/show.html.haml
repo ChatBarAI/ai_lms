@@ -70,6 +70,9 @@
   - if certificate_available?(@course)
     = render "learning/certificate_footer", course: @course, enrollment: @enrollment, show_completion_details: true
 
+- if current_user && @course.course_ratings_on? && course_completed?(@course)
+  = render "course_ratings/form", course: @course, user_rating: current_user.course_ratings.find_by(course: @course)
+
 %section
   .flex.flex-wrap.items-baseline.gap-x-3.gap-y-1.mb-3
     %h2.flex.items-center.gap-2.text-lg.font-semibold

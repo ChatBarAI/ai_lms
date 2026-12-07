@@ -136,4 +136,37 @@ class CourseTest < ActiveSupport::TestCase
     course.lesson_layout = "carousel"
     assert_not course.valid?
   end
+
+  test "new courses rate the course; rating modes decide which ratings are open" do
+    assert_equal "course", Course.new.rating_mode
+    course = courses(:algebra)
+    assert_equal "lessons", course.rating_mode
+
+    { "course" => [ true, false ], "lessons" => [ false, true ], "both" => [ true, true ], "none" => [ false, false ] }.each do |mode, (course_on, lessons_on)|
+      course.rating_mode = mode
+      assert course.valid?, mode
+      assert_equal course_on, course.course_ratings_on?, mode
+      assert_equal lessons_on, course.lesson_ratings_on?, mode
+    end
+
+    course.rating_mode = "everything"
+    assert_not course.valid?
+  end
+
+  test "lesson rating is open only when the course and the lesson both allow it" do
+    lesson = lessons(:intro)
+    assert lesson.lesson_rating_open?
+    lesson.course.rating_mode = "course"
+    assert_not lesson.lesson_rating_open?
+    lesson.course.rating_mode = "both"
+    lesson.ratings_enabled = false
+    assert_not lesson.lesson_rating_open?
+  end
+
+  test "course and lesson rating averages are kept apart" do
+    course = courses(:algebra)
+    CourseRating.create!(user: users(:student), course: course, stars: 2)
+    assert_equal 2.0, course.average_course_rating.to_f
+    assert_equal 5.0, course.average_lesson_rating.to_f
+  end
 end

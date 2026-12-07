@@ -482,6 +482,8 @@ en:
       updated: "Rating updated."
       removed: "Rating removed."
       disabled: "Ratings are disabled for this %{lesson_l}."
+      course_disabled: "Ratings are turned off for this %{course_l}."
+      course_not_completed: "You can rate this %{course_l} once you have completed it."
 
   progresses:
     flash:
