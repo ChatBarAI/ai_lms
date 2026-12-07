@@ -5,6 +5,12 @@ const SCRIPT_SRC = "https://scripts.chatbar-ai.com/cb-ai-search.min.js"
 const SESSION_EVENT = "cbai:session-activate"
 let scriptPromise = null
 
+// Lesson slides layout (fitAvatar): the smallest the avatar is narrowed to, as a share of the step
+// and in pixels, and the smallest the chat area is cut to when both don't fit.
+const AVATAR_MIN_SHARE = 0.4
+const AVATAR_MIN_HEIGHT = 120
+const CHAT_MIN_HEIGHT = 160
+
 function ensureCbaiScript() {
   if (window._bl_ai_search) return Promise.resolve()
   if (scriptPromise) return scriptPromise
@@ -122,7 +128,12 @@ export default class extends Controller {
   // Lesson slides layout: a video avatar is drawn full width by ChatBar (chatbar_base.css), which
   // in a wide step is taller than the step. Narrow its container until the whole widget fits,
   // keeping the video's shape. Text-only ChatBars have no #_bl_video_container and are left alone.
-  // Relies on ChatBar's ids #_bl_video_container / #_bl_video_avatar (ai_search_fullstack).
+  // The chat area (#_cb_ai_search-container) grows with each message up to ChatBar's own max-height
+  // and then scrolls; it is held at that height from the start, so new messages never squeeze the
+  // avatar. When room for both runs out, the avatar keeps AVATAR_MIN_SHARE of the step and the
+  // chat area gives up the rest.
+  // Relies on ChatBar's ids #_bl_video_container / #_bl_video_avatar / #_cb_ai_search-container
+  // (ai_search_fullstack).
   startAvatarFit() {
     this.fitStep = this.element.closest(".slide-fit-step")
     if (!this.fitStep || typeof ResizeObserver === "undefined") return
@@ -156,6 +167,11 @@ export default class extends Controller {
     if (container) container.style.maxWidth = ""
     const video = container?.querySelector("#_bl_video_avatar")
     if (video) video.style.minHeight = ""
+    const chat = this.mountTarget.querySelector("#_cb_ai_search-container")
+    if (chat) {
+      chat.style.minHeight = ""
+      chat.style.maxHeight = ""
+    }
   }
 
   fitAvatar() {
@@ -169,16 +185,38 @@ export default class extends Controller {
       return
     }
 
+    const chat = this.mountTarget.querySelector("#_cb_ai_search-container")
+    this.reserveChatArea(chat)
+
     const overflow = this.fitStep.scrollHeight - this.fitStep.clientHeight
     if (overflow <= 1) return
 
     const height = video.offsetHeight
-    const target = Math.max(120, height - overflow)
-    if (target >= height) return
+    const minAvatar = Math.max(AVATAR_MIN_HEIGHT, Math.round(this.fitStep.clientHeight * AVATAR_MIN_SHARE))
+    const target = Math.min(height, Math.max(minAvatar, height - overflow))
+    if (target < height) {
+      const ratio = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16 / 9
+      container.style.maxWidth = `${Math.round(target * ratio)}px`
+      video.style.minHeight = `${Math.round(Math.min(340, target))}px`
+    }
 
-    const ratio = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16 / 9
-    container.style.maxWidth = `${Math.round(target * ratio)}px`
-    video.style.minHeight = `${Math.round(Math.min(340, target))}px`
+    // The avatar is at its minimum: the chat area gives up what still overflows.
+    const remaining = overflow - (height - target)
+    if (remaining > 1 && chat) {
+      const chatHeight = Math.max(CHAT_MIN_HEIGHT, Math.round(chat.offsetHeight - remaining))
+      chat.style.minHeight = `${chatHeight}px`
+      chat.style.maxHeight = `${chatHeight}px`
+    }
+  }
+
+  // Hold the chat area at ChatBar's max-height (set for avatar ChatBars) so it doesn't grow later.
+  reserveChatArea(chat) {
+    if (!chat || chat.style.minHeight) return
+
+    const maxHeight = parseFloat(window.getComputedStyle(chat).maxHeight)
+    if (Number.isFinite(maxHeight) && maxHeight > chat.offsetHeight) {
+      chat.style.minHeight = `${Math.round(maxHeight)}px`
+    }
   }
 
   startViewportTracking() {

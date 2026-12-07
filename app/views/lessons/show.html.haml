@@ -5,7 +5,7 @@
 
 = render "course_sidebar"
 
-.mb-4.flex.flex-wrap.items-center.justify-between.gap-3{ data: { controller: "lesson-show" } }
+.flex.flex-wrap.items-center.justify-between.gap-3{ class: (@lesson.slides_layout? ? "mb-3" : "mb-4"), data: { controller: "lesson-show" } }
   = render "breadcrumb", course: @course, lesson: @lesson, lessons: @course_lessons
   .flex.flex-wrap.gap-2.items-center
     = link_to course_path(@course), class: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors" do
@@ -23,9 +23,10 @@
 - slide_steps = @lesson.slides_layout? ? lesson_slide_steps(@lesson) : []
 - if @lesson.slides_layout?
   -# Tutor and enrol prompt share one row above the steps (stacked below lg) so neither is below the fold.
+  -# lesson_slide_blank?, not blank?: in development the partial BEGIN / END comments are never blank.
   - tutor = render("lessons/sections/ai_tutor")
   - enrol = render("enrol_prompt", variant: :compact)
-  - if tutor.present? || enrol.present?
+  - unless lesson_slide_blank?(tutor) && lesson_slide_blank?(enrol)
     #lesson-slides-header.mb-6.flex.flex-col.gap-3.lg:flex-row{ class: "*:mb-0 *:min-w-0 *:flex-1" }
       = tutor
       = enrol
