@@ -237,6 +237,8 @@ de:
     course_message_guest: "Melde dich an und schließe zuerst %{titles} ab."
     sign_in: "Anmelden"
   lessons:
+    form:
+      saving: "Wird gespeichert…"
     materials:
       mark_complete: "Als abgeschlossen markieren"
       marked_complete: "Als abgeschlossen markiert"

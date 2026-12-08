@@ -178,6 +178,14 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "update lesson button shows saving text while submitting" do
+    sign_in users(:instructor)
+
+    get edit_course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_select "input[type=submit][value='Update Lesson'][data-turbo-submits-with=?]", I18n.t("lessons.form.saving")
+  end
+
   test "edit breadcrumb counts the draft for its owner like the sidebar" do
     sign_in users(:instructor)
 
