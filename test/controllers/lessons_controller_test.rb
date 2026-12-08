@@ -186,6 +186,19 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type=submit][value='Update Lesson'][data-turbo-submits-with=?]", I18n.t("lessons.form.saving")
   end
 
+  test "quiz form submits once with submitting text in both layouts" do
+    sign_in users(:instructor)
+    lesson = lessons(:intro)
+
+    Lesson::QUIZ_LAYOUTS.each do |layout|
+      lesson.update_column(:quiz_layout, layout)
+
+      get course_lesson_path(courses(:algebra), lesson)
+
+      assert_select "#lesson-quiz form[data-controller~='submit-once'][data-submit-once-label-value=?]", I18n.t("lessons.quiz.submitting"), { count: 1 }, "quiz layout #{layout}"
+    end
+  end
+
   test "edit breadcrumb counts the draft for its owner like the sidebar" do
     sign_in users(:instructor)
 

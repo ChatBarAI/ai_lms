@@ -239,6 +239,8 @@ de:
   lessons:
     form:
       saving: "Wird gespeichert…"
+    quiz:
+      submitting: "Wird gesendet…"
     materials:
       mark_complete: "Als abgeschlossen markieren"
       marked_complete: "Als abgeschlossen markiert"
