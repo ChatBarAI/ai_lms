@@ -18,18 +18,22 @@
     = collapsible_icon_badge
   %div{data: { collapsible_target: "content" }}
     - if @lessons.any?
-      %ol.mt-3.space-y-2
+      %p.mt-3.mb-3.text-sm.text-gray-500= t("catalog_ui.lessons_order_hint", **terms)
+      %ol.space-y-2{ data: { controller: "lessons-sortable", "lessons-sortable-url-value": reorder_admin_course_lessons_path(@course), "lessons-sortable-reload-on-error-value": "false", "lessons-sortable-error-message-value": t("catalog_ui.lessons_reorder_failed") } }
         - @lessons.each_with_index do |lesson, index|
-          %li.bg-white.border.border-gray-200.rounded.p-3.flex.items-center.justify-between.gap-3
-            .min-w-0
-              .text-sm.font-medium.truncate= lesson.title
-              .text-xs.text-gray-500
-                = "#{terms[:lesson]} #{index + 1}"
-                - unless lesson.published?
-                  = " · draft"
-            .flex.flex-wrap.gap-2.items-center
-              = link_to "View", course_lesson_path(@course, lesson), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
-              = link_to "Edit", edit_course_lesson_path(@course, lesson), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
+          %li.flex.items-center.gap-3.rounded.border.border-gray-200.bg-gray-50.p-2{ data: { lesson_id: lesson.id } }
+            %span.cursor-grab.select-none.px-1.text-lg.text-gray-400{ title: t("catalog_ui.lessons_drag_title"), aria: { hidden: "true" }, data: { sortable_handle: true } } ⋮⋮
+            %span.w-6.text-right.font-mono.text-xs.tabular-nums.text-gray-500
+              %span{ data: { lesson_number: true } }>= index + 1
+              \.
+            .min-w-0.flex-1.flex.items-center.gap-2
+              %span.truncate.text-sm.font-medium= lesson.title
+              - unless lesson.published?
+                %span.shrink-0.inline-flex.items-center.px-2.py-0.5.rounded-full.text-xs.font-medium.bg-amber-100.text-amber-800= t("common.draft")
+            .flex.shrink-0.flex-wrap.gap-2.items-center
+              = link_to "View", course_lesson_path(@course, lesson), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-white text-gray-800 hover:bg-gray-100 border border-gray-200 transition-colors"
+              = link_to "Edit", edit_course_lesson_path(@course, lesson), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-white text-gray-800 hover:bg-gray-100 border border-gray-200 transition-colors"
+            = render "admin/lessons/move_buttons", lesson: lesson
     - else
       .mt-3.bg-gray-50.border.border-gray-200.rounded.p-4.text-sm.text-gray-500
         = "No #{terms[:lessons_l]} yet. Add the first #{terms[:lesson_l]} for this #{terms[:course_l]}."

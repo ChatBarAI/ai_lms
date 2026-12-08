@@ -40,7 +40,7 @@ class Admin::CoursesController < Admin::BaseController
   end
 
   def edit
-    @lessons = @course.lessons.order(:position)
+    @lessons = @course.lessons.order(:position, :id)
   end
 
   def update
@@ -49,12 +49,12 @@ class Admin::CoursesController < Admin::BaseController
     if @course.update(course_params)
       redirect_to admin_courses_path, notice: "#{Course.model_name.human} updated."
     else
-      @lessons = @course.lessons.order(:position)
+      @lessons = @course.lessons.order(:position, :id)
       render :edit, status: :unprocessable_entity
     end
   rescue ActiveRecord::RecordInvalid => e
     @course.errors.merge!(e.record.errors)
-    @lessons = @course.lessons.order(:position)
+    @lessons = @course.lessons.order(:position, :id)
     render :edit, status: :unprocessable_entity
   end
 

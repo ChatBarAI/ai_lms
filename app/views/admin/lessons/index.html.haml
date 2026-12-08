@@ -31,7 +31,9 @@
         - @lessons.each_with_index do |lesson, index|
           %tr.border-t.border-gray-100.align-middle{ data: { lesson_id: lesson.id } }
             %td.px-2.py-2
-              %span.cursor-grab.text-gray-400.select-none.text-lg.leading-none{ data: { sortable_handle: true }, title: t("catalog_ui.lessons_drag_title") } ⋮⋮
+              .flex.items-center.gap-2
+                %span.cursor-grab.text-gray-400.select-none.text-lg.leading-none{ data: { sortable_handle: true }, title: t("catalog_ui.lessons_drag_title") } ⋮⋮
+                = render "admin/lessons/move_buttons", lesson: lesson
             %td.px-3.py-2.text-sm.text-gray-500{ data: { lesson_number: true } }= index + 1
             %td.px-3.py-2.font-medium
               = link_to lesson.title, edit_course_lesson_path(@course, lesson), class: "hover:text-indigo-700 hover:underline"
