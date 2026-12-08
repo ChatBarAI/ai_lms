@@ -29,6 +29,21 @@ class LessonMaterialTest < ActiveSupport::TestCase
     assert r2.position >= 1
   end
 
+  test "a new material is not required before the quiz by default" do
+    assert_not LessonMaterial.new.required?
+
+    material = LessonMaterial.create!(lesson: @lesson, title: "Reading", kind: :html, body: "Read me")
+    assert_not material.reload.required?
+  end
+
+  test "an existing required material stays required when it is edited" do
+    material = LessonMaterial.create!(lesson: @lesson, title: "Reading", kind: :html, body: "Read me", required: true)
+
+    material.update!(title: "Renamed reading")
+
+    assert material.reload.required?
+  end
+
   test "audio_url material requires url" do
     r = LessonMaterial.new(lesson: @lesson, title: "T", kind: :audio_url)
     assert_not r.valid?
