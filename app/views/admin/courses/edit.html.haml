@@ -19,7 +19,7 @@
   %div{data: { collapsible_target: "content" }}
     - if @lessons.any?
       %p.mt-3.mb-3.text-sm.text-gray-500= t("catalog_ui.lessons_order_hint", **terms)
-      %ol.space-y-2{ data: { controller: "lessons-sortable", "lessons-sortable-url-value": reorder_admin_course_lessons_path(@course) } }
+      %ol.space-y-2{ data: { controller: "lessons-sortable", "lessons-sortable-url-value": reorder_admin_course_lessons_path(@course), "lessons-sortable-reload-on-error-value": "false", "lessons-sortable-error-message-value": t("catalog_ui.lessons_reorder_failed") } }
         - @lessons.each_with_index do |lesson, index|
           %li.flex.items-center.gap-3.rounded.border.border-gray-200.bg-gray-50.p-2{ data: { lesson_id: lesson.id } }
             %span.cursor-grab.select-none.px-1.text-lg.text-gray-400{ title: t("catalog_ui.lessons_drag_title"), aria: { hidden: "true" }, data: { sortable_handle: true } } ⋮⋮

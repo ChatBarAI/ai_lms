@@ -133,6 +133,7 @@ de:
     lessons_drag_title: "Zum Sortieren ziehen"
     lessons_col_drag: "Sortieren"
     lessons_order_hint: "Ziehe %{lessons} oder nutze die Pfeile, um die Reihenfolge festzulegen. Änderungen werden sofort gespeichert."
+    lessons_reorder_failed: "Die neue Reihenfolge konnte nicht gespeichert werden und wurde zurückgesetzt. Bitte versuche es erneut."
     lessons_move_up: "Nach oben"
     lessons_move_down: "Nach unten"
     lessons_move_up_label: "%{title} nach oben verschieben"

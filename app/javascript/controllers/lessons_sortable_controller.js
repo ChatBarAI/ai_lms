@@ -4,18 +4,25 @@ import { Controller } from "@hotwired/stimulus"
 // Each draggable child must have [data-lesson-id]. A descendant with
 // [data-sortable-handle] enables drag only when the user grabs that handle.
 // Buttons with [data-move-up] / [data-move-down] call moveUp / moveDown.
+// If a save fails the page reloads, unless reloadOnError is false (pages with
+// other unsaved edits): then the list returns to the last saved order and
+// errorMessage is shown below it.
 export default class extends Controller {
-  static values = { url: String }
+  static values = { url: String, reloadOnError: { type: Boolean, default: true }, errorMessage: String }
 
   connect() {
     this.handlers = new WeakMap()
     this.dragged = null
+    this.saving = null
+    this.dirty = false
+    this.savedIds = this.currentIds()
     this.attach()
     this.renumber()
   }
 
   disconnect() {
     this.items().forEach((item) => this.detachItem(item))
+    this.hideError()
   }
 
   // --- setup ----------------------------------------------------------
@@ -26,6 +33,10 @@ export default class extends Controller {
 
   items() {
     return Array.from(this.element.children).filter((el) => el.dataset.lessonId)
+  }
+
+  currentIds() {
+    return this.items().map((el) => el.dataset.lessonId)
   }
 
   attachItem(item) {
@@ -120,8 +131,30 @@ export default class extends Controller {
     })
   }
 
-  async persist() {
-    const ids = this.items().map((el) => el.dataset.lessonId)
+  // Save the current order. Only one request runs at a time: moves made while
+  // it is in flight are sent together once it finishes, so requests can't
+  // reach the server out of order and the last order shown is the one stored.
+  persist() {
+    this.hideError()
+    if (this.saving) {
+      this.dirty = true
+      return this.saving
+    }
+    this.saving = this.saveLatest().finally(() => { this.saving = null })
+    return this.saving
+  }
+
+  async saveLatest() {
+    do {
+      this.dirty = false
+      const ids = this.currentIds()
+      if (ids.join(",") === this.savedIds.join(",")) continue
+      if (!(await this.send(ids))) return this.saveFailed()
+      this.savedIds = ids
+    } while (this.dirty)
+  }
+
+  async send(ids) {
     const token = document.querySelector("meta[name=csrf-token]")?.content
     const response = await fetch(this.urlValue, {
       method: "POST",
@@ -132,7 +165,32 @@ export default class extends Controller {
       },
       body: JSON.stringify({ ids })
     }).catch(() => null)
-    // If the save failed, reload so the table shows the order actually stored.
-    if (!response?.ok) window.location.reload()
+    return Boolean(response?.ok)
+  }
+
+  saveFailed() {
+    this.dirty = false
+    // Reload so the list shows the order actually stored.
+    if (this.reloadOnErrorValue) return window.location.reload()
+
+    const byId = new Map(this.items().map((el) => [el.dataset.lessonId, el]))
+    this.savedIds.forEach((id) => { if (byId.has(id)) this.element.appendChild(byId.get(id)) })
+    this.renumber()
+    this.showError()
+  }
+
+  showError() {
+    this.hideError()
+    if (!this.errorMessageValue) return
+    this.errorElement = document.createElement("p")
+    this.errorElement.setAttribute("role", "alert")
+    this.errorElement.className = "mt-2 text-sm text-red-700"
+    this.errorElement.textContent = this.errorMessageValue
+    this.element.insertAdjacentElement("afterend", this.errorElement)
+  }
+
+  hideError() {
+    this.errorElement?.remove()
+    this.errorElement = null
   }
 }
