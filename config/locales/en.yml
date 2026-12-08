@@ -236,6 +236,10 @@ en:
     course_message_guest: "Sign in and complete %{titles} to unlock this %{course_l}."
     sign_in: "Sign in"
   lessons:
+    form:
+      saving: "Saving…"
+    quiz:
+      submitting: "Submitting…"
     materials:
       mark_complete: "Mark as complete"
       marked_complete: "Marked as complete"
