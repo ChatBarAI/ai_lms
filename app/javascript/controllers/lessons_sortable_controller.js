@@ -1,8 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Drag-to-reorder for the admin lessons table, using the native HTML5 drag-and-drop API.
+// Reorder lessons by drag (native HTML5 drag-and-drop) or by up/down buttons.
 // Each draggable child must have [data-lesson-id]. A descendant with
 // [data-sortable-handle] enables drag only when the user grabs that handle.
+// Buttons with [data-move-up] / [data-move-down] call moveUp / moveDown.
 export default class extends Controller {
   static values = { url: String }
 
@@ -81,9 +82,41 @@ export default class extends Controller {
 
   // --- behaviour ------------------------------------------------------
 
+  moveUp(event) {
+    const item = event.currentTarget.closest("[data-lesson-id]")
+    const prev = item?.previousElementSibling
+    if (!prev) return
+    this.element.insertBefore(item, prev)
+    this.afterMove(event.currentTarget, item)
+  }
+
+  moveDown(event) {
+    const item = event.currentTarget.closest("[data-lesson-id]")
+    const next = item?.nextElementSibling
+    if (!next) return
+    this.element.insertBefore(next, item)
+    this.afterMove(event.currentTarget, item)
+  }
+
+  afterMove(button, item) {
+    this.renumber()
+    this.persist()
+    // Keep keyboard focus on the moved lesson; fall back to the other arrow
+    // when this one is now disabled (lesson reached the top or bottom).
+    const target = button.disabled ? item.querySelector("[data-move-up]:not(:disabled), [data-move-down]:not(:disabled)") : button
+    target?.focus()
+  }
+
   renumber() {
     this.element.querySelectorAll("[data-lesson-number]").forEach((el, idx) => {
       el.textContent = `${idx + 1}`
+    })
+    const items = this.items()
+    items.forEach((item, idx) => {
+      const up = item.querySelector("[data-move-up]")
+      const down = item.querySelector("[data-move-down]")
+      if (up) up.disabled = idx === 0
+      if (down) down.disabled = idx === items.length - 1
     })
   }
 

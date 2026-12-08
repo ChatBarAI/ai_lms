@@ -48,6 +48,31 @@ class Admin::LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", admin_course_lessons_path(courses(:algebra))
   end
 
+  test "lessons index has up and down buttons for each lesson" do
+    sign_in users(:admin)
+    get admin_course_lessons_path(courses(:algebra))
+    assert_response :success
+    assert_select "tr[data-lesson-id=?]", lessons(:intro).id.to_s do
+      assert_select "button[data-action='lessons-sortable#moveUp'][aria-label=?]", "Move Intro to Algebra up"
+      assert_select "button[data-action='lessons-sortable#moveDown'][aria-label=?]", "Move Intro to Algebra down"
+    end
+  end
+
+  test "course edit page lists lessons with up and down buttons" do
+    sign_in users(:admin)
+    course = courses(:algebra)
+    get edit_admin_course_path(course)
+    assert_response :success
+    assert_select "ol[data-controller=lessons-sortable][data-lessons-sortable-url-value=?]", reorder_admin_course_lessons_path(course) do
+      assert_select "li[data-lesson-id]", course.lessons.count
+      assert_select "li[data-lesson-id=?]", lessons(:intro).id.to_s do
+        assert_select "[data-lesson-number]", text: "1"
+        assert_select "button[data-action='lessons-sortable#moveUp']"
+        assert_select "button[data-action='lessons-sortable#moveDown']"
+      end
+    end
+  end
+
   test "admin can reorder lessons" do
     sign_in users(:admin)
     course = courses(:algebra)
