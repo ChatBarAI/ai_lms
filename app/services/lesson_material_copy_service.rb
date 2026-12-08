@@ -44,7 +44,7 @@ class LessonMaterialCopyService
       chatbar_token: source.chatbar_token,
       chatbar_prompt: source.chatbar_prompt,
       chatbar_layout: source.chatbar_layout,
-      required: copy_settings ? source.required : true,
+      required: copy_settings ? source.required : false,
       open_by_default: copy_settings ? source.open_by_default : true,
       source_material: source,
       copied_by: copied_by,
