@@ -2,6 +2,9 @@ import { Controller } from "@hotwired/stimulus"
 
 const DISMISS_COOKIE_NAME = "pwa_install_dismissed"
 const DISMISS_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30
+// While the banner is up it publishes its height here, so sticky bottom UI
+// (e.g. form save bars) can sit above it instead of being covered.
+const OVERLAY_HEIGHT_PROPERTY = "--bottom-overlay-height"
 
 export default class extends Controller {
   static targets = ["container", "title", "primaryButton", "details"]
@@ -34,6 +37,7 @@ export default class extends Controller {
   disconnect() {
     window.removeEventListener("beforeinstallprompt", this.handleBeforeInstallPrompt)
     window.removeEventListener("appinstalled", this.handleAppInstalled)
+    this.stopPublishingHeight()
   }
 
   async install() {
@@ -145,6 +149,7 @@ export default class extends Controller {
     }
 
     this.containerTarget.classList.remove("hidden")
+    this.publishHeight()
   }
 
   hide() {
@@ -157,6 +162,24 @@ export default class extends Controller {
       this.detailsTarget.classList.add("hidden")
     }
     this.iosGuidanceVisible = false
+    this.stopPublishingHeight()
+  }
+
+  publishHeight() {
+    const update = () => {
+      document.documentElement.style.setProperty(OVERLAY_HEIGHT_PROPERTY, `${this.containerTarget.offsetHeight}px`)
+    }
+    update()
+    if (!this.resizeObserver && typeof ResizeObserver !== "undefined") {
+      this.resizeObserver = new ResizeObserver(update)
+      this.resizeObserver.observe(this.containerTarget)
+    }
+  }
+
+  stopPublishingHeight() {
+    this.resizeObserver?.disconnect()
+    this.resizeObserver = null
+    document.documentElement.style.removeProperty(OVERLAY_HEIGHT_PROPERTY)
   }
 
   isDismissed() {
