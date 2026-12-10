@@ -31,6 +31,7 @@ class LessonMaterialTest < ActiveSupport::TestCase
 
   test "a new material is not required before the quiz by default" do
     assert_not LessonMaterial.new.required?
+    assert_equal false, LessonMaterial.new.required
 
     material = LessonMaterial.create!(lesson: @lesson, title: "Reading", kind: :html, body: "Read me")
     assert_not material.reload.required?
