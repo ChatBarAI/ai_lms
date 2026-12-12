@@ -8,6 +8,12 @@ module TerminologyHelper
   # `Model.model_name.human` so changing `activerecord.models.lesson.one`
   # cascades through the whole UI. Lowercase variants are derived for use
   # mid-sentence.
+  #
+  # Most languages write mid-sentence nouns in lowercase. German
+  # capitalises all nouns, so there %{course_l} must stay "Kurs"
+  # ("Zurück zum Kurs", never "Zurück zum kurs").
+  KEEP_CAPITALISED_LOCALES = %i[de].freeze
+
   def terms
     @_terms ||= begin
       lesson_one    = Lesson.model_name.human(count: 1)
@@ -21,21 +27,32 @@ module TerminologyHelper
       {
         lesson:     lesson_one,
         lessons:    lesson_other,
-        lesson_l:   lesson_one.downcase,
-        lessons_l:  lesson_other.downcase,
+        lesson_l:   mid_sentence(lesson_one),
+        lessons_l:  mid_sentence(lesson_other),
         course:     course_one,
         courses:    course_other,
-        course_l:   course_one.downcase,
-        courses_l:  course_other.downcase,
+        course_l:   mid_sentence(course_one),
+        courses_l:  mid_sentence(course_other),
         subject:    subject_one,
         subjects:   subject_other,
-        subject_l:  subject_one.downcase,
-        subjects_l: subject_other.downcase,
+        subject_l:  mid_sentence(subject_one),
+        subjects_l: mid_sentence(subject_other),
         quiz:       quiz_one,
         quizzes:    quiz_other,
-        quiz_l:     quiz_one.downcase,
-        quizzes_l:  quiz_other.downcase
+        quiz_l:     mid_sentence(quiz_one),
+        quizzes_l:  mid_sentence(quiz_other)
       }
     end
+  end
+
+  private
+
+  # Lowercases a model name for mid-sentence use, but only in locales where
+  # that is grammatical. Languages that capitalise nouns (e.g. German) keep
+  # the term as translated.
+  def mid_sentence(term)
+    return term if KEEP_CAPITALISED_LOCALES.include?(I18n.locale)
+
+    term.downcase
   end
 end

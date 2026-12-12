@@ -19,7 +19,7 @@ class ProfilesController < ApplicationController
   def update
     @user = User.find(current_user.id)
     if @user.update(profile_params)
-      redirect_to profile_path, notice: t("profiles.flash.updated")
+      redirect_to profile_path, notice: t("profiles.flash.updated", locale: locale_for(@user))
     else
       flash.now[:alert] = t("profiles.flash.update_failed")
       render :edit, status: :unprocessable_entity
