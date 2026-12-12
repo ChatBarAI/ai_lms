@@ -103,9 +103,15 @@ class ApplicationController < ActionController::Base
     I18n.with_locale(current_locale, &action)
   end
 
-  # Signed-in users get their profile language; visitors get their browser's.
   def current_locale
-    locale = current_user&.locale.presence
+    locale_for(current_user)
+  end
+
+  # Signed-in users get their profile language; visitors get their browser's.
+  # Pass the user explicitly when their language has just changed, so a flash
+  # set in this request is already in the language of the next page.
+  def locale_for(user)
+    locale = user&.locale.presence
     return locale.to_sym if I18n.available_locales.map(&:to_s).include?(locale)
 
     browser_locale || I18n.default_locale
