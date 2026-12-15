@@ -778,7 +778,7 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
     assert_difference("LessonMaterial.count", -1) do
       delete course_lesson_lesson_material_path(@course, @lesson, @material)
     end
-    assert_redirected_to edit_course_lesson_path(@course, @lesson, open_materials: 1)
+    assert_redirected_to edit_course_lesson_path(@course, @lesson)
     follow_redirect!
     assert_select "#lesson-materials-editor[data-expanded='true']"
   end
@@ -848,7 +848,7 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
     assert_difference("LessonMaterial.count", -1) do
       delete course_lesson_lesson_material_path(@course, @lesson, @material)
     end
-    assert_redirected_to edit_course_lesson_path(@course, @lesson, open_materials: 1)
+    assert_redirected_to edit_course_lesson_path(@course, @lesson)
   end
 
   # ---------------------------------------------------------------------------
