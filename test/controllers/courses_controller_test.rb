@@ -210,6 +210,33 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", publish_course_path(courses(:algebra)), count: 0
   end
 
+  test "publish from the admin modules list returns to the list" do
+    sign_in users(:admin)
+    post publish_course_path(courses(:draft_course)), params: { return_to: "admin_courses" }
+
+    assert_redirected_to admin_courses_path
+    assert courses(:draft_course).reload.published?
+  end
+
+  test "unpublish from an edit page returns to that edit page" do
+    sign_in users(:admin)
+    post unpublish_course_path(courses(:algebra)), params: { return_to: "admin" }
+    assert_redirected_to edit_admin_course_path(courses(:algebra))
+
+    sign_in users(:instructor)
+    post publish_course_path(courses(:algebra)), params: { return_to: "edit" }
+    assert_redirected_to edit_course_path(courses(:algebra))
+  end
+
+  test "publish ignores unknown or external return_to values" do
+    sign_in users(:instructor)
+
+    [ "https://evil.example/phish", "//evil.example", "admin_lessons", "" ].each do |target|
+      post publish_course_path(courses(:draft_course)), params: { return_to: target }
+      assert_redirected_to course_path(courses(:draft_course))
+    end
+  end
+
   test "index card cover images keep the 728x320 upload shape" do
     courses(:algebra).cover_image.attach(io: file_fixture("poster.png").open, filename: "cover.png", content_type: "image/png")
 
