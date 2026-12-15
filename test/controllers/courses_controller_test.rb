@@ -174,6 +174,42 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_not courses(:draft_course).reload.published?
   end
 
+  test "course page shows Unpublish with a confirm for a published course" do
+    sign_in users(:instructor)
+    get course_path(courses(:algebra))
+
+    assert_response :success
+    assert_select "form[action=?] button[data-turbo-confirm]", unpublish_course_path(courses(:algebra)), text: "Unpublish"
+    assert_select "form[action=?]", publish_course_path(courses(:algebra)), count: 0
+  end
+
+  test "course page shows Publish now for a draft course" do
+    sign_in users(:instructor)
+    get course_path(courses(:draft_course))
+
+    assert_select "form[action=?] button", publish_course_path(courses(:draft_course)), text: "Publish now"
+    assert_select "form[action=?]", unpublish_course_path(courses(:draft_course)), count: 0
+  end
+
+  test "course page shows Publish now for a scheduled course" do
+    course = courses(:draft_course)
+    course.update!(published_at: 2.days.from_now)
+    sign_in users(:instructor)
+    get course_path(course)
+
+    assert_select "form[action=?] button", publish_course_path(course), text: "Publish now"
+    assert_select "form[action=?]", unpublish_course_path(course), count: 0
+  end
+
+  test "non-owner instructor sees no publish control on a course they can read" do
+    sign_in users(:other_instructor)
+    get course_path(courses(:algebra))
+
+    assert_response :success
+    assert_select "form[action=?]", unpublish_course_path(courses(:algebra)), count: 0
+    assert_select "form[action=?]", publish_course_path(courses(:algebra)), count: 0
+  end
+
   test "index card cover images keep the 728x320 upload shape" do
     courses(:algebra).cover_image.attach(io: file_fixture("poster.png").open, filename: "cover.png", content_type: "image/png")
 
