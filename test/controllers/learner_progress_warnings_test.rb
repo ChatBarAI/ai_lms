@@ -149,4 +149,34 @@ class LearnerProgressWarningsTest < ActionDispatch::IntegrationTest
     get edit_course_lesson_path(@course, @lesson)
     assert_select "#delete-lesson-dialog [data-delete-dialog-body]", text: /Durch das Löschen dieser Lektion wird der Lernfortschritt von 1 lernenden Person gelöscht\./
   end
+
+  test "question Delete says how many learners lose answers" do
+    q1 = questions(:intro_q1)
+    q2 = questions(:intro_q2)
+    QuestionAnswer.create!(enrollment: @enrollment, question: q1, answer_text: "2")
+    other = Enrollment.create!(user: users(:other_student), course: @course)
+    other.progresses.create!(lesson: @lesson, status: :in_progress)
+    QuestionAnswer.create!(enrollment: other, question: q1, answer_text: "3")
+    sign_in users(:instructor)
+
+    get course_lesson_questions_path(@course, @lesson)
+    assert_select "form[action=?] [data-turbo-confirm=?]", course_lesson_question_path(@course, @lesson, q1),
+                  "Deleting this question erases answers from 2 learners. Delete?"
+    assert_select "form[action=?] [data-turbo-confirm=?]", course_lesson_question_path(@course, @lesson, q2), "Delete?"
+
+    other.update!(archived_at: Time.current)
+    get course_lesson_questions_path(@course, @lesson)
+    assert_select "form[action=?] [data-turbo-confirm=?]", course_lesson_question_path(@course, @lesson, q1),
+                  "Deleting this question erases answers from 1 learner. Delete?"
+  end
+
+  test "the question delete count is translated into German" do
+    QuestionAnswer.create!(enrollment: @enrollment, question: questions(:intro_q1), answer_text: "2")
+    users(:admin).update!(locale: "de")
+    sign_in users(:admin)
+
+    get course_lesson_questions_path(@course, @lesson)
+    assert_select "form[action=?] [data-turbo-confirm=?]", course_lesson_question_path(@course, @lesson, questions(:intro_q1)),
+                  "Durch das Löschen dieser Frage werden die Antworten von 1 lernenden Person gelöscht. Löschen?"
+  end
 end

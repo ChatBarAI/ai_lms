@@ -30,6 +30,7 @@
             %p.text-xs.text-red-700 Correct answer must be True or False. Edit this question so learners are scored correctly.
         .flex.flex-wrap.gap-2.items-center
           = link_to "Edit", edit_course_lesson_question_path(@course, @lesson, q), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
-          = button_to "Delete", course_lesson_question_path(@course, @lesson, q), method: :delete, data: { turbo_confirm: "Delete?" }, class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 hover:bg-red-200 cursor-pointer transition-colors"
+          - answers = @answer_counts.fetch(q.id, 0)
+          = button_to "Delete", course_lesson_question_path(@course, @lesson, q), method: :delete, data: { turbo_confirm: answers.positive? ? t("delete_dialogs.question.learner_data", count: answers) : "Delete?" }, class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 hover:bg-red-200 cursor-pointer transition-colors"
 - else
   %p.text-gray-500 No questions yet.

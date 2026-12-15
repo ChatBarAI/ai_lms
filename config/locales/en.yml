@@ -81,6 +81,10 @@ en:
       learner_data:
         one: "Deleting this material erases completion records for 1 learner."
         other: "Deleting this material erases completion records for %{count} learners."
+    question:
+      learner_data:
+        one: "Deleting this question erases answers from 1 learner. Delete?"
+        other: "Deleting this question erases answers from %{count} learners. Delete?"
     tag:
       label: "Delete tag"
       title: "Delete this tag?"
