@@ -339,6 +339,16 @@ module ApplicationHelper
     current_user&.admin? ? edit_admin_course_path(course) : edit_course_path(course)
   end
 
+  # Data attributes for links into a course's editors: confirm first while learners
+  # have progress there (count = Course#active_learners_count, or a grouped count of
+  # Enrollment.active). Turbo 8 only confirms links that carry data-turbo-method,
+  # hence the explicit GET. Empty, so a plain link, when nobody has progress.
+  def learner_progress_confirm_data(count)
+    return {} unless count.positive?
+
+    { turbo_method: :get, turbo_confirm: t("catalog_ui.edit_with_learners_confirm", **terms, count: count) }
+  end
+
   def sanitized_checkbox_id(name)
     name.to_s.gsub(/\]\[|[^-a-zA-Z0-9:.]/, "_").gsub(/_+/, "_").sub(/_\z/, "")
   end

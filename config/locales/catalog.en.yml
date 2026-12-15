@@ -11,6 +11,9 @@ en:
     add_lesson: "Add %{lesson_l}"
     new_course: "New %{course_l}"
     edit_course: "Edit %{course_l}"
+    edit_with_learners_confirm:
+      one: "1 learner has progress in this %{course_l}. Changes affect them. Continue?"
+      other: "%{count} learners have progress in this %{course_l}. Changes affect them. Continue?"
     lessons_in_course: "%{lessons} in this %{course_l}"
     lesson_number: "%{lesson} %{number}"
     no_lessons_add_first: "No %{lessons_l} yet. Add the first %{lesson_l} for this %{course_l}."
