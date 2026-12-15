@@ -373,4 +373,22 @@ class Admin::CoursesControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal "slides", courses(:algebra).reload.lesson_layout
   end
+
+  test "modules list has a publish control on every row that matches its status" do
+    courses(:draft_course).update!(published_at: 3.days.from_now) # scheduled
+    sign_in users(:admin)
+
+    get admin_courses_path
+
+    assert_response :success
+    # published, owned by the instructor
+    assert_select "form[action=?] button", unpublish_course_path(courses(:algebra)), text: "Unpublish"
+    # published, owned by another instructor: admin can still manage it
+    assert_select "form[action=?] button", unpublish_course_path(courses(:other_owner_course)), text: "Unpublish"
+    # scheduled is not published yet
+    assert_select "form[action=?] button", publish_course_path(courses(:draft_course)), text: "Publish now"
+    assert_select "form[action=?]", unpublish_course_path(courses(:draft_course)), count: 0
+    assert_select "form[action=?] input[name=return_to][value=admin_courses]", publish_course_path(courses(:draft_course))
+    assert_select "tbody tr form[action$='publish']", count: Course.count # matches /publish and /unpublish
+  end
 end
