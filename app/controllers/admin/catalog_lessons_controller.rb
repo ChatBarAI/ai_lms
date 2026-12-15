@@ -24,5 +24,6 @@ class Admin::CatalogLessonsController < Admin::BaseController
     lessons = lessons.where("lessons.title ILIKE ?", "%#{Lesson.sanitize_sql_like(@query)}%") if @query.present?
 
     @pagy, @lessons = pagy(:offset, lessons)
+    @learner_counts = Enrollment.active.where(course_id: @lessons.map(&:course_id).uniq).group(:course_id).count
   end
 end

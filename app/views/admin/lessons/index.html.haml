@@ -1,5 +1,6 @@
 - content_for :title, t("catalog_ui.lessons_title", **terms, title: @course.title)
 - pill = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors"
+- edit_data = learner_progress_confirm_data(@course.active_learners_count)
 
 .mb-2.flex.flex-wrap.items-center.justify-between.gap-3
   = render "courses/breadcrumb", course: @course, admin: true
@@ -36,7 +37,7 @@
                 = render "admin/lessons/move_buttons", lesson: lesson
             %td.px-3.py-2.text-sm.text-gray-500{ data: { lesson_number: true } }= index + 1
             %td.px-3.py-2.font-medium
-              = link_to lesson.title, edit_course_lesson_path(@course, lesson), class: "hover:text-indigo-700 hover:underline"
+              = link_to lesson.title, edit_course_lesson_path(@course, lesson), data: edit_data, class: "hover:text-indigo-700 hover:underline"
             %td.px-3.py-2.text-sm.text-gray-600
               - if (video = lesson_video_source_label(lesson))
                 = video
@@ -55,4 +56,4 @@
               %span{ class: "#{pill} #{lesson.published? ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}" }
                 = lesson.published? ? t("common.published") : t("common.draft")
             %td.px-3.py-2.text-right
-              = render "admin/lessons/row_actions", course: @course, lesson: lesson, return_to: "admin_lessons"
+              = render "admin/lessons/row_actions", course: @course, lesson: lesson, return_to: "admin_lessons", edit_data: edit_data

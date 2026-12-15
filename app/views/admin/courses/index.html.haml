@@ -56,4 +56,4 @@
           .flex.flex-wrap.justify-end.gap-2
             = link_to "View", course_path(c), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
             = link_to "Report", report_admin_course_path(c), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-100 transition-colors"
-            = link_to "Edit", edit_admin_course_path(c), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
+            = link_to "Edit", edit_admin_course_path(c), data: learner_progress_confirm_data(@learner_counts.fetch(c.id, 0)), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
