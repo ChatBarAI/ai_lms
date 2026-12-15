@@ -7,12 +7,14 @@
 -#   subtitle      (optional) – e.g. the record's name
 -#   body          (required) – what will be lost, or why deleting is blocked
 -#   url           (required unless blocked) – DELETE target
+-#   trigger_class (optional) – styles for a compact trigger in a list
 -#   confirm_label (optional) – confirm button text (default: label)
 -#   blocked       (optional) – true shows the body with only a close button and no Delete
 -#   params        (optional) – extra params sent with the DELETE (e.g. return_to)
 -# DeleteDialogsHelper#delete_dialog_for builds these locals for each record type.
 - blocked = local_assigns.fetch(:blocked, false)
-%button.px-4.py-2.rounded.bg-red-600.text-white.hover:bg-red-700.cursor-pointer.text-sm{ type: "button", data: { controller: "status-modal", status_modal_dialog_id_value: id, action: "click->status-modal#open" }, aria: { haspopup: "dialog", controls: id } }= label
+- trigger_class = local_assigns.fetch(:trigger_class, "px-4 py-2 rounded bg-red-600 text-white hover:bg-red-700 cursor-pointer text-sm")
+%button{ class: trigger_class, type: "button", data: { controller: "status-modal", status_modal_dialog_id_value: id, action: "click->status-modal#open" }, aria: { haspopup: "dialog", controls: id } }= label
 - actions = nil
 - unless blocked
   - actions = capture do

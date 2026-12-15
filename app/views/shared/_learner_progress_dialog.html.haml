@@ -1,0 +1,5 @@
+- actions = capture do
+  %a.px-4.py-2.rounded-lg.text-sm.font-medium.bg-indigo-600.text-white.hover:bg-indigo-700.transition-colors{ href: "#", data: { dialog_fill: "link", action: "click->dialog#close" } }
+    = t("catalog_ui.continue_editing")
+= render layout: "shared/dialog", locals: { id: ApplicationHelper::LEARNER_PROGRESS_DIALOG_ID, title: t("catalog_ui.edit_with_learners_title"), kind: :alert, open: false, actions: actions, close_label: t("common.cancel") } do
+  %p{ data: { dialog_fill: "message" } }

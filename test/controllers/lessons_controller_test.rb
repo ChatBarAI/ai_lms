@@ -5,6 +5,9 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     course = courses(:algebra)
     lesson = lessons(:intro)
     enrollment = enrollments(:student_in_algebra)
+    material = lesson.lesson_materials.create!(title: "Pre-read", kind: :html, body: "<p>read this</p>")
+    enrollment.lesson_material_acknowledgements.create!(lesson_material: material)
+    QuestionAnswer.create!(enrollment: enrollment, question: questions(:intro_q1), answer_text: "2")
     course.lessons_required_for_completion.each do |required_lesson|
       enrollment.progresses.find_or_initialize_by(lesson: required_lesson)
         .update!(status: :completed, score: 80, completed_at: 1.week.ago)
@@ -15,6 +18,10 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     certificate = Certificate.find_by!(user: users(:student), course: course)
     certificate_before = certificate.attributes
     progress_before = enrollment.progresses.order(:id).map(&:attributes)
+    completed_at_before = enrollment.reload.completed_at
+    assert_not_nil completed_at_before
+    answers_before = enrollment.question_answers.order(:id).map(&:attributes)
+    acknowledgements_before = enrollment.lesson_material_acknowledgements.order(:id).map(&:attributes)
 
     sign_out users(:student)
     sign_in users(:instructor)
@@ -27,13 +34,26 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 90, lesson.pass_mark
     assert lesson.published?
 
+    patch course_lesson_question_path(course, lesson, questions(:intro_q1)), params: {
+      question: { prompt: "What is one plus one?", kind: "multiple_choice", correct_answer: "3", points: "1", choices_list: [ "1", "2", "3" ] }
+    }
+    assert_redirected_to course_lesson_questions_path(course, lesson)
+    assert_equal "3", questions(:intro_q1).reload.correct_answer
+
+    patch course_lesson_lesson_material_path(course, lesson, material), params: { lesson_material: { title: "Revised pre-read" } }
+    assert_redirected_to edit_course_lesson_path(course, lesson)
+    assert_equal "Revised pre-read", material.reload.title
+
     sign_out users(:instructor)
     sign_in users(:student)
     get course_lesson_path(course, lesson)
     assert_response :success
     assert_select "#lesson-course-sidebar [role='progressbar'][aria-valuenow='100']"
     assert_equal progress_before, enrollment.progresses.reload.order(:id).map(&:attributes)
-    assert enrollment.reload.fully_completed?
+    assert_equal completed_at_before, enrollment.reload.completed_at
+    assert_equal answers_before, enrollment.question_answers.reload.order(:id).map(&:attributes)
+    assert_equal acknowledgements_before, enrollment.lesson_material_acknowledgements.reload.order(:id).map(&:attributes)
+    assert enrollment.fully_completed?
     assert_equal 100.0, enrollment.completion_percentage
     assert_includes Enrollment.completed, enrollment
 

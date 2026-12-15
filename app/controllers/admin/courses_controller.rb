@@ -10,6 +10,7 @@ class Admin::CoursesController < Admin::BaseController
         @courses = Course.includes(:subject, :owner, :lessons)
         @courses = @courses.where(subject_id: @selected_subject.id) if @selected_subject
         @courses = @courses.merge(Course.catalog_order(@sort))
+        @learner_counts = Enrollment.active.group(:course_id).count
       end
 
       format.csv do
