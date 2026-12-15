@@ -367,6 +367,8 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
     get new_course_lesson_lesson_material_path(@course, @lesson)
     assert_response :success
     assert_select 'input[name="lesson_material[open_by_default]"][type="checkbox"][checked]'
+    assert_select 'input[name="lesson_material[required]"][type="checkbox"]', count: 1
+    assert_select 'input[name="lesson_material[required]"][type="checkbox"][checked]', count: 0
     assert_select "button", text: /Insert HTML/, count: 1
     assert_select 'input[name="lesson_material[chatbar_token]"][type="password"][placeholder=?]', "Leave blank to use this lesson's ChatBar token"
     assert_select 'input[name="lesson_material[chatbar_token]"][value]', count: 0
@@ -424,6 +426,23 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
                                         body: "<p>hi</p>", required: "1" } }
     end
     assert_redirected_to edit_course_lesson_path(@course, @lesson)
+  end
+
+  test "a material added with the default setting does not lock the quiz" do
+    @material.destroy!
+    sign_in users(:instructor)
+    post course_lesson_lesson_materials_path(@course, @lesson),
+         params: { lesson_material: { title: "Optional reading", kind: "html", body: "<p>hi</p>" } }
+    assert_redirected_to edit_course_lesson_path(@course, @lesson)
+    assert_not @lesson.lesson_materials.find_by!(title: "Optional reading").required?
+    sign_out users(:instructor)
+
+    sign_in users(:student)
+    get course_lesson_path(@course, @lesson)
+
+    assert_response :success
+    assert_select "#lesson-quiz form[action=?]", submit_quiz_course_lesson_path(@course, @lesson)
+    assert_no_match "Complete the required materials", response.body
   end
 
   test "instructor can start a new material directly with the AI designer" do

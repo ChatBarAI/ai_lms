@@ -1,4 +1,4 @@
-= form_with model: course, class: "space-y-4 mb-6" do |f|
+= form_with model: course, data: { controller: "unsaved-changes", unsaved_changes_dirty_value: course.errors.any? }, class: "space-y-4 mb-6" do |f|
   - if course.errors.any?
     .bg-red-50.border.border-red-200.text-red-800.rounded.p-3.text-sm
       %ul.list-disc.pl-5
@@ -20,6 +20,6 @@
       .mt-4{data: { collapsible_target: "content" }}
         = render "courses/pricing_fields", f: f
 
-  .flex.w-full.gap-2
+  .sticky-save-bar.z-30.flex.w-full.gap-2.p-3.bg-white.border.border-gray-200.rounded-lg.shadow-lg
     = f.submit class: "flex-1 px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer text-center"
     = link_to "Cancel", (course.persisted? ? course_path(course) : courses_path), class: "px-4 py-2 rounded border border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200 text-center"

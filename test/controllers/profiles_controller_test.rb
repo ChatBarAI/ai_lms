@@ -27,6 +27,18 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "de", user.reload.locale
   end
 
+  test "flash after changing language is in the new language" do
+    user = users(:student)
+    user.update!(locale: "en")
+    sign_in user
+
+    patch profile_path, params: { user: { locale: "de" } }
+    assert_equal I18n.t("profiles.flash.updated", locale: :de), flash[:notice]
+
+    patch profile_path, params: { user: { locale: "en" } }
+    assert_equal I18n.t("profiles.flash.updated", locale: :en), flash[:notice]
+  end
+
   test "updates visible course languages" do
     user = users(:student)
     sign_in user

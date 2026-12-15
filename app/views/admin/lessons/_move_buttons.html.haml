@@ -1,0 +1,6 @@
+-# locals: lesson. Must sit inside a lessons-sortable item ([data-lesson-id]).
+-# Same look as the lesson "Presentation order" arrows (lessons/_section_order).
+- arrow = "rounded border border-gray-300 bg-white px-2 py-1 text-sm cursor-pointer hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+.flex.shrink-0.gap-1
+  %button{ type: "button", class: arrow, data: { move_up: true, action: "lessons-sortable#moveUp" }, title: t("catalog_ui.lessons_move_up"), "aria-label": t("catalog_ui.lessons_move_up_label", title: lesson.title) } ↑
+  %button{ type: "button", class: arrow, data: { move_down: true, action: "lessons-sortable#moveDown" }, title: t("catalog_ui.lessons_move_down"), "aria-label": t("catalog_ui.lessons_move_down_label", title: lesson.title) } ↓

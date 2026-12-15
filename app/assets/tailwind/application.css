@@ -360,3 +360,9 @@ html.theme-dark .pagy.series-nav a[role="separator"] {
 .slide-fit-frame > * {
   margin-bottom: 0;
 }
+
+/* Form save/cancel row that stays on screen while long forms scroll. */
+.sticky-save-bar {
+  position: sticky;
+  bottom: calc(var(--bottom-overlay-height, 0px) + 0.5rem);
+}

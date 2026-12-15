@@ -118,10 +118,10 @@ class LessonMaterialCopyServiceTest < ActiveSupport::TestCase
     assert_equal source.poster_image.download, copy.poster_image.download
   end
 
-  test "copy without settings uses the open default" do
+  test "copy without settings uses the new material defaults" do
     source = LessonMaterial.create!(
       lesson: lessons(:intro), title: "Text", kind: :html, body: "Read me",
-      open_by_default: false
+      required: true, open_by_default: false
     )
 
     copy = LessonMaterialCopyService.new(
@@ -129,8 +129,10 @@ class LessonMaterialCopyServiceTest < ActiveSupport::TestCase
       copied_by: users(:instructor), copy_settings: false
     ).call
 
-    assert copy.reload.open_by_default?
-    assert_not source.reload.open_by_default?
+    assert_not copy.reload.required?
+    assert copy.open_by_default?
+    assert source.reload.required?
+    assert_not source.open_by_default?
   end
 
   private

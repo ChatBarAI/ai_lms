@@ -190,9 +190,18 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#your-path" do
       assert_select "a[href=?]", subject_path(subjects(:math))
-      assert_select "a[href=?]", course_path(courses(:algebra))
+      assert_select "a[href=?]", course_path(courses(:algebra)) do
+        assert_select "span", text: courses(:algebra).description
+      end
       assert_select "a[href=?]", course_lesson_path(courses(:algebra), lessons(:intro)), minimum: 2
       assert_select "a[aria-current=step]", count: 1
+      assert_select "ol > li", text: /\b\d+\s*·/, count: 0
+      assert_select "ol > li span", text: "Subject"
+      assert_select "ol > li span", text: "Course"
+      assert_select "ol > li span", text: "Next Lesson"
+      assert_select "ol > li span", text: "Inside the lesson"
+      assert_select "ol > li p", text: lessons(:intro).body.to_plain_text.squish
+      assert_select "p", text: /Your progress saves as you go/, count: 0
     end
   end
 
