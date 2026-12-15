@@ -71,10 +71,16 @@ en:
       label: "Delete %{lesson_l}"
       title: "Delete this %{lesson_l}?"
       body: "This permanently deletes the %{lesson_l}, its materials and %{quiz_l} questions, and all student progress and answers for it. This cannot be undone."
+      learner_data:
+        one: "Deleting this %{lesson_l} erases progress for 1 learner."
+        other: "Deleting this %{lesson_l} erases progress for %{count} learners."
     material:
       label: "Delete material"
       title: "Delete this material?"
       body: "This permanently deletes the material, its design revisions and students' completion records for it. This cannot be undone."
+      learner_data:
+        one: "Deleting this material erases completion records for 1 learner."
+        other: "Deleting this material erases completion records for %{count} learners."
     tag:
       label: "Delete tag"
       title: "Delete this tag?"

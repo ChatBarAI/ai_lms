@@ -105,4 +105,48 @@ class LearnerProgressWarningsTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?][data-turbo-confirm=?]", edit_course_lesson_path(@course, @lesson),
                   "1 lernende Person hat Fortschritt in diesem Kurs. Änderungen betreffen sie. Fortfahren?"
   end
+
+  test "the lesson delete dialog says how many learners lose progress" do
+    sign_in users(:instructor)
+
+    get edit_course_lesson_path(@course, @lesson)
+    assert_select "#delete-lesson-dialog [data-delete-dialog-body]", text: /Deleting this lesson erases progress for 1 learner\.\s+This permanently deletes the lesson/
+
+    get edit_course_lesson_path(@course, lessons(:advanced))
+    assert_select "#delete-lesson-dialog [data-delete-dialog-body]", text: /This permanently deletes the lesson/
+    assert_select "#delete-lesson-dialog [data-delete-dialog-body]", text: /erases progress/, count: 0
+  end
+
+  test "the lesson delete count pluralises and skips archived enrolments" do
+    Enrollment.create!(user: users(:other_student), course: @course).progresses.create!(lesson: @lesson, status: :completed, score: 90)
+    sign_in users(:instructor)
+
+    get edit_course_lesson_path(@course, @lesson)
+    assert_select "#delete-lesson-dialog [data-delete-dialog-body]", text: /erases progress for 2 learners\./
+
+    @enrollment.update!(archived_at: Time.current)
+    get edit_course_lesson_path(@course, @lesson)
+    assert_select "#delete-lesson-dialog [data-delete-dialog-body]", text: /erases progress for 1 learner\./
+  end
+
+  test "the material delete dialog says how many learners lose completion records" do
+    material = @lesson.lesson_materials.create!(title: "Pre-read", kind: :html, body: "<p>read this</p>")
+    sign_in users(:instructor)
+
+    get edit_course_lesson_lesson_material_path(@course, @lesson, material)
+    assert_select "#delete-material-dialog [data-delete-dialog-body]", text: /completion records for it/
+    assert_select "#delete-material-dialog [data-delete-dialog-body]", text: /Deleting this material/, count: 0
+
+    @enrollment.lesson_material_acknowledgements.create!(lesson_material: material)
+    get edit_course_lesson_lesson_material_path(@course, @lesson, material)
+    assert_select "#delete-material-dialog [data-delete-dialog-body]", text: /Deleting this material erases completion records for 1 learner\./
+  end
+
+  test "the lesson delete count is translated into German" do
+    users(:admin).update!(locale: "de")
+    sign_in users(:admin)
+
+    get edit_course_lesson_path(@course, @lesson)
+    assert_select "#delete-lesson-dialog [data-delete-dialog-body]", text: /Durch das Löschen dieser Lektion wird der Lernfortschritt von 1 lernenden Person gelöscht\./
+  end
 end
