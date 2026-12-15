@@ -1,16 +1,17 @@
 - content_for :title, "#{@course.title} – #{t('reports.breadcrumb_current')}"
 -# Shared by the instructor report (/courses/:id/report) and the admin report; links stay inside the area it was opened from.
 - course_home = admin_report_context? ? edit_admin_course_path(@course) : course_path(@course)
+- course_link_options = admin_report_context? ? learner_progress_link_attributes(course_home, @active_learners) : {}
 - subject = @course.subject
 - crumbs = []
 - if subjects_enabled? && subject && can?(:read, subject)
   - crumbs << [ subject.name, (admin_report_context? ? edit_admin_subject_path(subject) : subject_path(subject)), :subject ]
-- crumbs << [ @course.title, course_home, :course ]
+- crumbs << [ @course.title, course_home, :course, course_link_options ]
 
 .mb-2.flex.flex-wrap.items-center.justify-between.gap-3
   = render layout: "shared/breadcrumb", locals: { id: "report-breadcrumb", links: crumbs, current_icon: :progress } do
     = t("reports.breadcrumb_current")
-  = link_to course_home, class: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors dark:bg-gray-800 dark:text-gray-200" do
+  = link_to course_home, **course_link_options, class: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors dark:bg-gray-800 dark:text-gray-200" do
     = content_icon(:course, size_class: "h-3.5 w-3.5")
     = t("catalog_ui.back_to_course_without_arrow", **terms)
 

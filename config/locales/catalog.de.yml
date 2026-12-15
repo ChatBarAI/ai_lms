@@ -11,9 +11,11 @@ de:
     add_lesson: "%{lesson} hinzufügen"
     new_course: "%{course} erstellen"
     edit_course: "%{course} bearbeiten"
+    edit_with_learners_title: "Lernfortschritt vorhanden"
+    continue_editing: "Weiter bearbeiten"
     edit_with_learners_confirm:
-      one: "1 lernende Person hat Fortschritt in diesem %{course}. Änderungen betreffen sie. Fortfahren?"
-      other: "%{count} Lernende haben Fortschritt in diesem %{course}. Änderungen betreffen sie. Fortfahren?"
+      one: "1 lernende Person hat Fortschritt in diesem %{course}. Änderungen können sie betreffen."
+      other: "%{count} Lernende haben Fortschritt in diesem %{course}. Änderungen können sie betreffen."
     lessons_in_course: "%{lessons} innerhalb von %{course}"
     lesson_number: "%{lesson} %{number}"
     no_lessons_add_first: "Noch keine %{lessons}. Füge den ersten Eintrag für %{course} hinzu."

@@ -83,9 +83,12 @@ de:
         one: "Durch das Löschen dieses Materials werden die Abschlussdaten von 1 lernenden Person gelöscht."
         other: "Durch das Löschen dieses Materials werden die Abschlussdaten von %{count} Lernenden gelöscht."
     question:
+      label: "Löschen"
+      title: "Diese Frage löschen?"
+      body: "Die Frage und alle Antworten darauf werden dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden."
       learner_data:
-        one: "Durch das Löschen dieser Frage werden die Antworten von 1 lernenden Person gelöscht. Löschen?"
-        other: "Durch das Löschen dieser Frage werden die Antworten von %{count} Lernenden gelöscht. Löschen?"
+        one: "Durch das Löschen dieser Frage werden die Antworten von 1 lernenden Person gelöscht."
+        other: "Durch das Löschen dieser Frage werden die Antworten von %{count} Lernenden gelöscht."
     tag:
       label: "Tag löschen"
       title: "Diesen Tag löschen?"

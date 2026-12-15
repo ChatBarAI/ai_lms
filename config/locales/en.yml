@@ -82,9 +82,12 @@ en:
         one: "Deleting this material erases completion records for 1 learner."
         other: "Deleting this material erases completion records for %{count} learners."
     question:
+      label: "Delete"
+      title: "Delete this question?"
+      body: "This permanently deletes the question and all its answers. This cannot be undone."
       learner_data:
-        one: "Deleting this question erases answers from 1 learner. Delete?"
-        other: "Deleting this question erases answers from %{count} learners. Delete?"
+        one: "Deleting this question erases answers from 1 learner."
+        other: "Deleting this question erases answers from %{count} learners."
     tag:
       label: "Delete tag"
       title: "Delete this tag?"

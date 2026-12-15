@@ -1,11 +1,11 @@
--# locals: id, links (Array of [label, path, icon]), current_icon; the block supplies the current page.
+-# locals: id, links (Array of [label, path, icon, optional link options]), current_icon; the block supplies the current page.
 -# icon / current_icon are optional content icon names (see ContentIconsHelper); they are decorative.
 - current_icon = local_assigns[:current_icon]
 %nav.min-w-0.text-sm.text-gray-600.dark:text-gray-300{ id: id, "aria-label": t("common.breadcrumb") }
   %ol.flex.flex-wrap.items-center.gap-x-2.gap-y-1
-    - links.each do |label, path, icon|
+    - links.each do |label, path, icon, options|
       %li.flex.items-center.gap-2
-        = link_to path, class: "inline-flex items-center gap-1.5 hover:text-indigo-700 hover:underline" do
+        = link_to path, **(options || {}), class: "inline-flex items-center gap-1.5 hover:text-indigo-700 hover:underline" do
           - if icon
             = content_icon(icon, size_class: "h-3.5 w-3.5", class_name: "text-gray-400 dark:text-gray-500")
           %span= label

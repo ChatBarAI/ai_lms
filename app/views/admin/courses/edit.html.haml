@@ -1,5 +1,5 @@
 - content_for :title, "Edit #{terms[:course_l]}"
-- edit_data = learner_progress_confirm_data(@course.active_learners_count)
+- learner_count = @course.active_learners_count
 
 .mb-2.flex.flex-wrap.items-center.justify-between.gap-3
   = render "courses/breadcrumb", course: @course, admin: true
@@ -33,7 +33,7 @@
                 %span.shrink-0.inline-flex.items-center.px-2.py-0.5.rounded-full.text-xs.font-medium.bg-amber-100.text-amber-800= t("common.draft")
             .flex.shrink-0.flex-wrap.gap-2.items-center
               = link_to "View", course_lesson_path(@course, lesson), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-white text-gray-800 hover:bg-gray-100 border border-gray-200 transition-colors"
-              = link_to "Edit", edit_course_lesson_path(@course, lesson), data: edit_data, class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-white text-gray-800 hover:bg-gray-100 border border-gray-200 transition-colors"
+              = learner_edit_link_to "Edit", edit_course_lesson_path(@course, lesson), learner_count, class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-white text-gray-800 hover:bg-gray-100 border border-gray-200 transition-colors"
             = render "admin/lessons/move_buttons", lesson: lesson
     - else
       .mt-3.bg-gray-50.border.border-gray-200.rounded.p-4.text-sm.text-gray-500

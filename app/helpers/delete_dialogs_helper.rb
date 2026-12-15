@@ -15,6 +15,13 @@ module DeleteDialogsHelper
     locals.merge(url: url, params: params)
   end
 
+  # A list can contain many questions. Use its grouped counts and a unique dialog per form.
+  def question_delete_dialog(question, url:, learners:)
+    simple_delete_dialog(:question, question.prompt, learners).merge(
+      id: "delete-question-#{question.id}-dialog", url: url
+    )
+  end
+
   private
 
   def delete_dialog_base(key, subtitle)

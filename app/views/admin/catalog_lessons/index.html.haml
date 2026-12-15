@@ -43,10 +43,10 @@
       %tbody
         - @lessons.each do |lesson|
           - course = lesson.course
-          - edit_data = learner_progress_confirm_data(@learner_counts.fetch(course.id, 0))
+          - learner_count = @learner_counts.fetch(course.id, 0)
           %tr.border-t.border-gray-100.align-middle{ data: { lesson_id: lesson.id } }
             %td.px-3.py-2.font-medium
-              = link_to lesson.title, edit_course_lesson_path(course, lesson), data: edit_data, class: "hover:text-indigo-700 hover:underline"
+              = learner_edit_link_to lesson.title, edit_course_lesson_path(course, lesson), learner_count, class: "hover:text-indigo-700 hover:underline"
             %td.px-3.py-2.text-sm
               = link_to course.title, admin_course_lessons_path(course), class: "text-indigo-600 hover:underline"
             %td.px-3.py-2.text-sm.text-gray-500= lesson.position
@@ -68,6 +68,6 @@
               %span{ class: "#{pill} #{lesson.published? ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}" }
                 = lesson.published? ? t("common.published") : t("common.draft")
             %td.px-3.py-2.text-right
-              = render "admin/lessons/row_actions", course: course, lesson: lesson, return_to: "admin_all_lessons", edit_data: edit_data
+              = render "admin/lessons/row_actions", course: course, lesson: lesson, return_to: "admin_all_lessons", learner_count: learner_count
 
   .mt-4= raw @pagy.series_nav if @pagy.pages > 1

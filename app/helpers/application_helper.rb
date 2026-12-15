@@ -257,6 +257,33 @@ module ApplicationHelper
     end
   end
 
+  LEARNER_PROGRESS_DIALOG_ID = "learner-progress-dialog".freeze
+
+  def learner_progress_dialog_needed?
+    @learner_progress_dialog_needed == true
+  end
+
+  def learner_edit_link_to(label, url, count, **options)
+    link_to label, url, **options, **learner_progress_link_attributes(url, count)
+  end
+
+  # Share one dialog across all editor links, including lists with multiple courses.
+  def learner_progress_link_attributes(url, count)
+    return {} unless count.positive?
+
+    @learner_progress_dialog_needed = true
+    {
+      aria: { haspopup: "dialog", controls: LEARNER_PROGRESS_DIALOG_ID },
+      data: {
+        controller: "status-modal",
+        action: "click->status-modal#open",
+        status_modal_dialog_id_value: LEARNER_PROGRESS_DIALOG_ID,
+        status_modal_message_param: t("catalog_ui.edit_with_learners_confirm", **terms, count: count),
+        status_modal_link_url_param: url
+      }
+    }
+  end
+
   private
 
   # Cropper.js dialog for image upload_field wrappers (Adjust button lives in the drop zone).
@@ -337,16 +364,6 @@ module ApplicationHelper
   # Admins are sent to the admin namespace; owners/instructors to the public namespace.
   def edit_course_path_for(course)
     current_user&.admin? ? edit_admin_course_path(course) : edit_course_path(course)
-  end
-
-  # Data attributes for links into a course's editors: confirm first while learners
-  # have progress there (count = Course#active_learners_count, or a grouped count of
-  # Enrollment.active). Turbo 8 only confirms links that carry data-turbo-method,
-  # hence the explicit GET. Empty, so a plain link, when nobody has progress.
-  def learner_progress_confirm_data(count)
-    return {} unless count.positive?
-
-    { turbo_method: :get, turbo_confirm: t("catalog_ui.edit_with_learners_confirm", **terms, count: count) }
   end
 
   def sanitized_checkbox_id(name)
