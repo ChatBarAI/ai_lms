@@ -237,6 +237,16 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "owner edit page shows the publish control for the current status" do
+    sign_in users(:instructor)
+
+    get edit_course_path(courses(:algebra))
+    assert_select "form[action=?] input[name=return_to][value=edit]", unpublish_course_path(courses(:algebra))
+
+    get edit_course_path(courses(:draft_course))
+    assert_select "form[action=?] button", publish_course_path(courses(:draft_course)), text: "Publish now"
+  end
+
   test "index card cover images keep the 728x320 upload shape" do
     courses(:algebra).cover_image.attach(io: file_fixture("poster.png").open, filename: "cover.png", content_type: "image/png")
 

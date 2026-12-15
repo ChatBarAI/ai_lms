@@ -2,8 +2,10 @@
 
 .mb-2.flex.flex-wrap.items-center.justify-between.gap-3
   = render "breadcrumb", course: @course, admin: false
-  = link_to course_path(@course), class: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors" do
-    = t("catalog_ui.back_to_course", **terms)
+  .flex.flex-wrap.items-center.gap-2
+    = render "courses/publish_button", course: @course, return_to: "edit"
+    = link_to course_path(@course), class: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-700 transition-colors" do
+      = t("catalog_ui.back_to_course", **terms)
 
 %h1.flex.items-center.gap-2.text-2xl.font-bold.mb-4
   = content_icon(:course, size_class: "h-7 w-7", class_name: "text-indigo-600 dark:text-indigo-400")

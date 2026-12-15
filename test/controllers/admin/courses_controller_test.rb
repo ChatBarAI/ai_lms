@@ -391,4 +391,14 @@ class Admin::CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] input[name=return_to][value=admin_courses]", publish_course_path(courses(:draft_course))
     assert_select "tbody tr form[action$='publish']", count: Course.count # matches /publish and /unpublish
   end
+
+  test "admin edit page shows the publish control for the current status" do
+    sign_in users(:admin)
+
+    get edit_admin_course_path(courses(:draft_course))
+    assert_select "form[action=?] input[name=return_to][value=admin]", publish_course_path(courses(:draft_course))
+
+    get edit_admin_course_path(courses(:algebra))
+    assert_select "form[action=?] button", unpublish_course_path(courses(:algebra)), text: "Unpublish"
+  end
 end
