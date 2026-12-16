@@ -393,6 +393,26 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "slides", lessons(:intro).reload.lesson_layout
   end
 
+  test "an empty lesson body leaves the title and media without a placeholder in both layouts" do
+    sign_in users(:student)
+    lesson = lessons(:intro)
+    lesson.cover_image.attach(io: file_fixture("poster.png").open, filename: "cover.png", content_type: "image/png")
+    lesson.intro_video.attach(io: file_fixture("clip.mp4").open, filename: "clip.mp4", content_type: "video/mp4")
+
+    Lesson::LESSON_LAYOUTS.each do |layout|
+      lesson.update!(lesson_layout: layout, body: "")
+      get course_lesson_path(courses(:algebra), lesson)
+
+      assert_response :success
+      assert_select "#lesson-introduction" do
+        assert_select "h1", text: lesson.title
+        assert_select "img"
+        assert_select "video source"
+        assert_select ".prose, p", count: 0
+      end
+    end
+  end
+
   test "slides layout shows introduction, each material, quiz and summary as steps" do
     sign_in users(:student)
     lesson = lessons(:intro)

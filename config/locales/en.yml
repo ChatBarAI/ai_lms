@@ -318,7 +318,6 @@ en:
       edit: "Edit %{lesson_l}"
       questions: "Edit questions"
       unpublish_confirm: "Unpublish this %{lesson_l}?"
-      no_content: "No content yet."
       progress: "%{lesson} progress"
       progress_label: "progress"
       status: "Status: %{status}"

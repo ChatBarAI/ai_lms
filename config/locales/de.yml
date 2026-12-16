@@ -319,7 +319,6 @@ de:
       edit: "%{lesson_l} bearbeiten"
       questions: "Fragen bearbeiten"
       unpublish_confirm: "Diese %{lesson_l} nicht mehr veröffentlichen?"
-      no_content: "Noch kein Inhalt."
       progress: "%{lesson}: Fortschritt"
       progress_label: "Fortschritt"
       status: "Status: %{status}"
