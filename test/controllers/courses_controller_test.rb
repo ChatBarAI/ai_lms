@@ -174,6 +174,35 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_not courses(:draft_course).reload.published?
   end
 
+  test "a publish that fails to save says so and leaves the course a draft" do
+    course = courses(:draft_course)
+    course.update_column(:title, "")
+    sign_in users(:admin)
+    post publish_course_path(course, return_to: "admin_courses")
+    assert_redirected_to admin_courses_path
+    assert_nil flash[:notice]
+    assert_match "Title can't be blank", flash[:alert]
+    assert_not course.reload.published?
+  end
+
+  test "an unpublish that fails to save says so and leaves the course live" do
+    course = courses(:algebra)
+    course.update_column(:title, "")
+    sign_in users(:admin)
+    post unpublish_course_path(course)
+    assert_nil flash[:notice]
+    assert_match "Title can't be blank", flash[:alert]
+    assert course.reload.published?
+  end
+
+  test "publish buttons on the edit pages are marked to switch off while the form has unsaved edits" do
+    sign_in users(:admin)
+    [ edit_course_path(courses(:algebra)), edit_admin_course_path(courses(:algebra)) ].each do |path|
+      get path
+      assert_select "form[action=?] button[data-unsaved-changes-lock]", unpublish_course_path(courses(:algebra))
+    end
+  end
+
   test "course page shows Unpublish with a confirm for a published course" do
     sign_in users(:instructor)
     get course_path(courses(:algebra))

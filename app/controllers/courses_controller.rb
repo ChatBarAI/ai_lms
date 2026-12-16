@@ -104,16 +104,22 @@ class CoursesController < ApplicationController
   end
 
   def publish
-    @course.update(published_at: Time.current)
-    redirect_to return_to_path, notice: t("courses.flash.published", **helpers.terms)
+    set_published_at(Time.current, "courses.flash.published")
   end
 
   def unpublish
-    @course.update(published_at: nil)
-    redirect_to return_to_path, notice: t("courses.flash.unpublished", **helpers.terms)
+    set_published_at(nil, "courses.flash.unpublished")
   end
 
   private
+
+  def set_published_at(time, notice_key)
+    if @course.update(published_at: time)
+      redirect_to return_to_path, notice: t(notice_key, **helpers.terms)
+    else
+      redirect_to return_to_path, alert: @course.errors.full_messages.to_sentence
+    end
+  end
 
   # return_to is a fixed key, never a URL, so it can't be used as an open redirect.
   def return_to_path

@@ -1,8 +1,9 @@
 -# locals: course, return_to (optional: "admin_courses", "admin" or "edit"; where publish/unpublish land afterwards)
 - if can?(:update, course)
-  - pill = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium cursor-pointer transition-colors"
+  - pill = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+  -# data-unsaved-changes-lock: the course form on edit pages switches these off while it has unsaved edits.
   - form_params = { return_to: local_assigns[:return_to] }.compact
   - if course.published?
-    = button_to t("common.unpublish"), unpublish_course_path(course), method: :post, params: form_params, data: { turbo_confirm: t("courses.show.unpublish_confirm", **terms) }, class: "#{pill} bg-amber-100 text-amber-800 hover:bg-amber-200"
+    = button_to t("common.unpublish"), unpublish_course_path(course), method: :post, params: form_params, data: { turbo_confirm: t("courses.show.unpublish_confirm", **terms), unsaved_changes_lock: true }, class: "#{pill} bg-amber-100 text-amber-800 hover:bg-amber-200"
   - else
-    = button_to t("common.publish_now"), publish_course_path(course), method: :post, params: form_params, class: "#{pill} bg-green-600 text-white hover:bg-green-700"
+    = button_to t("common.publish_now"), publish_course_path(course), method: :post, params: form_params, data: { unsaved_changes_lock: true }, class: "#{pill} bg-green-600 text-white hover:bg-green-700"

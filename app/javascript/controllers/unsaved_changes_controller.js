@@ -13,10 +13,14 @@ const IGNORED_FIELDS = new Set(["authenticity_token", "_method"])
 // Covers every way out: full page loads and links in non-Turbo areas
 // (beforeunload, the browser's own prompt) and Turbo visits such as the
 // "Back to lesson" header link (turbo:before-visit, a confirm dialog).
+//
+// Buttons anywhere on the page marked data-unsaved-changes-lock (e.g. Publish)
+// are disabled while the form is dirty, so they can't act on a stale saved copy.
 export default class extends Controller {
   static values = {
     dirty: Boolean,
-    message: { type: String, default: "You have unsaved changes. Leave this page and lose them?" }
+    message: { type: String, default: "You have unsaved changes. Leave this page and lose them?" },
+    lockMessage: { type: String, default: "Save your changes first." }
   }
 
   connect() {
@@ -24,8 +28,8 @@ export default class extends Controller {
     this.interacted = false
     this.baseline = this.snapshot()
 
-    this.onEdit = () => { this.interacted = true }
-    this.onTrixInitialize = () => { if (!this.interacted) this.baseline = this.snapshot() }
+    this.onEdit = () => { this.interacted = true; this.syncLocks() }
+    this.onTrixInitialize = () => { if (!this.interacted) this.baseline = this.snapshot(); this.syncLocks() }
     this.onSubmit = () => { this.submitting = true }
     this.onSubmitEnd = event => { if (!event.detail?.success) this.submitting = false }
     this.onBeforeUnload = event => {
@@ -52,6 +56,7 @@ export default class extends Controller {
     window.addEventListener("beforeunload", this.onBeforeUnload)
     window.addEventListener("pageshow", this.onPageShow)
     document.addEventListener("turbo:before-visit", this.onBeforeVisit)
+    this.syncLocks()
   }
 
   disconnect() {
@@ -63,6 +68,15 @@ export default class extends Controller {
     window.removeEventListener("beforeunload", this.onBeforeUnload)
     window.removeEventListener("pageshow", this.onPageShow)
     document.removeEventListener("turbo:before-visit", this.onBeforeVisit)
+  }
+
+  syncLocks() {
+    const dirty = this.isDirty()
+    for (const button of document.querySelectorAll("[data-unsaved-changes-lock]")) {
+      button.disabled = dirty
+      if (dirty) button.title = this.lockMessageValue
+      else button.removeAttribute("title")
+    }
   }
 
   isDirty() {
