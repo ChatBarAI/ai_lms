@@ -6,16 +6,25 @@ const storageKey = "lesson-progress-sidebar-open"
 export default class extends Controller {
   static targets = ["overlay", "backdrop", "panel", "openButton", "closeButton", "scrollArea"]
 
-  connect() {
+  // Stimulus can report the overlay before or after connect(), so bind the handlers first.
+  initialize() {
     this.onKeydown = this.handleKeydown.bind(this)
     this.onBeforeCache = this.finishAnimation.bind(this)
     this.onBeforeRender = this.prepareNavigation.bind(this)
     this.onResize = this.applyPresentation.bind(this)
     this.onFrameRender = this.refreshProgress.bind(this)
+  }
+
+  connect() {
     document.addEventListener("turbo:before-cache", this.onBeforeCache)
     document.addEventListener("turbo:frame-render", this.onFrameRender)
     document.addEventListener("turbo:before-render", this.onBeforeRender)
     window.addEventListener("resize", this.onResize)
+  }
+
+  // On a full load this runs before connect(). On a Turbo visit it runs after, because Turbo
+  // puts the permanent drawer back only once the new body is in the page.
+  overlayTargetConnected() {
     let open = this.overlayTarget.getAttribute("aria-hidden") === "false"
     try {
       const saved = sessionStorage.getItem(storageKey)
@@ -44,7 +53,8 @@ export default class extends Controller {
     if (!this.hasOverlayTarget || !this.hasPanelTarget) return
 
     this.clearCloseTimer()
-    this.previousActiveElement = document.activeElement
+    // A restored drawer was not opened from this page, so closing it returns to the button.
+    this.previousActiveElement = restore ? null : document.activeElement
     this.overlayTarget.classList.remove("invisible", "pointer-events-none")
     this.overlayTarget.setAttribute("aria-hidden", "false")
     this.openButtonTarget.setAttribute("aria-expanded", "true")
@@ -105,6 +115,8 @@ export default class extends Controller {
   }
 
   prepareNavigation(event) {
+    if (!this.hasOverlayTarget) return
+
     const incoming = event.detail.newBody.querySelector(`#${this.overlayTarget.id}[data-turbo-permanent]`)
     if (!incoming) return
 
@@ -130,7 +142,7 @@ export default class extends Controller {
     if (event.target?.id !== "lesson-status-frame") return
 
     const html = await event.detail?.fetchResponse?.responseHTML
-    if (!html) return
+    if (!html || !this.hasOverlayTarget) return
 
     const incoming = new DOMParser().parseFromString(html, "text/html").getElementById(this.overlayTarget.id)
     if (!incoming) return
@@ -146,6 +158,8 @@ export default class extends Controller {
   finishAnimation() {
     this.clearCloseTimer()
     this.clearOpenFrame()
+    if (!this.hasOverlayTarget) return
+
     const open = this.overlayTarget.getAttribute("aria-hidden") === "false"
     this.overlayTarget.classList.toggle("invisible", !open)
     this.overlayTarget.classList.toggle("pointer-events-none", !open)
