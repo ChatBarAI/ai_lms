@@ -29,3 +29,4 @@
       %main.max-w-6xl.mx-auto.px-4.py-2.lg:py-6.focus:outline-none{ id: "main-content", tabindex: "-1" }
         = render "shared/flash_messages", messages: flash
         = yield
+        = render "shared/learner_progress_dialog" if learner_progress_dialog_needed?

@@ -1,4 +1,5 @@
 - content_for :title, t("catalog_ui.edit_course", **terms)
+- learner_count = @course.active_learners_count
 
 .mb-2.flex.flex-wrap.items-center.justify-between.gap-3
   = render "breadcrumb", course: @course, admin: false
@@ -35,7 +36,7 @@
                   = " · draft"
             .flex.flex-wrap.gap-2.items-center
               = link_to "View", course_lesson_path(@course, lesson), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
-              = link_to "Edit", edit_course_lesson_path(@course, lesson), class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
+              = learner_edit_link_to "Edit", edit_course_lesson_path(@course, lesson), learner_count, class: "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200 transition-colors"
     - else
       .mt-3.bg-gray-50.border.border-gray-200.rounded.p-4.text-sm.text-gray-500
         = t("catalog_ui.no_lessons_add_first", **terms)

@@ -6,13 +6,20 @@ module DeleteDialogsHelper
   def delete_dialog_for(record, url:, params: {})
     locals = case record
     when Course then course_delete_dialog(record)
-    when Lesson then simple_delete_dialog(:lesson, record.title)
-    when LessonMaterial then simple_delete_dialog(:material, record.title)
+    when Lesson then simple_delete_dialog(:lesson, record.title, Enrollment.active.where(progresses: { lesson_id: record.id }).count)
+    when LessonMaterial then simple_delete_dialog(:material, record.title, record.acknowledgements.joins(:enrollment).where(enrollments: { archived_at: nil }).count)
     when Tag then simple_delete_dialog(:tag, record.name)
     when Subject then subject_delete_dialog(record)
     else raise ArgumentError, "no delete dialog for #{record.class}"
     end
     locals.merge(url: url, params: params)
+  end
+
+  # A list can contain many questions. Use its grouped counts and a unique dialog per form.
+  def question_delete_dialog(question, url:, learners:)
+    simple_delete_dialog(:question, question.prompt, learners).merge(
+      id: "delete-question-#{question.id}-dialog", url: url
+    )
   end
 
   private
@@ -25,10 +32,13 @@ module DeleteDialogsHelper
     }
   end
 
-  def simple_delete_dialog(key, subtitle)
+  # learners: how many learners (not archived) lose progress or completion records with this record.
+  def simple_delete_dialog(key, subtitle, learners = 0)
+    body = t("delete_dialogs.#{key}.body", **terms)
+    body = "#{t("delete_dialogs.#{key}.learner_data", **terms, count: learners)}\n\n#{body}" if learners.positive?
     delete_dialog_base(key, subtitle).merge(
       title: t("delete_dialogs.#{key}.title", **terms),
-      body: t("delete_dialogs.#{key}.body", **terms)
+      body: body
     )
   end
 

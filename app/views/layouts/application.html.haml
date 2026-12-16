@@ -82,6 +82,7 @@
       - if flash[:popup_alert].present?
         = render "shared/dialog", title: flash[:popup_title].presence || t("common.notice"), body: flash[:popup_alert], kind: :alert
       = yield
+      = render "shared/learner_progress_dialog" if learner_progress_dialog_needed?
       - if locked_dialog_needed?
         = render "shared/locked_dialog"
 

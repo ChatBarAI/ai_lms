@@ -22,7 +22,7 @@
         = collapsible_icon_badge
 
   %div.mt-5{ data: { collapsible_target: "content" } }
-    = form_with url: submit_quiz_course_lesson_path(lesson.course, lesson), method: :post, local: true, data: { turbo: false } do |f|
+    = form_with url: submit_quiz_course_lesson_path(lesson.course, lesson), method: :post, local: true, data: { turbo: false, controller: "submit-once", action: "submit->submit-once#submit pageshow@window->submit-once#reset", submit_once_label_value: t("lessons.quiz.submitting") } do |f|
       .overflow-hidden.duration-300{ class: "transition-[height]", data: { quiz_single_target: "viewport" } }
         .flex.items-start{ style: "transition: transform 0.35s ease-in-out;", data: { quiz_single_target: "track" } }
           - questions.each_with_index do |q, idx|
