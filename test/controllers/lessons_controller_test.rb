@@ -198,6 +198,18 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "edit opens every collapsible section by default" do
+    sign_in users(:admin)
+
+    get edit_course_lesson_path(courses(:algebra), lessons(:intro))
+
+    assert_response :success
+    sections = css_select("[data-controller~='collapsible']").to_h do |section|
+      [ section.at_css("h2").text.squish[/\A(Intro video|Materials|Questions|Lesson details)/], section["data-expanded"] ]
+    end
+    assert_equal({ "Intro video" => "true", "Materials" => "true", "Questions" => "true", "Lesson details" => "true" }, sections)
+  end
+
   test "update lesson button shows saving text while submitting" do
     sign_in users(:instructor)
 

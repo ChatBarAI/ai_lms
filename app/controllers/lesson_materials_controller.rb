@@ -109,7 +109,7 @@ class LessonMaterialsController < ApplicationController
 
   def destroy
     @lesson_material.destroy
-    redirect_to edit_course_lesson_path(@course, @lesson, open_materials: 1),
+    redirect_to edit_course_lesson_path(@course, @lesson),
                 notice: "Material removed.", status: :see_other
   end
 
