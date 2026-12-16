@@ -174,6 +174,108 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_not courses(:draft_course).reload.published?
   end
 
+  test "a publish that fails to save says so and leaves the course a draft" do
+    course = courses(:draft_course)
+    course.update_column(:title, "")
+    sign_in users(:admin)
+    post publish_course_path(course, return_to: "admin_courses")
+    assert_redirected_to admin_courses_path
+    assert_nil flash[:notice]
+    assert_match "Title can't be blank", flash[:alert]
+    assert_not course.reload.published?
+  end
+
+  test "an unpublish that fails to save says so and leaves the course live" do
+    course = courses(:algebra)
+    course.update_column(:title, "")
+    sign_in users(:admin)
+    post unpublish_course_path(course)
+    assert_nil flash[:notice]
+    assert_match "Title can't be blank", flash[:alert]
+    assert course.reload.published?
+  end
+
+  test "publish buttons on the edit pages are marked to switch off while the form has unsaved edits" do
+    sign_in users(:admin)
+    [ edit_course_path(courses(:algebra)), edit_admin_course_path(courses(:algebra)) ].each do |path|
+      get path
+      assert_select "form[action=?] button[data-unsaved-changes-lock]", unpublish_course_path(courses(:algebra))
+    end
+  end
+
+  test "course page shows Unpublish with a confirm for a published course" do
+    sign_in users(:instructor)
+    get course_path(courses(:algebra))
+
+    assert_response :success
+    assert_select "form[action=?] button[data-turbo-confirm]", unpublish_course_path(courses(:algebra)), text: "Unpublish"
+    assert_select "form[action=?]", publish_course_path(courses(:algebra)), count: 0
+  end
+
+  test "course page shows Publish now for a draft course" do
+    sign_in users(:instructor)
+    get course_path(courses(:draft_course))
+
+    assert_select "form[action=?] button", publish_course_path(courses(:draft_course)), text: "Publish now"
+    assert_select "form[action=?]", unpublish_course_path(courses(:draft_course)), count: 0
+  end
+
+  test "course page shows Publish now for a scheduled course" do
+    course = courses(:draft_course)
+    course.update!(published_at: 2.days.from_now)
+    sign_in users(:instructor)
+    get course_path(course)
+
+    assert_select "form[action=?] button", publish_course_path(course), text: "Publish now"
+    assert_select "form[action=?]", unpublish_course_path(course), count: 0
+  end
+
+  test "non-owner instructor sees no publish control on a course they can read" do
+    sign_in users(:other_instructor)
+    get course_path(courses(:algebra))
+
+    assert_response :success
+    assert_select "form[action=?]", unpublish_course_path(courses(:algebra)), count: 0
+    assert_select "form[action=?]", publish_course_path(courses(:algebra)), count: 0
+  end
+
+  test "publish from the admin modules list returns to the list" do
+    sign_in users(:admin)
+    post publish_course_path(courses(:draft_course)), params: { return_to: "admin_courses" }
+
+    assert_redirected_to admin_courses_path
+    assert courses(:draft_course).reload.published?
+  end
+
+  test "unpublish from an edit page returns to that edit page" do
+    sign_in users(:admin)
+    post unpublish_course_path(courses(:algebra)), params: { return_to: "admin" }
+    assert_redirected_to edit_admin_course_path(courses(:algebra))
+
+    sign_in users(:instructor)
+    post publish_course_path(courses(:algebra)), params: { return_to: "edit" }
+    assert_redirected_to edit_course_path(courses(:algebra))
+  end
+
+  test "publish ignores unknown or external return_to values" do
+    sign_in users(:instructor)
+
+    [ "https://evil.example/phish", "//evil.example", "admin_lessons", "" ].each do |target|
+      post publish_course_path(courses(:draft_course)), params: { return_to: target }
+      assert_redirected_to course_path(courses(:draft_course))
+    end
+  end
+
+  test "owner edit page shows the publish control for the current status" do
+    sign_in users(:instructor)
+
+    get edit_course_path(courses(:algebra))
+    assert_select "form[action=?] input[name=return_to][value=edit]", unpublish_course_path(courses(:algebra))
+
+    get edit_course_path(courses(:draft_course))
+    assert_select "form[action=?] button", publish_course_path(courses(:draft_course)), text: "Publish now"
+  end
+
   test "index card cover images keep the 728x320 upload shape" do
     courses(:algebra).cover_image.attach(io: file_fixture("poster.png").open, filename: "cover.png", content_type: "image/png")
 

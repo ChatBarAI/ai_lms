@@ -134,13 +134,11 @@ class LessonsController < ApplicationController
   end
 
   def publish
-    @lesson.update(published_at: Time.current)
-    redirect_to return_to_path(course_lesson_path(@course, @lesson)), notice: t("lessons.flash.published", **helpers.terms)
+    set_published_at(Time.current, "lessons.flash.published")
   end
 
   def unpublish
-    @lesson.update(published_at: nil)
-    redirect_to return_to_path(course_lesson_path(@course, @lesson)), notice: t("lessons.flash.unpublished", **helpers.terms)
+    set_published_at(nil, "lessons.flash.unpublished")
   end
 
   def video_youtube_edit
@@ -239,6 +237,15 @@ class LessonsController < ApplicationController
   private
 
   # return_to is a fixed key, never a URL, so it can't be used as an open redirect.
+  def set_published_at(time, notice_key)
+    destination = return_to_path(course_lesson_path(@course, @lesson))
+    if @lesson.update(published_at: time)
+      redirect_to destination, notice: t(notice_key, **helpers.terms)
+    else
+      redirect_to destination, alert: @lesson.errors.full_messages.to_sentence
+    end
+  end
+
   def return_to_path(default)
     case params[:return_to]
     when "admin" then edit_admin_course_path(@course)

@@ -104,16 +104,32 @@ class CoursesController < ApplicationController
   end
 
   def publish
-    @course.update(published_at: Time.current)
-    redirect_to @course, notice: t("courses.flash.published", **helpers.terms)
+    set_published_at(Time.current, "courses.flash.published")
   end
 
   def unpublish
-    @course.update(published_at: nil)
-    redirect_to @course, notice: t("courses.flash.unpublished", **helpers.terms)
+    set_published_at(nil, "courses.flash.unpublished")
   end
 
   private
+
+  def set_published_at(time, notice_key)
+    if @course.update(published_at: time)
+      redirect_to return_to_path, notice: t(notice_key, **helpers.terms)
+    else
+      redirect_to return_to_path, alert: @course.errors.full_messages.to_sentence
+    end
+  end
+
+  # return_to is a fixed key, never a URL, so it can't be used as an open redirect.
+  def return_to_path
+    case params[:return_to]
+    when "admin_courses" then admin_courses_path
+    when "admin" then edit_admin_course_path(@course)
+    when "edit" then edit_course_path(@course)
+    else course_path(@course)
+    end
+  end
 
   def course_params
     permitted = params.require(:course).permit(:access_policy, :price_minor, :price_currency, :title, :description, :locale, :subject_id, :published_at, :learning_order, :sequential_lessons, :lesson_layout, :rating_mode, :public_access_enabled, :cover_image, :certificate_template, tag_ids: [], prerequisite_course_ids: [])

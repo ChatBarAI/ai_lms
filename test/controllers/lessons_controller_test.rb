@@ -853,6 +853,27 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_not lessons(:draft_lesson).reload.published?
   end
 
+  test "a lesson publish that fails to save says so and leaves the lesson a draft" do
+    lesson = lessons(:draft_lesson)
+    lesson.update_column(:title, "")
+    sign_in users(:instructor)
+    post publish_course_lesson_path(courses(:algebra), lesson, return_to: "admin_lessons")
+    assert_redirected_to admin_course_lessons_path(courses(:algebra))
+    assert_nil flash[:notice]
+    assert_match "Title can't be blank", flash[:alert]
+    assert_not lesson.reload.published?
+  end
+
+  test "a lesson unpublish that fails to save says so and leaves the lesson live" do
+    lesson = lessons(:intro)
+    lesson.update_column(:title, "")
+    sign_in users(:instructor)
+    post unpublish_course_lesson_path(courses(:algebra), lesson)
+    assert_nil flash[:notice]
+    assert_match "Title can't be blank", flash[:alert]
+    assert lesson.reload.published?
+  end
+
   test "final lesson quiz dialog announces course completion and certificate availability" do
     enrollment = enrollments(:student_in_algebra)
     enrollment.progresses.create!(lesson: lessons(:advanced), status: :completed)
