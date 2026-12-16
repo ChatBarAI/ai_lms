@@ -7,6 +7,10 @@ class QuestionsController < ApplicationController
   def index
     @questions = @lesson.questions
     @course_lessons = (can?(:update, @course) ? @course.lessons : @course.lessons.published).to_a
+    # Learners (not archived) whose answers each question's Delete would erase: { question_id => count }.
+    @answer_counts = QuestionAnswer.from_course_learners
+      .where(questions: { lesson_id: @lesson.id }, enrollments: { archived_at: nil })
+      .group(:question_id).count
   end
 
   def show

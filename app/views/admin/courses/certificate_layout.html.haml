@@ -1,5 +1,6 @@
 - content_for :title, "Certificate Layout — #{@course.title}"
 
+- learner_count = @course.active_learners_count
 - setting = SiteSetting.current
 - template = @course.certificate_template.attached? ? @course.certificate_template : (setting.certificate_template.attached? ? setting.certificate_template : nil)
 - template_url = template ? rails_blob_path(template) : (File.exist?(Rails.root.join("app/assets/images/chatbar-ai-certificate.jpg")) ? image_path("chatbar-ai-certificate.jpg") : nil)
@@ -7,7 +8,7 @@
 .flex.items-center.justify-between.mb-4
   %h1.text-2xl.font-bold Certificate layout · #{@course.title}
   .flex.items-center.gap-2
-    = link_to t("catalog_ui.back_to_course", **terms), edit_admin_course_path(@course), class: "inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200"
+    = learner_edit_link_to t("catalog_ui.back_to_course", **terms), edit_admin_course_path(@course), learner_count, class: "inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200"
 
 %p.text-sm.text-gray-500.mb-4
   Click on the preview to position the selected field. Adjust the size, alignment and weight in the side panel. Layout coordinates are stored as percentages of the page, so they remain accurate at any rendered size.
@@ -15,7 +16,7 @@
 - unless template_url
   .mb-4.bg-amber-50.border.border-amber-200.text-amber-800.rounded.p-3.text-sm
     = t("catalog_ui.no_certificate_template", **terms)
-    = link_to t("catalog_ui.course_edit_page", **terms), edit_admin_course_path(@course), class: "underline"
+    = learner_edit_link_to t("catalog_ui.course_edit_page", **terms), edit_admin_course_path(@course), learner_count, class: "underline"
     \ or in
     = link_to "site settings", edit_admin_site_setting_path, class: "underline"
     \.
