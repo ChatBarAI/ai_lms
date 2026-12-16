@@ -15,10 +15,12 @@ function target() {
   }
 }
 
-function setup({ fields = { authenticity_token: "t1", "lesson[title]": "Intro" }, values = {}, confirmAnswer = true } = {}) {
+function setup({ fields = { authenticity_token: "t1", "lesson[title]": "Intro" }, values = {}, confirmAnswer = true, lockButtons = [] } = {}) {
   const form = Object.assign(target(), { fields: { ...fields } })
   const window = Object.assign(target(), { confirms: [], confirm(message) { this.confirms.push(message); return confirmAnswer } })
   const document = target()
+  document.querySelectorAll = selector => selector === "[data-unsaved-changes-lock]" ? lockButtons : []
+
   class FormData {
     constructor(element) { this.element = element }
     *[Symbol.iterator]() { yield* Object.entries(this.element.fields) }
@@ -26,10 +28,14 @@ function setup({ fields = { authenticity_token: "t1", "lesson[title]": "Intro" }
   const Klass = vm.runInNewContext(source.replace(/^import .*\n/gm, "")
     .replace("export default class", "globalThis.UnsavedChanges = class"), { Controller: class {}, window, document, FormData })
   const controller = Object.assign(new Klass(), {
-    element: form, dirtyValue: false, messageValue: "Leave?", ...values
+    element: form, dirtyValue: false, messageValue: "Leave?", lockMessageValue: "Save first", ...values
   })
   controller.connect()
   return { controller, form, window, document }
+}
+
+function lockButton() {
+  return { disabled: false, removeAttribute(name) { delete this[name] } }
 }
 
 function unload(window) {
@@ -80,6 +86,25 @@ test("undoing an edit clears the warning", () => {
   assert.equal(unload(window).prevented, false)
 })
 
+test("editing disables publish and unpublish until the edit is undone", () => {
+  const lockButtons = [lockButton(), lockButton()]
+  const { form } = setup({ fields: { "course[title]": "Intro" }, lockButtons })
+
+  form.fields["course[title]"] = "Changed"
+  form.fire("input")
+  for (const button of lockButtons) {
+    assert.equal(button.disabled, true)
+    assert.equal(button.title, "Save first")
+  }
+
+  form.fields["course[title]"] = "Intro"
+  form.fire("change")
+  for (const button of lockButtons) {
+    assert.equal(button.disabled, false)
+    assert.equal(button.title, undefined)
+  }
+})
+
 test("the CSRF token rotating doesn't count as an edit", () => {
   const { form, window } = setup()
   form.fields.authenticity_token = "t2"
@@ -103,8 +128,10 @@ test("submitting the form never prompts; a failed Turbo submit re-arms the guard
 })
 
 test("a page re-rendered after a failed save starts dirty", () => {
-  const { window } = setup({ values: { dirtyValue: true } })
+  const button = lockButton()
+  const { window } = setup({ values: { dirtyValue: true }, lockButtons: [button] })
   assert.equal(unload(window).prevented, true)
+  assert.equal(button.disabled, true)
 })
 
 test("Trix normalising its value on load is re-baselined, but not after the author typed", () => {
