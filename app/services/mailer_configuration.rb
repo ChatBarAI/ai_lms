@@ -41,7 +41,7 @@ class MailerConfiguration
     end
 
     def site_settings_available?
-      ActiveRecord::Base.connection.data_source_exists?("site_settings")
+      ActiveRecord::Base.with_connection { |conn| conn.data_source_exists?("site_settings") }
     rescue ActiveRecord::NoDatabaseError, ActiveRecord::ConnectionNotEstablished
       false
     end

@@ -34,7 +34,7 @@ class Payments::UpdateSettingsTest < ActiveSupport::TestCase
     assert_equal [ [ :get, "/account" ], [ :get, "/balance" ] ], @client.requests
     @attributes.merge(stripe_account_id: "acct_example").each do |field, value|
       assert_equal value, @settings.reload.public_send(field)
-      ciphertext = SiteSetting.connection.select_value("SELECT #{field} FROM site_settings WHERE id = #{@settings.id.to_i}")
+      ciphertext = SiteSetting.lease_connection.select_value("SELECT #{field} FROM site_settings WHERE id = #{@settings.id.to_i}")
       assert_not_includes ciphertext, value
     end
     Payments::Configuration.stub(:fallback_secret, "deployment-fallback") do

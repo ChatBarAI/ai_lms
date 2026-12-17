@@ -20,8 +20,8 @@ Rails.application.configure do
   # Use the test adapter for ActiveJob so assert_enqueued_with etc. work.
   config.active_job.queue_adapter = :test
 
-  # Configure public file server for tests with Cache-Control for performance.
-  config.public_file_server.headers = { "Cache-Control" => "public, max-age=#{1.hour.to_i}" }
+  # Configure public file server for tests with cache-control for performance.
+  config.public_file_server.headers = { "cache-control" => "public, max-age=#{1.hour.to_i}" }
 
   # Show full error reports and disable caching.
   config.consider_all_requests_local = true

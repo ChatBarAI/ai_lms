@@ -8,7 +8,7 @@
 # Site Settings page, then restart the server and Sidekiq worker.
 resolve_redis_url = lambda do
   url = begin
-    if ActiveRecord::Base.connection.data_source_exists?("site_settings")
+    if ActiveRecord::Base.with_connection { |conn| conn.data_source_exists?("site_settings") }
       ::SiteSetting.first&.redis_url.presence
     end
   rescue ActiveRecord::NoDatabaseError

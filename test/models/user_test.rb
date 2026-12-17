@@ -223,7 +223,7 @@ class UserTest < ActiveSupport::TestCase
   test "every foreign key to users has a User association that handles deletion" do
     handled = User.reflect_on_all_associations(:has_many).reject(&:through_reflection?)
                   .map { |a| [ a.klass.table_name, a.foreign_key.to_s ] }
-    connection = ActiveRecord::Base.connection
+    connection = ActiveRecord::Base.lease_connection
 
     connection.tables.each do |table|
       connection.foreign_keys(table).each do |fk|

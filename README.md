@@ -70,7 +70,7 @@ Use Chatbar AI or provide your own endpoint to create lesson questions. Free-for
 ## Stack
 
 - Ruby `3.4.13`
-- Rails `7.2.4`
+- Rails `8.1.4.1`
 - PostgreSQL
 - ActiveJob via Sidekiq 7 + Redis (background AI scoring)
 - Action Cable + Turbo Streams (live UI updates from background jobs)
@@ -600,11 +600,6 @@ sudo systemctl restart puma-ai_lms.service sidekiq-ai_lms.service
 ```
 
 ### Deployment prerequisites
-
-The pre-commit Brakeman review reported that the pinned Rails 7.2.4 version
-is past its support date (2026-08-09). Track the Rails upgrade separately;
-backup tooling does not resolve this dependency warning. Do not extend the
-EOL exception in `config/brakeman.ignore` without a maintenance decision.
 
 - A Debian server reachable over SSH by root (or another account that is
   already able to run the deploy as root).
