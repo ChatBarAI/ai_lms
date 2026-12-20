@@ -344,12 +344,12 @@ en:
       complete_materials_to_continue: "and mark each as complete to unlock the %{quiz_l}."
       quiz_preview_notice: "Preview: you can see this %{quiz_l} because you can edit this %{course_l}. Enrol to submit answers."
     flash:
-      ai_marking_timeout: "AI marking timed out after 5 minutes. Free-text answers have been scored as 0 — you can retake the %{quiz_l}."
       complete_required_materials: "Complete the required materials first."
       enrol_to_submit: "Enrol to submit answers."
       no_questions_to_grade: "No questions to grade."
       answers_submitted_title: "Answers submitted"
       answers_queued: "Your written responses are queued for marking by ChatBar AI. You can track progress in the Status section."
+      answers_queued_ai_model: "Your written responses are queued for AI marking. You can track progress in the Status section."
       answers_pending_manual_marking: "Your written responses were saved. The instructor will be notified to mark your answers."
       answers_scored: "You scored %{score}%. %{message}"
       lesson_marked_complete: "%{lesson} marked complete."

@@ -1093,7 +1093,7 @@ class LessonMaterialsControllerTest < ActionDispatch::IntegrationTest
 
     client = Object.new
     client.define_singleton_method(:score_answer) { |**| 10 }
-    CbaiClient.stub(:new, client) { LessonScoringJob.new.perform(progress.id) }
+    CbaiClient.stub(:new, client) { LessonScoringJob.new.perform(progress.id, progress.quiz_attempts.pending.sole.id) }
     assert_equal 100.0, progress.reload.score.to_f
     assert progress.in_progress?
 

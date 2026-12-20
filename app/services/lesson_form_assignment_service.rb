@@ -18,6 +18,8 @@ class LessonFormAssignmentService
     :retry_incorrect_only,
     :ratings_enabled,
     :free_text_pass_level,
+    :free_text_marking_mode,
+    :marking_ai_model_configuration_id,
     { tag_ids: [], section_order: [] }
   ].freeze
 
@@ -73,6 +75,11 @@ class LessonFormAssignmentService
       elsif attrs.key?(attribute) && attrs[attribute].nil?
         attrs.delete(attribute)
       end
+    end
+
+    if remove_secret?("cbai_api_key") && attrs["cbai_api_key"].nil?
+      effective_mode = attrs["free_text_marking_mode"].presence || @lesson.free_text_marking_mode
+      attrs["free_text_marking_mode"] = "manual" if effective_mode == "chatbar"
     end
 
     clear_inactive_custom_tutor_embed(attrs)

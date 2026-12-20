@@ -35,7 +35,7 @@ class MaterialDesignGenerationService
   end
 
   def call
-    unless revision.ai_model_configuration.enabled?
+    unless revision.ai_model_configuration.enabled? && revision.ai_model_configuration.supports_design?
       raise AiProviderClient::Error, "The AI configuration is disabled"
     end
 

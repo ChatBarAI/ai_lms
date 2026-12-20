@@ -16,6 +16,57 @@ class Progress < ApplicationRecord
   before_save :stamp_completed_at
   after_save :record_enrollment_completion, if: -> { saved_change_to_status? && completed? }
 
+  def pending_answers
+    QuestionAnswer.free_text.pending.where(enrollment_id: enrollment_id, questions: { lesson_id: lesson_id })
+  end
+
+  # Call under the progress lock. A retry must never grade a later submission.
+  def current_scoring_attempt?(attempt_id)
+    latest = quiz_attempts.ordered.last
+    return latest.nil? if attempt_id.nil?
+
+    latest&.pending? && latest.id == attempt_id
+  end
+
+  # Call under the progress lock. Answers the AI could not score go to a human
+  # marker; they are never failed automatically.
+  def hand_pending_answers_to_marker!
+    pending_answers.where(manual_review: false).update_all(manual_review: true, updated_at: Time.current)
+    update!(scoring_error: nil)
+  end
+
+  # Settles every progress in these lessons whose latest attempt is overdue.
+  def self.recover_overdue_scoring!(lesson_ids)
+    where(lesson_id: lesson_ids)
+      .where(id: QuizAttempt.pending.where(submitted_at: ...ScoringCleanupJob::OVERDUE_AFTER.ago).select(:progress_id))
+      .find_each(&:recover_overdue_scoring!)
+  end
+
+  # ScoringCleanupJob settles an attempt within OVERDUE_AFTER. If that job was
+  # lost or failed, the attempt would stay pending: the student could not
+  # resubmit and no marker could score the answers. Settle it here instead.
+  # Returns true when it changed anything.
+  def recover_overdue_scoring!
+    return false unless overdue_scoring_attempt?(quiz_attempts.ordered.last)
+
+    recovered = with_lock do
+      next false unless overdue_scoring_attempt?(quiz_attempts.ordered.last)
+
+      if pending_answers.where(manual_review: false).exists?
+        hand_pending_answers_to_marker!
+        true
+      elsif pending_answers.none?
+        # A worker stopped after saving the last score but before finalizing.
+        LessonProgressScoreService.call(self)
+        true
+      else
+        false # Already waiting for a human marker.
+      end
+    end
+    ActionCable.server.broadcast("scoring:#{id}", { event: "scoring_complete" }) if recovered
+    recovered
+  end
+
   def next_attempt_number
     quiz_attempts.maximum(:attempt_number).to_i + 1
   end
@@ -50,6 +101,10 @@ class Progress < ApplicationRecord
   end
 
   private
+
+  def overdue_scoring_attempt?(attempt)
+    attempt&.pending? && attempt.submitted_at < ScoringCleanupJob::OVERDUE_AFTER.ago
+  end
 
   def record_enrollment_completion
     enrollment.record_completion!

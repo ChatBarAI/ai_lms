@@ -19,6 +19,7 @@ class Rack::Attack
     "question-callback/token" => { limit: 15, period: 5.minutes },
     "expensive-actions/user" => { limit: 10, period: 15.minutes },
     "expensive-actions/ip" => { limit: 20, period: 15.minutes },
+    "quiz-submission/user" => { limit: 30, period: 15.minutes },
     "ai-design/user" => { limit: 3, period: 15.minutes },
     "ai-design/ip" => { limit: 6, period: 15.minutes }
   }.transform_values(&:freeze).freeze
@@ -124,6 +125,11 @@ class Rack::Attack
   end
   throttle("expensive-actions/ip", **THROTTLE_LIMITS.fetch("expensive-actions/ip")) do |request|
     request.ip if request.post? && request.path.match?(expensive_path)
+  end
+
+  quiz_path = %r{\A/courses/[^/]+/lessons/[^/]+/submit_quiz(?:\.\w+)?/?\z}
+  throttle("quiz-submission/user", **THROTTLE_LIMITS.fetch("quiz-submission/user")) do |request|
+    signed_in_user_id(request) if request.post? && request.path.match?(quiz_path)
   end
 
   ai_design_path = %r{\A/courses/[^/]+/lessons/[^/]+/lesson_materials/[^/]+/designs\z}

@@ -1,4 +1,9 @@
 class SiteSetting < ApplicationRecord
+  belongs_to :default_marking_ai_model_configuration,
+             class_name: "AiModelConfiguration",
+             optional: true,
+             inverse_of: :default_marking_site_settings
+
   encrypts :stripe_secret_key, :stripe_webhook_secret, :stripe_account_id
   validates :stripe_secret_key, format: { with: /\A(?:sk|rk)_(?:test|live)_[A-Za-z0-9]+\z/ }, allow_blank: true
   validates :stripe_webhook_secret, format: { with: /\Awhsec_[A-Za-z0-9]+\z/ }, allow_blank: true
@@ -92,9 +97,11 @@ class SiteSetting < ApplicationRecord
   TERMINOLOGY_LOCALES = -> { I18n.available_locales.map(&:to_s) }
 
   validate :terminology_keys_whitelisted
+  validate :default_marking_model_is_enabled, if: :will_save_change_to_default_marking_ai_model_configuration_id?
   before_validation :normalise_terminology
 
   after_commit :reapply_terminology
+  after_commit { FreeTextMarkingPolicy.reset_usable_model_ids }
   # Payment configuration is snapshotted per request/job; never serve it stale after a change.
   after_save { Payments::Configuration.reset! }
   after_rollback { Payments::Configuration.reset! }
@@ -198,5 +205,11 @@ class SiteSetting < ApplicationRecord
     return if smtp_address.present? || ENV["SMTP_ADDRESS"].present?
 
     errors.add(:smtp_address, "is required when SMTP delivery is selected")
+  end
+
+  def default_marking_model_is_enabled
+    return if default_marking_ai_model_configuration_id.nil? || default_marking_ai_model_configuration&.marking_ready?
+
+    errors.add(:default_marking_ai_model_configuration, :not_ready)
   end
 end

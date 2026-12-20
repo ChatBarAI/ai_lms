@@ -12,8 +12,8 @@
   = link_to t("catalog_ui.back_to_course_report", **terms), learning_course_report_path(@course), class: "px-3 py-1.5 rounded bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-300 text-sm font-medium"
 
 - pending = @pending_marking
-- if pending.positive? && @lesson.manual_marking?
-  = render "shared/marking_alert", summary: { answers: pending }, path: learning_marking_queue_path(lesson: @lesson.id)
+- if @manual_pending.positive?
+  = render "shared/marking_alert", summary: { answers: @manual_pending }, path: learning_marking_queue_path(lesson: @lesson.id)
 
 .grid.grid-cols-2.md:grid-cols-5.gap-3.mb-6
   - tiles = [ [ "Attempts", @attempts ], [ "Completions", @completions ], [ "Avg score", @average_score&.round(1) || "—" ], [ "Pass rate", @pass_rate ? "#{@pass_rate}%" : "—" ], [ "Avg rating", @average_rating&.round(2) || "—" ] ]

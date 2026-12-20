@@ -4,6 +4,7 @@ class QuestionAnswer < ApplicationRecord
 
   validates :enrollment_id, uniqueness: { scope: :question_id }
   validates :ai_score, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 10 }, allow_nil: true
+  validates :ai_confidence, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 1 }, allow_nil: true
 
   scope :scored, -> { where.not(ai_score: nil) }
   scope :pending, -> { where(ai_score: nil) }
@@ -22,6 +23,13 @@ class QuestionAnswer < ApplicationRecord
   # marking queue, nav badge, alerts and report counts. Questions and lessons
   # are joined, so callers can filter on either.
   scope :pending_marking, -> { free_text.pending.from_course_learners }
+
+  scope :awaiting_human, -> {
+    pending_marking.where(manual_review: true).or(pending_marking.where(questions: { lesson_id: Lesson.manually_marked.select(:id) }))
+  }
+  scope :awaiting_ai, -> {
+    pending_marking.where(manual_review: false, questions: { lesson_id: Lesson.ai_marked.select(:id) })
+  }
 
   MARKING_STAT_KEYS = %i[total scored pending passed failed average].freeze
 

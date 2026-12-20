@@ -190,3 +190,79 @@ class ProgressTest < ActiveSupport::TestCase
     LessonMaterialAcknowledgement.create!(lesson_material: material, enrollment: progress.enrollment)
   end
 end
+
+class ProgressOverdueScoringTest < ActiveSupport::TestCase
+  setup do
+    @lesson = lessons(:intro)
+    @lesson.update!(cbai_api_key: "test-key")
+    @enrollment = enrollments(:student_in_algebra)
+    @progress = progresses(:student_intro)
+    questions(:intro_q1).update!(kind: :free_text)
+    @answer = QuestionAnswer.create!(enrollment: @enrollment, question: questions(:intro_q1), answer_text: "Two")
+    QuestionAnswer.create!(enrollment: @enrollment, question: questions(:intro_q2), answer_text: "4")
+    @progress.update!(status: :in_progress, score: nil, scoring_submitted_at: 1.hour.ago, scoring_error: "timed out")
+  end
+
+  def pending_attempt(submitted_at)
+    @progress.quiz_attempts.create!(enrollment: @enrollment, lesson: @lesson, attempt_number: @progress.next_attempt_number,
+                                    status: :pending, submitted_at: submitted_at)
+  end
+
+  test "hands answers stuck with the AI to a human marker without failing them" do
+    attempt = pending_attempt((ScoringCleanupJob::OVERDUE_AFTER + 1.minute).ago)
+
+    assert @progress.recover_overdue_scoring!
+
+    assert @answer.reload.manual_review?
+    assert_nil @answer.ai_score
+    assert_nil @progress.reload.scoring_error
+    assert attempt.reload.pending?
+    assert_includes QuestionAnswer.awaiting_human, @answer
+
+    ManualAnswerScorer.call(@answer, 7)
+    assert attempt.reload.scored?
+    assert_not_nil @progress.reload.score
+  end
+
+  test "finalizes an attempt whose answers were all scored before the worker stopped" do
+    attempt = pending_attempt((ScoringCleanupJob::OVERDUE_AFTER + 1.minute).ago)
+    @answer.update!(ai_score: 8, scored_at: Time.current)
+
+    assert @progress.recover_overdue_scoring!
+
+    assert attempt.reload.scored?
+    assert_not_nil @progress.reload.score
+  end
+
+  test "leaves an attempt that is still within the retry window" do
+    attempt = pending_attempt((ScoringCleanupJob::OVERDUE_AFTER - 1.minute).ago)
+
+    assert_not @progress.recover_overdue_scoring!
+
+    assert_not @answer.reload.manual_review?
+    assert attempt.reload.pending?
+  end
+
+  test "does nothing while answers already wait for a human marker" do
+    pending_attempt((ScoringCleanupJob::OVERDUE_AFTER + 1.minute).ago)
+    @answer.update!(manual_review: true)
+
+    assert_not @progress.recover_overdue_scoring!
+  end
+
+  test "ignores an overdue attempt that is no longer the latest" do
+    pending_attempt(2.hours.ago).update!(status: :scored, score: 50, completed_at: 2.hours.ago)
+    pending_attempt(1.minute.ago)
+
+    assert_not @progress.recover_overdue_scoring!
+    assert_not @answer.reload.manual_review?
+  end
+
+  test "recovers stuck progresses by lesson" do
+    pending_attempt((ScoringCleanupJob::OVERDUE_AFTER + 1.minute).ago)
+
+    Progress.recover_overdue_scoring!([ @lesson.id ])
+
+    assert @answer.reload.manual_review?
+  end
+end

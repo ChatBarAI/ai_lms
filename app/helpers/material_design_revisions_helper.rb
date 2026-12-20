@@ -24,7 +24,7 @@ module MaterialDesignRevisionsHelper
 
   # Options for the AI model select; the design-request Stimulus controller
   # shows the selected model's description and pricing from these data attributes.
-  def design_model_options(models = AiModelConfiguration.enabled)
+  def design_model_options(models = AiModelConfiguration.for_design)
     models.map do |model|
       [ model.name, model.id, { data: { description: model.description.to_s.squish.truncate(160),
                                         pricing: design_model_pricing(model) } } ]

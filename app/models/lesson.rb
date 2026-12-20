@@ -4,6 +4,10 @@ class Lesson < ApplicationRecord
   attr_accessor :cbai_name
 
   belongs_to :course
+  belongs_to :marking_ai_model_configuration,
+             class_name: "AiModelConfiguration",
+             optional: true,
+             inverse_of: :marking_lessons
 
   has_rich_text :body
 
@@ -34,6 +38,9 @@ class Lesson < ApplicationRecord
   validates :pass_mark, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }, allow_nil: true
   validates :duration_minutes, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validates :free_text_pass_level, numericality: { only_integer: true, in: 1..10 }
+  FREE_TEXT_MARKING_MODES = %w[manual chatbar ai_model].freeze
+  validates :free_text_marking_mode, inclusion: { in: FREE_TEXT_MARKING_MODES }, allow_blank: true
+  validate :free_text_marking_configuration_is_valid
   validates :synthesia_api_key, length: { maximum: 255 }, allow_blank: true
   validates :heygen_api_key, length: { maximum: 255 }, allow_blank: true
   validates :anam_api_key, length: { maximum: 255 }, allow_blank: true
@@ -169,14 +176,13 @@ class Lesson < ApplicationRecord
   scope :published, -> { where(published_at: ..Time.current) }
   scope :required_for_completion, -> { published }
 
-  # Lessons without a ChatBar API key cannot be AI-marked, so an instructor
-  # has to score their free-text answers by hand.
-  scope :manually_marked, -> { where(cbai_api_key: [ nil, "" ]) }
+  scope :ai_marked, -> { FreeTextMarkingPolicy.ai_marked(self) }
+  scope :manually_marked, -> { where.not(id: Lesson.ai_marked.reorder(nil).select(:id)) }
 
   # Lessons with free-text answers waiting to be marked, most recent first,
   # carrying the pending counts the marking queue shows.
-  def self.marking_queue
-    pending = QuestionAnswer.pending_marking
+  def self.marking_queue(answers = QuestionAnswer.pending_marking)
+    pending = answers
       .group("questions.lesson_id")
       .select(
         "questions.lesson_id",
@@ -199,9 +205,24 @@ class Lesson < ApplicationRecord
     published_at.present? && published_at <= Time.current
   end
 
-  # Counterpart of the manually_marked scope.
-  def manual_marking?
-    cbai_api_key.blank?
+  # Kept while the fields it reads are unchanged, so views can ask per answer.
+  def marking_policy
+    inputs = [ free_text_marking_mode, marking_ai_model_configuration_id, cbai_api_key ]
+    @marking_policy = nil unless @marking_policy_inputs == inputs
+    @marking_policy_inputs = inputs
+    @marking_policy ||= FreeTextMarkingPolicy.new(self)
+  end
+
+  def reload(*)
+    @marking_policy = nil
+    super
+  end
+
+  delegate :effective_free_text_marking_mode, :effective_marking_ai_model_configuration,
+           :chatbar_marking?, :ai_model_marking?, :ai_marking?, :manual_marking?, to: :marking_policy
+
+  def free_text_questions_missing_expected_answer_count
+    questions.free_text.where("COALESCE(correct_answer, '') !~ '[^[:space:]]'").count
   end
 
   def average_rating
@@ -267,10 +288,14 @@ class Lesson < ApplicationRecord
     submitted_ids = answer_map.keys.map(&:to_i)
     questions_to_save = questions_for_submission(submitted_answer_ids: submitted_ids).to_a
 
+    policy = marking_policy
     questions_to_save.each do |question|
       qa = QuestionAnswer.find_or_initialize_by(enrollment_id: enrollment.id, question_id: question.id)
       qa.answer_text = answer_map[question.id.to_s].to_s.strip
       qa.ai_score = nil
+      qa.manual_review = question.free_text? && policy.requires_manual_review?(question)
+      qa.ai_confidence = nil
+      qa.scoring_error = nil
       qa.scored_at = nil
       qa.save!
     end
@@ -278,37 +303,13 @@ class Lesson < ApplicationRecord
     questions_to_save
   end
 
-  def immediate_score_for(enrollment:, answers:)
-    answer_map = answers.to_h.transform_keys(&:to_s)
-    all_questions = questions.to_a
-    return 0.0 if all_questions.empty?
-
-    stored_answers = if retry_incorrect_only?
-      QuestionAnswer
-        .where(enrollment_id: enrollment.id, question_id: all_questions.map(&:id))
-        .index_by { |qa| qa.question_id.to_s }
-    else
-      {}
-    end
-
-    total_points = 0.0
-    earned_points = 0.0
-
-    all_questions.each do |question|
-      weight = question.weight
-      total_points += weight
-      given = if answer_map.key?(question.id.to_s)
-        answer_map[question.id.to_s]
-      else
-        stored_answers[question.id.to_s]&.answer_text
-      end
-      earned_points += weight if question.answer_correct?(given)
-    end
-
-    total_points.positive? ? ((earned_points / total_points) * 100).round(1) : 0.0
-  end
-
   private
+
+  def free_text_marking_configuration_is_valid
+    return unless new_record? || will_save_change_to_free_text_marking_mode? || will_save_change_to_marking_ai_model_configuration_id?
+
+    marking_policy.validate_configuration
+  end
 
   def section_order_is_valid
     return if section_order.is_a?(Array) &&

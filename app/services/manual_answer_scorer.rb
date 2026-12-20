@@ -1,6 +1,6 @@
 # Records a hand-given score for one free-text answer and recalculates the
 # learner's lesson progress. Instructors and admins share these rules: only
-# pending free-text answers on manually marked lessons, from learners enrolled
+# pending free-text answers assigned to a human, from learners enrolled
 # in the lesson's module.
 #
 # Raises NotMarkable when the answer breaks those rules, and
@@ -37,7 +37,7 @@ class ManualAnswerScorer
         raise ActiveRecord::RecordInvalid, @answer
       end
 
-      @answer.update!(ai_score: @score.to_i, scored_at: Time.current)
+      @answer.update!(ai_score: @score.to_i, manual_review: false, scoring_error: nil, scored_at: Time.current)
       LessonProgressScoreService.call(progress)
     end
     @answer
@@ -47,7 +47,7 @@ class ManualAnswerScorer
 
   def markable?(lesson)
     @answer.question.free_text? &&
-      lesson.manual_marking? &&
+      (@answer.manual_review? || lesson.manual_marking?) &&
       @answer.ai_score.nil? &&
       @answer.enrollment.course_id == lesson.course_id
   end

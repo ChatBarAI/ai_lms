@@ -15,28 +15,12 @@ class LessonsController < ApplicationController
     if @enrollment
       @progress = @enrollment.progresses.find_or_create_by!(lesson_id: @lesson.id)
       @progress.with_lock { @progress.refresh_material_progress! }
+      @progress.reload if @progress.recover_overdue_scoring!
       @quiz_attempts = @progress.quiz_attempts.ordered.to_a
-      pending_free_text_answers =
-        @progress.persisted? &&
-        !@progress.completed? &&
-        QuestionAnswer
-          .joins(:question)
-          .where(enrollment_id: @enrollment.id, questions: { lesson_id: @lesson.id, kind: Question.kinds[:free_text] })
-          .where(ai_score: nil)
-          .exists?
-      @ai_scoring_pending = @lesson.cbai_api_key.present? && pending_free_text_answers
-      @manual_marking_pending = @lesson.cbai_api_key.blank? && pending_free_text_answers
-      @marking_pending = @ai_scoring_pending || @manual_marking_pending
-
-      if @ai_scoring_pending && @progress.scoring_submitted_at.present? &&
-          @progress.scoring_submitted_at < 5.minutes.ago
-        fail_scoring!(@progress, @enrollment, @lesson)
-        @progress.reload
-        @quiz_attempts = @progress.quiz_attempts.ordered.to_a
-        @ai_scoring_pending = false
-        @marking_pending = @manual_marking_pending
-        flash.now[:alert] = t("lessons.flash.ai_marking_timeout", quiz_l: helpers.terms[:quiz_l])
-      end
+      pending = @progress.pending_answers
+      @marking_pending = !@progress.completed? && pending.exists?
+      @ai_scoring_pending = @marking_pending && @lesson.ai_marking? && pending.where(manual_review: false).exists?
+      @manual_marking_pending = @marking_pending && !@ai_scoring_pending
 
       @latest_quiz_answers = latest_quiz_answers_for(@enrollment, @lesson) if @progress.score.present? && !@marking_pending
     end
@@ -88,6 +72,10 @@ class LessonsController < ApplicationController
 
     result = LessonQuizSubmissionService.new(lesson: @lesson, enrollment: enrollment, answers: answers).call
     redirect_after_quiz_submission(result)
+  rescue LessonQuizSubmissionService::AnswerTooLong
+    redirect_to course_lesson_path(@course, @lesson), alert: t("marking.too_long", limit: LessonQuizSubmissionService::MAX_ANSWER_LENGTH)
+  rescue LessonQuizSubmissionService::MarkingPending
+    redirect_to course_lesson_path(@course, @lesson, anchor: "lesson-status"), alert: t("marking.already_pending")
   end
 
   def report
@@ -292,17 +280,16 @@ class LessonsController < ApplicationController
   end
 
   def submission_answers
-    answers_param = params[:answers]
-    return answers_param.to_unsafe_h if answers_param.is_a?(ActionController::Parameters)
+    return {} unless params[:answers].is_a?(ActionController::Parameters)
 
-    answers_param || {}
+    params[:answers].each_pair.to_h.select { |id, value| id.match?(/\A\d+\z/) && value.is_a?(String) }
   end
 
   def redirect_after_quiz_submission(result)
     flash[:popup_title] = t("lessons.flash.answers_submitted_title")
 
     if result[:queued_ai_scoring]
-      flash[:popup] = t("lessons.flash.answers_queued")
+      flash[:popup] = @lesson.chatbar_marking? ? t("lessons.flash.answers_queued") : t("lessons.flash.answers_queued_ai_model")
     elsif result[:manual_marking_pending]
       flash[:popup_alert] = t("lessons.flash.answers_pending_manual_marking")
     else
@@ -321,16 +308,6 @@ class LessonsController < ApplicationController
     t("lessons.flash.answers_scored",
       score: result[:score],
       message: progress.completed? ? t("lessons.flash.lesson_marked_complete", **helpers.terms) : t("lessons.flash.keep_practising", pass_mark: @lesson.effective_pass_mark))
-  end
-
-  def fail_scoring!(progress, enrollment, lesson)
-    QuestionAnswer
-      .joins(:question)
-      .where(enrollment_id: enrollment.id, questions: { lesson_id: lesson.id, kind: Question.kinds[:free_text] })
-      .where(ai_score: nil)
-      .update_all(ai_score: 0, scored_at: Time.current)
-    # Reuse the job's recalculation by running it inline — no pending answers remain so it skips straight to scoring
-    LessonScoringJob.perform_now(progress.id)
   end
 
   def latest_quiz_answers_for(enrollment, lesson)

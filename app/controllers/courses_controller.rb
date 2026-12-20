@@ -25,7 +25,7 @@ class CoursesController < ApplicationController
     @learning_path = LearningPath.new(@course, @enrollment, locked_lesson_ids: locked_lessons_for_viewer(@course).keys.to_set)
 
     if can?(:report, @course)
-      @pending_marking_count = QuestionAnswer.pending_marking.merge(Lesson.manually_marked)
+      @pending_marking_count = QuestionAnswer.awaiting_human
         .where(lessons: { course_id: @course.id }).count
     end
   end

@@ -1,0 +1,53 @@
+- marking_models = AiModelConfiguration.ready_for_marking
+- default_id = SiteSetting.current.default_marking_ai_model_configuration_id
+- default_marking_model = marking_models.find { |model| model.id == default_id }
+- selected_marking_mode = lesson.effective_free_text_marking_mode
+.border-t.border-gray-200.pt-5.space-y-4.scroll-mt-20{ id: "free-text-marking", data: { controller: "free-text-marking" } }
+  %div
+    %h3.text-sm.font-semibold.text-gray-900= t("marking.title", **terms)
+    %p.text-xs.text-gray-500= t("marking.description", **terms)
+
+  .grid.grid-cols-1.gap-4.md:grid-cols-2
+    %div
+      = f.label :free_text_marking_mode, t("marking.method"), class: "block text-sm font-medium text-gray-900 mb-1"
+      = f.select :free_text_marking_mode,
+          [[t("marking.manual"), "manual"], ["ChatBar AI", "chatbar"], [t("marking.model_option"), "ai_model"]],
+          { selected: selected_marking_mode },
+          class: "w-full border border-gray-300 rounded px-3 h-10 bg-white",
+          data: { "free-text-marking-target": "modeSelect", action: "change->free-text-marking#update" }
+      %p.mt-1.text-xs.text-gray-500= t("marking.scale")
+    %div{ class: ("hidden" unless selected_marking_mode == "ai_model"), data: { "free-text-marking-target": "aiModelFields" } }
+      = f.label :marking_ai_model_configuration_id, t("marking.model"), class: "block text-sm font-medium text-gray-900 mb-1"
+      - blank_label = default_marking_model ? t("marking.site_default", name: default_marking_model.name) : t("marking.no_default")
+      - model_options = marking_models.map { |m| ["#{m.name} (#{m.system_one? ? 'System One' : m.provider_label} · #{m.model})", m.id] }
+      = f.select :marking_ai_model_configuration_id,
+          options_for_select(model_options, lesson.marking_ai_model_configuration_id),
+          { include_blank: blank_label },
+          class: "w-full border border-gray-300 rounded px-3 h-10 bg-white"
+      - if marking_models.empty?
+        %p.mt-1.text-xs.text-amber-700
+          = t("marking.none")
+          - if current_user.admin?
+            = link_to t("marking.configure"), admin_ai_model_configurations_path, class: "text-indigo-600 hover:underline"
+      - else
+        %p.mt-1.text-xs.text-gray-500= t("marking.compare")
+
+  - missing_count = lesson.persisted? ? lesson.free_text_questions_missing_expected_answer_count : 0
+  - if missing_count.positive?
+    .rounded.border.border-amber-200.bg-amber-50.px-3.py-2.text-xs.text-amber-800{ class: ("hidden" unless selected_marking_mode == "ai_model"), data: { "free-text-marking-target": "aiModelFields" } }
+      = t("marking.missing_expected", count: missing_count)
+
+  .grid.grid-cols-1.gap-4.sm:grid-cols-3
+    %div
+      = f.label :quiz_layout, t("marking.layout", **terms), class: "block text-sm font-medium text-gray-900 mb-1"
+      = f.select :quiz_layout, [[t("marking.scrolling"), "scrolling"], [t("marking.single"), "one_at_a_time"]], {}, title: t("marking.presentation", **terms), class: "w-full border border-gray-300 rounded px-3 h-10 bg-white"
+    %div
+      = f.label :pass_mark, t("marking.pass_mark"), class: "block text-sm font-medium text-gray-900 mb-1"
+      = f.number_field :pass_mark, min: 0, max: 100, placeholder: t("marking.site_default", name: "#{SiteSetting.current.pass_mark}%"), title: t("marking.pass_default"), class: "w-full border border-gray-300 rounded px-3 h-10"
+    %div
+      = f.label :free_text_pass_level, t("marking.pass_level"), class: "block text-sm font-medium text-gray-900 mb-1"
+      = f.number_field :free_text_pass_level, min: 1, max: 10, title: t("marking.pass_hint"), class: "w-full border border-gray-300 rounded px-3 h-10"
+
+  %div
+    = toggle_switch_field f, :retry_incorrect_only,
+        label: t("marking.retry")

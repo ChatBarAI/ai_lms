@@ -261,7 +261,7 @@ class LessonTest < ActiveSupport::TestCase
     assert_equal [ questions(:intro_q1).id ], result.pluck(:id)
   end
 
-  test "immediate_score_for uses stored answers for unsubmitted retry questions" do
+  test "quiz submission uses stored answers for unsubmitted retry questions" do
     lesson = lessons(:intro)
     lesson.update!(retry_incorrect_only: true)
     enrollment = enrollments(:student_in_algebra)
@@ -272,10 +272,11 @@ class LessonTest < ActiveSupport::TestCase
       answer_text: "4"
     )
 
-    score = lesson.immediate_score_for(
+    score = LessonQuizSubmissionService.new(
+      lesson: lesson,
       enrollment: enrollment,
       answers: { questions(:intro_q1).id.to_s => "2" }
-    )
+    ).call.fetch(:score)
 
     assert_equal 100.0, score
   end
@@ -308,14 +309,15 @@ class LessonTest < ActiveSupport::TestCase
     assert_equal 1, queued.pending_learners_count
   end
 
-  test "immediate_score_for scores true/false radio values against legacy answers" do
+  test "quiz submission scores true/false radio values against legacy answers" do
     lesson = lessons(:intro)
     questions(:intro_q1).update_columns(kind: Question.kinds[:true_false], correct_answer: "True.", choices: nil, points: nil)
 
-    score = lesson.immediate_score_for(
+    score = LessonQuizSubmissionService.new(
+      lesson: lesson,
       enrollment: enrollments(:student_in_algebra),
       answers: { questions(:intro_q1).id.to_s => "true", questions(:intro_q2).id.to_s => "5" }
-    )
+    ).call.fetch(:score)
 
     assert_equal 50.0, score
   end

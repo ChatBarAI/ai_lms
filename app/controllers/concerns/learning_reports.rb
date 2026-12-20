@@ -32,6 +32,8 @@ module LearningReports
                                 .sort_by { |e| -e.lessons_completed_count }
                                 .first(10)
 
+    @manual_by_lesson = QuestionAnswer.awaiting_human.where(lessons: { course_id: @course.id })
+      .group("questions.lesson_id").count
     @pending_by_lesson = QuestionAnswer.pending_marking
       .where(lessons: { course_id: @course.id })
       .group("questions.lesson_id").count
@@ -86,6 +88,7 @@ module LearningReports
         pending: row[:pending]
       }
     end
+    @manual_pending = QuestionAnswer.awaiting_human.where(questions: { lesson_id: @lesson.id }).count
     @pending_marking = @free_text_summary.sum { |row| row[:pending] }
   end
 

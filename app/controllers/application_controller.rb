@@ -42,8 +42,8 @@ class ApplicationController < ActionController::Base
     @pending_marking_summary = nil
     return unless user_signed_in? && (current_user.instructor? || current_user.admin?)
 
-    lesson_ids = Lesson.manually_marked.accessible_by(current_ability, :report).select(:id)
-    answers, lessons = QuestionAnswer.pending_marking
+    lesson_ids = Lesson.accessible_by(current_ability, :report).select(:id)
+    answers, lessons = QuestionAnswer.awaiting_human
       .where(questions: { lesson_id: lesson_ids })
       .pick(Arel.sql("COUNT(*)"), Arel.sql("COUNT(DISTINCT questions.lesson_id)"))
     @pending_marking_summary = { answers: answers, lessons: lessons } if answers.to_i.positive?

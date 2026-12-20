@@ -16,8 +16,13 @@
     %span.inline-flex.items-center.rounded-full.border.px-2.5.py-0.5.text-sm.font-semibold{ class: passed ? "border-green-300 bg-green-100 text-green-900" : "border-red-300 bg-red-100 text-red-900" }= "#{answer.ai_score}/10"
     - if answer.scored_at
       %span.text-xs.text-gray-500= answer.scored_at.in_time_zone.strftime("%Y-%m-%d %H:%M %Z (%:z)")
-- elsif !lesson.manual_marking?
-  = render "marking/ai_queued_badge"
+- elsif !answer.manual_review? && lesson.ai_marking?
+  - if answer.scoring_error.present?
+    .space-y-1
+      %span.inline-flex.items-center.rounded-full.border.border-red-300.bg-red-50.px-2.5.py-0.5.text-xs.font-semibold.text-red-800= t("marking.ai_error")
+      %p.text-xs.text-red-700= answer.scoring_error
+  - else
+    = render "marking/ai_queued_badge"
 - else
   = form_with url: learning_answer_score_path(answer), method: :patch, local: true, class: "flex flex-wrap items-center gap-3" do
     = hidden_field_tag :return_to, request.fullpath
