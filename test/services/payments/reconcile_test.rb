@@ -6,7 +6,7 @@ class Payments::ReconcileTest < ActiveSupport::TestCase
     attr_reader :open_transactions
     def verify_account!(_purchase = nil); end
     def request(_method, path, _params = {})
-      (@open_transactions ||= []) << ActiveRecord::Base.connection.open_transactions
+      (@open_transactions ||= []) << ActiveRecord::Base.lease_connection.open_transactions
       on_request&.call(path)
       return items if path.end_with?("/line_items")
       return disputes if path == "/disputes"

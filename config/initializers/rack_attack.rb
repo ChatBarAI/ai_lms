@@ -24,7 +24,7 @@ class Rack::Attack
   }.transform_values(&:freeze).freeze
 
   def self.redis_url
-    configured_url = if ActiveRecord::Base.connection.data_source_exists?("site_settings")
+    configured_url = if ActiveRecord::Base.with_connection { |conn| conn.data_source_exists?("site_settings") }
       ::SiteSetting.first&.redis_url.presence
     end
 

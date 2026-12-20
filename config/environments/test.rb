@@ -17,11 +17,20 @@ Rails.application.configure do
   # loading is working properly before deploying your code.
   config.eager_load = ENV["CI"].present?
 
+  # Exercise the Kinde initializer and sign-in paths without a developer's master key.
+  # Controller tests stub the external SDK calls.
+  Rails.application.credentials[:kinde] = {
+    domain: "https://kinde.test",
+    client_id: "test-client",
+    client_secret: "test-only",
+    access_token_audience: "https://api.kinde.test"
+  }
+
   # Use the test adapter for ActiveJob so assert_enqueued_with etc. work.
   config.active_job.queue_adapter = :test
 
-  # Configure public file server for tests with Cache-Control for performance.
-  config.public_file_server.headers = { "Cache-Control" => "public, max-age=#{1.hour.to_i}" }
+  # Configure public file server for tests with cache-control for performance.
+  config.public_file_server.headers = { "cache-control" => "public, max-age=#{1.hour.to_i}" }
 
   # Show full error reports and disable caching.
   config.consider_all_requests_local = true

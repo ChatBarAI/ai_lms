@@ -10,8 +10,8 @@
 
 = search_form_for @q, url: admin_users_path, html: { class: "mb-2 flex flex-wrap items-end justify-end gap-3" } do |f|
   .flex.flex-col
-    = f.label :email_or_name_cont, "Search", class: "text-xs text-gray-500"
-    = f.search_field :email_or_name_cont, placeholder: "email or name", class: "border border-gray-300 rounded px-2 py-1 text-sm"
+    = f.label :email_or_name_i_cont, "Search", class: "text-xs text-gray-500"
+    = f.search_field :email_or_name_i_cont, placeholder: "email or name", class: "border border-gray-300 rounded px-2 py-1 text-sm"
   .flex.flex-col
     = f.label :role_eq, "Role", class: "text-xs text-gray-500"
     = f.select :role_eq, User.roles.map { |k, v| [ k, v ] }, { include_blank: "Any" }, class: "border border-gray-300 rounded px-2 py-1 text-sm bg-white"

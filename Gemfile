@@ -1,7 +1,7 @@
 source "https://rubygems.org"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
-gem "rails", "~> 7.2.4"
+gem "rails", "~> 8.1.4"
 # The original asset pipeline for Rails [https://github.com/rails/sprockets-rails]
 gem "sprockets-rails"
 # Use postgresql as the database for Active Record
@@ -16,8 +16,8 @@ gem "turbo-rails"
 gem "stimulus-rails"
 # Use Tailwind CSS [https://github.com/rails/tailwindcss-rails]
 gem "tailwindcss-rails"
-# Rails 7.2's Action Cable Redis adapter requires redis >= 4, < 6.
-gem "redis", ">= 4.0.1", "< 6"
+# Rails 8.1.4.1's Action Cable Redis adapter requires redis >= 4, < 7.
+gem "redis", ">= 4.0.1", "< 7"
 
 # Background job processing
 gem "sidekiq", "~> 7.0"
@@ -62,7 +62,7 @@ gem "redcarpet", "~> 3.6"
 gem "devise"
 gem "omniauth"
 gem "omniauth-google-oauth2"
-gem "omniauth-rails_csrf_protection", "~> 1.0"
+gem "omniauth-rails_csrf_protection", "~> 2.0"
 
 # Authorization
 gem "cancancan"
@@ -108,8 +108,6 @@ gem "prawn", "~> 2.5"
 group :test do
   gem "capybara"
   gem "selenium-webdriver"
-  gem "rails-controller-testing"
-  # Rails 7.2's parallel test runner uses Minitest APIs removed in Minitest 6.
-  # Minitest 5 includes mocks; minitest-mock can load a second copy and recurse.
+  # Keep Minitest 5 so bundled minitest/mock (.stub) stays available without Minitest 6 migration.
   gem "minitest", "< 6"
 end

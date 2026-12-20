@@ -16,7 +16,7 @@ class TavusConfigurationTest < ActiveSupport::TestCase
     lesson = lessons(:intro)
     lesson.update!(ai_tutor_provider: "tavus", tavus_api_key: "tavus-secret-key", tavus_persona_id: "pal1")
 
-    ciphertext = Lesson.connection.select_value("SELECT tavus_api_key FROM lessons WHERE id = #{lesson.id.to_i}")
+    ciphertext = Lesson.lease_connection.select_value("SELECT tavus_api_key FROM lessons WHERE id = #{lesson.id.to_i}")
     assert_not_includes ciphertext, "tavus-secret-key"
     assert_equal "tavus-secret-key", lesson.reload.tavus_api_key
     assert_equal "tavus-secret-key", lesson.tavus_api_key_in_database
