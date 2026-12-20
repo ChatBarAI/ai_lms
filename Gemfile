@@ -16,8 +16,8 @@ gem "turbo-rails"
 gem "stimulus-rails"
 # Use Tailwind CSS [https://github.com/rails/tailwindcss-rails]
 gem "tailwindcss-rails"
-# Action Cable's Redis adapter requires redis >= 4, < 6.
-gem "redis", ">= 4.0.1", "< 6"
+# Rails 8.1.4.1's Action Cable Redis adapter requires redis >= 4, < 7.
+gem "redis", ">= 4.0.1", "< 7"
 
 # Background job processing
 gem "sidekiq", "~> 7.0"

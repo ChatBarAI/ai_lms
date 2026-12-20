@@ -61,10 +61,25 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     sign_in users(:admin)
     users(:student).update!(organization: organizations(:acme))
 
-    get admin_users_path(q: { email_or_name_cont: "student", role_eq: User.roles[:student], organization_id_eq: organizations(:acme).id })
+    get admin_users_path(q: { email_or_name_i_cont: "STUDENT", role_eq: User.roles[:student], organization_id_eq: organizations(:acme).id })
     assert_response :success
     assert_match "student@example.com", response.body
     assert_no_match "instructor@example.com", response.body
+  end
+
+  test "mixed-case name searches filter both the user list and its CSV export" do
+    sign_in users(:admin)
+    get admin_users_path(q: { email_or_name_i_cont: "sTuDeNt oNe" })
+
+    assert_response :success
+    assert_select 'input[name="q[email_or_name_i_cont]"]'
+    assert_select "tbody tr", count: 1
+    assert_select "tbody a", text: users(:student).email
+
+    export_link = css_select("a").find { |link| link.text == "Export CSV" }
+    get export_link["href"]
+    assert_response :success
+    assert_equal [ users(:student).email ], CSV.parse(response.body, headers: true)["email"]
   end
 
   test "admin can sort users (smoke test for each sort key)" do

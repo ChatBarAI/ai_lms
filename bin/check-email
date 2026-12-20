@@ -115,7 +115,7 @@ begin
     require_relative "../config/environment"
     # Fail explicitly if saved overrides cannot be inspected; do not report env
     # fallbacks as the effective production configuration.
-    unless ActiveRecord::Base.connection.data_source_exists?("site_settings")
+    unless ActiveRecord::Base.with_connection { |conn| conn.data_source_exists?("site_settings") }
       raise "Site settings table unavailable"
     end
     MailerConfiguration.apply!

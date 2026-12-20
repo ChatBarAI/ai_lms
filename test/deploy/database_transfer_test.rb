@@ -21,8 +21,8 @@ class DatabaseTransferTest < Minitest::Test
               Struct.new(:configuration_hash).new(JSON.parse(ENV.fetch("DB_CONFIG"), symbolize_names: true))
             end
 
-            def self.connection
-              self
+            def self.with_connection
+              yield self
             end
 
             def self.select_value(_sql)
