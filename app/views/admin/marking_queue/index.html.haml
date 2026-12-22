@@ -54,17 +54,23 @@
             %tr
               %th.text-left.text-xs.font-medium.text-gray-500.px-3.py-2= terms[:course]
               %th.text-left.text-xs.font-medium.text-gray-500.px-3.py-2= terms[:lesson]
-              %th.text-left.text-xs.font-medium.text-gray-500.px-3.py-2 Marking status
+              %th.text-left.text-xs.font-medium.text-gray-500.px-3.py-2= t("marking.status")
               %th.text-right.text-xs.font-medium.text-gray-500.px-3.py-2 Learners
               %th.text-right.text-xs.font-medium.text-gray-500.px-3.py-2 Answers
               %th.text-left.text-xs.font-medium.text-gray-500.px-3.py-2 Latest submission
               %th.text-right.text-xs.font-medium.text-gray-500.px-3.py-2
           %tbody
             - @ai_lessons.each do |lesson|
+              - ai_error = @ai_scoring_errors[lesson.id]
               %tr.border-t.border-gray-100
                 %td.px-3.py-2.text-gray-700= link_to lesson.course.title, learning_course_report_path(lesson.course), class: "text-indigo-600 hover:underline"
                 %td.px-3.py-2.font-medium.text-gray-900= lesson.title
-                %td.px-3.py-2= render "marking/ai_queued_badge"
+                %td.px-3.py-2
+                  - if ai_error.present?
+                    %span.inline-flex.items-center.rounded-full.border.border-red-300.bg-red-50.px-2.5.py-0.5.text-xs.font-semibold.text-red-800= t("marking.ai_error")
+                    %p.text-xs.text-red-700.mt-1= ai_error.truncate(140)
+                  - else
+                    = render "marking/ai_queued_badge"
                 %td.px-3.py-2.text-right.text-gray-700= lesson.pending_learners_count
                 %td.px-3.py-2.text-right.text-gray-700= lesson.pending_free_text_answers_count
                 %td.px-3.py-2.text-gray-500= lesson.latest_pending_answer_at&.in_time_zone&.strftime("%Y-%m-%d %H:%M %Z (%:z)") || "—"

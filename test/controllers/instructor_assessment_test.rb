@@ -85,6 +85,26 @@ class InstructorAssessmentTest < ActionDispatch::IntegrationTest
     assert_select "a[href^='/admin']", count: 0
   end
 
+  test "the same lesson can have both manual reviews and automatic marking" do
+    @lesson.update!(cbai_api_key: "test-key")
+    @answer.update!(manual_review: true)
+    questions(:intro_q2).update!(kind: :free_text)
+    automatic = QuestionAnswer.find_by!(enrollment: @enrollment, question: questions(:intro_q2))
+    automatic.update!(scoring_error: "AI provider returned HTTP 429")
+    sign_in users(:instructor)
+
+    get marking_queue_path
+    assert_response :success
+    assert_select "form[action=?]", score_path
+    assert_select "form[action=?]", course_lesson_question_answer_score_path(@course, @lesson, automatic), count: 0
+    assert_includes response.body, "AI provider returned HTTP 429"
+
+    patch score_path, params: { question_answer: { ai_score: 9 } }
+    assert_equal 9, @answer.reload.ai_score
+    assert_nil automatic.reload.ai_score
+    assert @attempt.reload.pending?
+  end
+
   test "marking recalculates progress and finalizes the pending attempt" do
     sign_in users(:instructor)
     patch score_path, params: { question_answer: { ai_score: 8, answer_text: "Tampered" } }
@@ -157,6 +177,22 @@ class InstructorAssessmentTest < ActionDispatch::IntegrationTest
     patch score_path, params: { question_answer: { ai_score: 8 } }
     assert_redirected_to root_path
     assert_equal 5, @answer.reload.ai_score
+  end
+
+  test "marking queue hands answers stuck with the AI to the owner" do
+    sign_in users(:instructor)
+    @lesson.update!(cbai_api_key: "test-key")
+    @attempt.update!(submitted_at: (ScoringCleanupJob::OVERDUE_AFTER + 1.minute).ago)
+
+    get marking_queue_path
+
+    assert_response :success
+    assert @answer.reload.manual_review?
+    assert_select "form[action=?]", score_path
+
+    patch score_path, params: { question_answer: { ai_score: 8 }, return_to: marking_queue_path }
+    assert_equal 8, @answer.reload.ai_score
+    assert @attempt.reload.scored?
   end
 
   test "owner cannot score choice answers or use mismatched nested resources" do

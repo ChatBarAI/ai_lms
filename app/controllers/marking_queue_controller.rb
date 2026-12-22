@@ -4,7 +4,7 @@ class MarkingQueueController < ApplicationController
 
   def index
     authorize! :access, :marking_queue
-    load_marking_queue(Lesson.marking_queue.accessible_by(current_ability, :report))
+    load_marking_queue(Lesson.accessible_by(current_ability, :report))
     render "admin/marking_queue/index"
   end
 end

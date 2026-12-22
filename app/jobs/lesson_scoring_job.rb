@@ -1,85 +1,69 @@
 class LessonScoringJob < ApplicationJob
   queue_as :default
 
-  # Score all free-text QuestionAnswers for a given progress record,
-  # then recalculate and save the overall lesson score.
   def perform(progress_id, quiz_attempt_id = nil)
     progress = Progress.find_by(id: progress_id)
     return unless progress
 
-    enrollment = progress.enrollment
-    lesson = progress.lesson
-    api_key = lesson.cbai_api_key.presence
-    return unless api_key
+    scorer = FreeTextAnswerScorer.new(lesson: progress.lesson)
+    return if scorer.policy.manual_marking? && quiz_attempt_id.nil?
 
-    client = CbaiClient.new(api_key: api_key)
+    answers = progress.with_lock do
+      return unless progress.current_scoring_attempt?(quiz_attempt_id)
 
-    # Score each pending free-text answer sequentially
-    free_text_answers = QuestionAnswer
-      .joins(:question)
-      .where(enrollment_id: enrollment.id, questions: { lesson_id: lesson.id, kind: Question.kinds[:free_text] })
-      .where(ai_score: nil)
-
-    free_text_answers.each do |qa|
-      score = client.score_answer(
-        question: qa.question.prompt,
-        student_answer: qa.answer_text.to_s,
-        expected_answer: qa.question.correct_answer.to_s
-      )
-      qa.update!(ai_score: score, scored_at: Time.current)
-    rescue CbaiClient::Error => e
-      Rails.logger.error "[LessonScoringJob] Failed to score answer #{qa.id}: #{e.message}"
+      progress.pending_answers.where(manual_review: false).preload(:question).order(:id).to_a
     end
 
-    score = recalculate_progress(progress, enrollment, lesson)
-    finalize_attempt!(progress, score: score, quiz_attempt_id: quiz_attempt_id)
+    retry_count = progress.scoring_retry_count
+    last_error = nil
+    scored = false
+    answers.each do |answer|
+      # Never hold a database lock during a provider request. Recheck the attempt
+      # and the answer after the call in case a retry or a human got there first.
+      attributes = score_attributes(scorer, answer)
+      progress.with_lock do
+        return unless progress.scoring_retry_count == retry_count && progress.current_scoring_attempt?(quiz_attempt_id)
+        next unless progress.pending_answers.where(manual_review: false, id: answer.id).exists?
+
+        answer.update!(attributes)
+        last_error = attributes[:scoring_error] if attributes[:scoring_error]
+        scored ||= attributes[:ai_score].present? || attributes[:ai_confidence].present?
+      end
+    end
+
+    progress.with_lock do
+      return unless progress.current_scoring_attempt?(quiz_attempt_id)
+
+      error = progress.pending_answers.where(manual_review: false).where.not(scoring_error: nil).pick(:scoring_error)
+      progress.update!(scoring_error: error) if progress.scoring_error != error
+      LessonProgressScoreService.call(progress, attempt: progress.quiz_attempts.ordered.last)
+      if last_error
+        scorer.configuration&.record_error!(last_error)
+      elsif scored
+        scorer.configuration&.clear_error!
+      end
+    end
     ActionCable.server.broadcast("scoring:#{progress.id}", { event: "scoring_complete" })
   end
 
   private
 
-  def recalculate_progress(progress, enrollment, lesson)
-    questions = lesson.questions.to_a
-    return nil if questions.empty?
+  def score_attributes(scorer, answer)
+    return { manual_review: true, scoring_error: nil } if scorer.policy.requires_manual_review?(answer.question)
 
-    answers_by_question = QuestionAnswer
-      .where(enrollment_id: enrollment.id, question_id: questions.map(&:id))
-      .index_by(&:question_id)
-
-    total_points = 0.0
-    earned_points = 0.0
-
-    questions.each do |q|
-      weight = q.weight
-      total_points += weight
-
-      qa = answers_by_question[q.id]
-      next unless qa
-
-      if q.free_text?
-        next if qa.ai_score.nil? # still pending — skip, score will be partial
-        earned_points += (qa.ai_score / 10.0) * weight
-      else
-        earned_points += weight if q.answer_correct?(qa.answer_text)
-      end
-    end
-
-    score = total_points > 0 ? ((earned_points / total_points) * 100).round(1) : 0.0
-
-    progress.score = score
-    progress.status = progress.status_for_score(score)
-    progress.save!
-    score
-  end
-
-  def finalize_attempt!(progress, score:, quiz_attempt_id:)
-    attempt = if quiz_attempt_id.present?
-      progress.quiz_attempts.find_by(id: quiz_attempt_id)
+    result = scorer.score_answer(
+      question: answer.question.prompt,
+      student_answer: answer.answer_text.to_s,
+      expected_answer: answer.question.correct_answer.to_s
+    )
+    if scorer.policy.review_confidence?(result.confidence)
+      { manual_review: true, ai_confidence: result.confidence, scoring_error: nil }
     else
-      progress.quiz_attempts.pending.order(created_at: :desc).first
+      { ai_score: result.score, ai_confidence: result.confidence, scoring_error: nil, scored_at: Time.current }
     end
-    return unless attempt
-
-    attempt.update!(status: :scored, score: score, completed_at: Time.current)
+  rescue CbaiClient::Error, AiProviderClient::Error => error
+    message = AiProviderClient.safe_error(error)
+    Rails.logger.error "[LessonScoringJob] Failed to score answer #{answer.id}: #{message}"
+    { scoring_error: message }
   end
 end

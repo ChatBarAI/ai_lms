@@ -1,4 +1,4 @@
-= form_with model: configuration, url: (configuration.persisted? ? admin_ai_model_configuration_path(configuration) : admin_ai_model_configurations_path), class: "space-y-4 bg-white border border-gray-200 rounded-lg p-6", data: { controller: "ai-model-configuration", "ai-model-configuration-providers-value": AiModelConfiguration::PROVIDERS.to_json } do |f|
+= form_with model: configuration, url: (configuration.persisted? ? admin_ai_model_configuration_path(configuration) : admin_ai_model_configurations_path), class: "space-y-4 bg-white border border-gray-200 rounded-lg p-6", data: { controller: "ai-model-configuration", "ai-model-configuration-providers-value": AiModelConfiguration.providers_for_form.to_json } do |f|
   - if configuration.errors.any?
     .bg-red-50.border.border-red-200.text-red-800.rounded.p-3.text-sm
       %ul.list-disc.pl-5
@@ -23,29 +23,45 @@
     .md:col-span-2.grid.grid-cols-1.md:grid-cols-3.gap-4
       %div
         = f.label :context_window_tokens, "Context window (tokens)", class: "block text-sm font-medium mb-1", title: "Maximum combined input and output tokens supported by this model."
-        = f.number_field :context_window_tokens, min: 16001, step: 1, class: "w-full border border-gray-300 rounded px-3 py-2", required: true
+        = f.number_field :context_window_tokens, min: 16001, step: 1, class: "w-full border border-gray-300 rounded px-3 py-2", required: true, data: { "ai-model-configuration-target": "contextWindow" }
       %div
         = f.label :input_cost_cents_per_million_tokens, "Input cost (cents per 1M tokens)", class: "block text-sm font-medium mb-1", title: "Used only for estimates; check the provider's current input-token pricing."
-        = f.number_field :input_cost_cents_per_million_tokens, min: 0, step: 0.000001, class: "w-full border border-gray-300 rounded px-3 py-2", required: true
+        = f.number_field :input_cost_cents_per_million_tokens, min: 0, step: 0.000001, class: "w-full border border-gray-300 rounded px-3 py-2", required: true, data: { "ai-model-configuration-target": "inputCost" }
       %div
         = f.label :output_cost_cents_per_million_tokens, "Output cost (cents per 1M tokens)", class: "block text-sm font-medium mb-1", title: "Used only for estimates; check the provider's current output-token pricing."
-        = f.number_field :output_cost_cents_per_million_tokens, min: 0, step: 0.000001, class: "w-full border border-gray-300 rounded px-3 py-2", required: true
+        = f.number_field :output_cost_cents_per_million_tokens, min: 0, step: 0.000001, class: "w-full border border-gray-300 rounded px-3 py-2", required: true, data: { "ai-model-configuration-target": "outputCost" }
     %div.md:col-span-2
       = f.label :api_key, class: "block text-sm font-medium mb-1"
       - if configuration.api_key_status == :unreadable
         %p.text-sm.text-red-700.mb-2{ role: "alert" }= AiModelConfiguration::API_KEY_DECRYPTION_MESSAGE
       = f.password_field :api_key, value: nil, autocomplete: "new-password", class: "w-full border border-gray-300 rounded px-3 py-2", placeholder: (configuration.api_key_configured? ? "Key configured — leave blank to keep it" : "API key")
-      %p.text-xs.text-gray-500.mt-1 Stored using Rails application-level encryption and never displayed again.
+      %p.text-xs.text-gray-500.mt-1= t("marking.key_hint")
     %div.md:col-span-2
       = f.label :description, class: "block text-sm font-medium mb-1"
       = f.text_area :description, rows: 2, class: "w-full border border-gray-300 rounded px-3 py-2"
-    %div.md:col-span-2
-      = f.label :system_prompt, "Custom system prompt", class: "block text-sm font-medium mb-1"
+    %div.md:col-span-2{ class: ("hidden" unless configuration.supports_design?), data: { "ai-model-configuration-target": "designOnly" } }
+      = f.label :system_prompt, "Custom HTML design system prompt", class: "block text-sm font-medium mb-1"
       = f.text_area :system_prompt, rows: 10, class: "w-full border border-gray-300 rounded px-3 py-2 font-mono text-sm", placeholder: AiModelConfiguration::DEFAULT_SYSTEM_PROMPT
       %p.text-xs.text-gray-500.mt-1 Leave blank to use the secure built-in HTML design prompt.
-  = toggle_switch_field f, :enabled,
-      label: "Available for AI design",
-      title: t("catalog_ui.design_model_hint", **terms)
+    %div.md:col-span-2
+      = f.label :marking_prompt, t("marking.rubric"), class: "block text-sm font-medium mb-1"
+      = f.text_area :marking_prompt, rows: 6, class: "w-full border border-gray-300 rounded px-3 py-2 font-mono text-sm", placeholder: configuration.default_marking_prompt, data: { "ai-model-configuration-target": "markingPrompt" }
+      %p.text-xs.text-gray-500.mt-1= t("marking.rubric_hint")
+    %div.md:col-span-2{ class: ("hidden" unless configuration.system_one?), data: { "ai-model-configuration-target": "confidenceField" } }
+      = f.label :minimum_marking_confidence, t("marking.confidence"), class: "block text-sm font-medium mb-1"
+      = f.number_field :minimum_marking_confidence, min: 0, max: 1, step: 0.0001, class: "w-full border border-gray-300 rounded px-3 py-2"
+      %p.text-xs.text-gray-500.mt-1= t("marking.confidence_hint")
+  .space-y-3
+    %div{ class: ("hidden" unless configuration.supports_design?), data: { "ai-model-configuration-target": "designOnly" } }
+      = toggle_switch_field f, :enabled,
+          label: "Available for AI design",
+          title: t("catalog_ui.design_model_hint", **terms),
+          checkbox_options: { data: { "ai-model-configuration-target": "designToggle" } }
+    %div
+      = toggle_switch_field f, :enabled_for_marking,
+          label: t("marking.available"),
+          title: t("marking.available_hint"),
+          checkbox_options: { data: { "ai-model-configuration-target": "markingToggle" } }
   .flex.gap-2
     = f.submit class: "flex-1 px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer"
     = link_to "Cancel", admin_ai_model_configurations_path, class: "px-4 py-2 rounded border border-gray-300"

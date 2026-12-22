@@ -10,9 +10,9 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_08_044838) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_212000) do
   # These are extensions that must be enabled in order to support this database
-  enable_extension "plpgsql"
+  enable_extension "pg_catalog.plpgsql"
 
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.string "name", null: false
@@ -67,6 +67,11 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_08_044838) do
     t.bigint "created_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "enabled_for_marking", default: false, null: false
+    t.text "marking_prompt"
+    t.text "last_error"
+    t.datetime "last_error_at"
+    t.decimal "minimum_marking_confidence", precision: 5, scale: 4
     t.index ["created_by_id"], name: "index_ai_model_configurations_on_created_by_id"
   end
 
@@ -252,9 +257,12 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_08_044838) do
     t.string "tavus_replica_id"
     t.text "tavus_context"
     t.string "lesson_layout", default: "page", null: false
+    t.string "free_text_marking_mode"
+    t.bigint "marking_ai_model_configuration_id"
     t.index ["cbai_token"], name: "index_lessons_on_cbai_token"
     t.index ["course_id", "position"], name: "index_lessons_on_course_id_and_position"
     t.index ["course_id"], name: "index_lessons_on_course_id"
+    t.index ["marking_ai_model_configuration_id"], name: "index_lessons_on_marking_ai_model_config_id"
   end
 
   create_table "material_design_assets", force: :cascade do |t|
@@ -340,6 +348,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_08_044838) do
     t.datetime "updated_at", null: false
     t.datetime "scoring_submitted_at"
     t.integer "scoring_retry_count", default: 0, null: false
+    t.text "scoring_error"
     t.index ["enrollment_id", "lesson_id"], name: "index_progresses_on_enrollment_id_and_lesson_id", unique: true
     t.index ["enrollment_id"], name: "index_progresses_on_enrollment_id"
     t.index ["lesson_id"], name: "index_progresses_on_lesson_id"
@@ -391,6 +400,9 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_08_044838) do
     t.datetime "scored_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.decimal "ai_confidence", precision: 5, scale: 4
+    t.text "scoring_error"
+    t.boolean "manual_review", default: false, null: false
     t.index ["enrollment_id", "question_id"], name: "index_question_answers_on_enrollment_id_and_question_id", unique: true
     t.index ["enrollment_id"], name: "index_question_answers_on_enrollment_id"
     t.index ["question_id"], name: "index_question_answers_on_question_id"
@@ -547,6 +559,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_08_044838) do
     t.integer "ai_tutor_hidden_tab_seconds"
     t.string "lead_accent_light", default: "#f59e0b"
     t.string "lead_accent_dark", default: "#f59e0b"
+    t.bigint "default_marking_ai_model_configuration_id"
+    t.index ["default_marking_ai_model_configuration_id"], name: "index_site_settings_on_default_marking_ai_model_config_id"
   end
 
   create_table "subjects", force: :cascade do |t|
@@ -635,6 +649,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_08_044838) do
   add_foreign_key "lesson_materials", "lesson_materials", column: "source_material_id", on_delete: :nullify
   add_foreign_key "lesson_materials", "lessons"
   add_foreign_key "lesson_materials", "users", column: "copied_by_id", on_delete: :nullify
+  add_foreign_key "lessons", "ai_model_configurations", column: "marking_ai_model_configuration_id", on_delete: :nullify
   add_foreign_key "lessons", "courses"
   add_foreign_key "material_design_assets", "lesson_materials"
   add_foreign_key "material_design_assets", "users", column: "created_by_id"
@@ -655,6 +670,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_08_044838) do
   add_foreign_key "quiz_attempts", "progresses"
   add_foreign_key "ratings", "lessons"
   add_foreign_key "ratings", "users"
+  add_foreign_key "site_settings", "ai_model_configurations", column: "default_marking_ai_model_configuration_id", on_delete: :nullify
   add_foreign_key "taggings", "tags"
   add_foreign_key "users", "organizations"
 end

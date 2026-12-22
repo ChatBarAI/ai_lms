@@ -20,17 +20,41 @@
                     - if @quiz_attempts.present?
                       %p.text-xs.text-gray-500= t("lessons.show.attempts", count: @quiz_attempts.count)
                   - if @ai_scoring_pending
-                    .flex.items-center.gap-1.5{ data: { controller: "scoring-channel", "scoring-channel-progress-id-value": @progress.id } }
-                      .w-2.h-2.rounded-full.bg-indigo-500.animate-pulse
-                      %p.text-xs.text-indigo-600.font-medium= t("lessons.show.queued_for_marking")
+                    - if @progress.scoring_error.present?
+                      .flex.items-center.gap-1.5{ data: { controller: "scoring-channel", "scoring-channel-progress-id-value": @progress.id } }
+                        .w-2.h-2.rounded-full.bg-red-500
+                        %p.text-xs.text-red-700.font-medium= t("marking.failed")
+                      - if can?(:manage, @lesson)
+                        .mt-1.5.rounded.border.border-red-200.bg-red-50.px-2.5.py-1.5.text-xs.text-red-800{ id: "ai-scoring-error", role: "alert" }
+                          %span.font-semibold= t("marking.error")
+                          = @progress.scoring_error
+                          - if current_user&.admin? && @lesson.ai_model_marking?
+                            = link_to t("marking.check"), admin_ai_model_configurations_path, class: "ml-1 underline font-medium"
+                          - else
+                            = link_to t("marking.check_settings"), edit_course_lesson_path(@course, @lesson, anchor: "free-text-marking"), class: "ml-1 underline font-medium"
+                      - else
+                        %p.text-xs.text-gray-600.mt-1= t("marking.retry_message")
+                    - else
+                      .flex.items-center.gap-1.5{ data: { controller: "scoring-channel", "scoring-channel-progress-id-value": @progress.id } }
+                        .w-2.h-2.rounded-full.bg-indigo-500.animate-pulse
+                        %p.text-xs.text-indigo-600.font-medium= t("lessons.show.queued_for_marking")
                   - elsif @manual_marking_pending
                     .flex.items-center.gap-1.5
                       .w-2.h-2.rounded-full.bg-amber-500
                       %p.text-xs.text-amber-700.font-medium= t("lessons.show.awaiting_manual_marking")
                     - if can?(:manage, @lesson)
                       %p.text-xs.text-gray-600.mt-1{ id: "manual-marking-reason" }
-                        This #{terms[:lesson_l]} has no ChatBar AI API key, so free-text answers wait for manual marking.
-                        = link_to "Add a key to enable AI marking", edit_course_lesson_path(@course, @lesson, anchor: "chatbar-ai-key"), class: "text-indigo-600 hover:underline"
+                        - if @lesson.ai_marking?
+                          = t("marking.review_required")
+                        - elsif @lesson.free_text_marking_mode == "manual"
+                          = t("marking.manual_reason", **terms)
+                          = link_to t("marking.change"), edit_course_lesson_path(@course, @lesson, anchor: "free-text-marking"), class: "text-indigo-600 hover:underline"
+                        - elsif @lesson.free_text_marking_mode == "ai_model"
+                          = t("marking.unavailable", **terms)
+                          = link_to t("marking.settings"), edit_course_lesson_path(@course, @lesson, anchor: "free-text-marking"), class: "text-indigo-600 hover:underline"
+                        - else
+                          = t("marking.no_key", **terms)
+                          = link_to t("marking.add_key"), edit_course_lesson_path(@course, @lesson, anchor: "chatbar-ai-key"), class: "text-indigo-600 hover:underline"
                   - elsif @progress.score.present?
                     %p.text-sm.text-gray-600= t("lessons.show.score", score: @progress.score.to_f.round(1), **terms)
                   - unless @quiz_attempts.present?

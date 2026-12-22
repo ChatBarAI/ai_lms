@@ -22,7 +22,7 @@
   %p.mt-1.text-sm.text-gray-600.dark:text-gray-400= t("reports.course.subtitle", **terms)
 
 -# Only lessons marked by hand need action; AI-queued answers are shown in the table but not in the alert.
-- manual_pending = @lesson_summary.map { |row| row[:lesson] }.select(&:manual_marking?).map { |l| @pending_by_lesson.fetch(l.id, 0) }.select(&:positive?)
+- manual_pending = @manual_by_lesson.values
 - if manual_pending.any?
   = render "shared/marking_alert", summary: { answers: manual_pending.sum, lessons: manual_pending.size }, path: learning_marking_queue_path
 
@@ -104,15 +104,16 @@
                 - else
                   %span.text-gray-500 —
               %td.px-4.py-3.text-right
-                - if pending.positive? && lesson.manual_marking?
-                  = link_to learning_marking_queue_path(lesson: lesson.id), title: t("catalog_ui.marking_alert", count: pending), class: "inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-200" do
+                - manual = @manual_by_lesson.fetch(lesson.id, 0)
+                - if manual.positive?
+                  = link_to learning_marking_queue_path(lesson: lesson.id), title: t("catalog_ui.marking_alert", count: manual), class: "inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-200" do
                     = content_icon(:marking, size_class: "h-3.5 w-3.5")
-                    = number_with_delimiter(pending)
-                - elsif pending.positive?
+                    = number_with_delimiter(manual)
+                - if pending > manual
                   %span.inline-flex.items-center.gap-1.rounded-full.border.border-indigo-300.bg-indigo-50.px-2.py-0.5.text-xs.font-semibold.text-indigo-800{ title: t("catalog_ui.ai_queue_heading") }
                     = content_icon(:ai_tutor, size_class: "h-3.5 w-3.5")
-                    = t("reports.course.lessons.ai_pending", count: number_with_delimiter(pending))
-                - else
+                    = t("reports.course.lessons.ai_pending", count: number_with_delimiter(pending - manual))
+                - elsif pending.zero?
                   %span.tabular-nums.text-gray-500 0
               %td.px-4.py-3.text-right.whitespace-nowrap
                 = link_to learning_lesson_report_path(@course, lesson), class: "inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline dark:text-indigo-300", "aria-label": t("reports.course.lessons.report_for", title: lesson.title) do

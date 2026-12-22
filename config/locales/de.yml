@@ -345,12 +345,12 @@ de:
       complete_materials_to_continue: "und alle als abgeschlossen markieren, um das %{quiz_l} freizuschalten."
       quiz_preview_notice: "Vorschau: Du siehst dieses %{quiz_l}, weil du %{course} bearbeiten kannst. Schreibe dich ein, um Antworten abzugeben."
     flash:
-      ai_marking_timeout: "Die KI-Bewertung hat nach 5 Minuten eine Zeitüberschreitung erreicht. Freitextantworten wurden mit 0 bewertet. Du kannst das %{quiz_l} erneut versuchen."
       complete_required_materials: "Schließe zuerst die erforderlichen Materialien ab."
       enrol_to_submit: "Schreibe dich ein, um Antworten abzugeben."
       no_questions_to_grade: "Keine Fragen zum Bewerten vorhanden."
       answers_submitted_title: "Antworten übermittelt"
       answers_queued: "Deine schriftlichen Antworten warten auf die Bewertung durch ChatBar AI. Du kannst den Fortschritt im Statusbereich verfolgen."
+      answers_queued_ai_model: "Deine schriftlichen Antworten warten auf die KI-Bewertung. Du kannst den Fortschritt im Statusbereich verfolgen."
       answers_pending_manual_marking: "Deine schriftlichen Antworten wurden gespeichert. Der Kursleiter wird benachrichtigt, deine Antworten zu bewerten."
       answers_scored: "Du hast %{score}% erreicht. %{message}"
       lesson_marked_complete: "%{lesson} als abgeschlossen markiert."

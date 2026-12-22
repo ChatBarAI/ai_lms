@@ -159,7 +159,14 @@ Rails.application.routes.draw do
     end
     resources :lessons, only: [ :index ], controller: "catalog_lessons"
     resources :tags
-    resources :ai_model_configurations, except: :show
+    resources :ai_model_configurations, except: :show do
+      collection do
+        patch :update_default_marking_model
+      end
+      member do
+        post :test_marking, as: :preview_marking
+      end
+    end
     resource  :site_setting, only: [ :edit, :update ]
     resources :site_icons, only: [ :create, :destroy ], param: :name, constraints: { name: /[a-z_]+/ }
     resources :certificates, only: [ :index, :destroy ]

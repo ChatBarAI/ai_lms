@@ -2,61 +2,34 @@ class ScoringCleanupJob < ApplicationJob
   queue_as :default
 
   MAX_RETRIES = 2
-  # A job is considered stuck if scoring_submitted_at is older than this.
+  RETRY_DELAY = 10.minutes
   STUCK_AFTER = 8.minutes
+  # The last cleanup runs RETRY_DELAY after the last retry. Past this, with a
+  # margin for a busy queue, the attempt is treated as stuck: see
+  # Progress#recover_overdue_scoring!.
+  OVERDUE_AFTER = RETRY_DELAY * (MAX_RETRIES + 1) + 15.minutes
 
   def perform(progress_id, quiz_attempt_id = nil)
     progress = Progress.find_by(id: progress_id)
     return unless progress
 
-    enrollment = progress.enrollment
-    lesson     = progress.lesson
+    notify = progress.with_lock do
+      return unless progress.current_scoring_attempt?(quiz_attempt_id)
+      return if progress.scoring_submitted_at && progress.scoring_submitted_at > STUCK_AFTER.ago
 
-    # Key removed after submission: the instructor marks these by hand, so never zero them.
-    return if lesson.manual_marking?
-
-    pending_count = QuestionAnswer
-      .joins(:question)
-      .where(enrollment_id: enrollment.id,
-             questions: { lesson_id: lesson.id, kind: Question.kinds[:free_text] })
-      .where(ai_score: nil)
-      .count
-
-    # Scoring already completed — nothing to do.
-    return if pending_count.zero?
-
-    # Submitted recently — wait for the original job to finish.
-    # If scoring_submitted_at is nil the record is legacy-stuck; treat as overdue.
-    return if progress.scoring_submitted_at.present? && progress.scoring_submitted_at > STUCK_AFTER.ago
-
-    if progress.scoring_retry_count < MAX_RETRIES
-      attempt = progress.scoring_retry_count + 1
-      progress.scoring_retry_count = attempt
-      progress.scoring_submitted_at = Time.current
-      progress.save!
-
-      Rails.logger.warn(
-        "[ScoringCleanupJob] Progress #{progress_id} stuck " \
-        "(#{pending_count} pending answers) — retry ##{attempt}/#{MAX_RETRIES}"
-      )
-
-      LessonScoringJob.perform_later(progress_id, quiz_attempt_id)
-      ScoringCleanupJob.set(wait: 10.minutes).perform_later(progress_id, quiz_attempt_id)
-    else
-      Rails.logger.error(
-        "[ScoringCleanupJob] Progress #{progress_id} stuck after #{MAX_RETRIES} retries " \
-        "(#{pending_count} pending answers) — failing to 0 and broadcasting completion"
-      )
-
-      QuestionAnswer
-        .joins(:question)
-        .where(enrollment_id: enrollment.id,
-               questions: { lesson_id: lesson.id, kind: Question.kinds[:free_text] })
-        .where(ai_score: nil)
-        .update_all(ai_score: 0, scored_at: Time.current)
-
-      # Recalculate and broadcast via the scoring job (no pending answers remain).
-      LessonScoringJob.perform_now(progress_id, quiz_attempt_id)
+      pending = progress.pending_answers.where(manual_review: false)
+      if pending.none?
+        # Recover if a worker stopped between saving the last answer and finalizing.
+        quiz_attempt_id && LessonProgressScoreService.call(progress)
+      elsif progress.lesson.manual_marking? || progress.scoring_retry_count >= MAX_RETRIES
+        progress.hand_pending_answers_to_marker!
+      else
+        progress.update!(scoring_retry_count: progress.scoring_retry_count + 1, scoring_submitted_at: Time.current)
+        LessonScoringJob.perform_later(progress.id, quiz_attempt_id)
+        ScoringCleanupJob.set(wait: RETRY_DELAY).perform_later(progress.id, quiz_attempt_id)
+        false
+      end
     end
+    ActionCable.server.broadcast("scoring:#{progress.id}", { event: "scoring_complete" }) if notify
   end
 end

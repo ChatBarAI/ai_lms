@@ -1,4 +1,9 @@
 class LessonQuizSubmissionService
+  MAX_ANSWER_LENGTH = 10_000
+
+  class AnswerTooLong < StandardError; end
+  class MarkingPending < StandardError; end
+
   def initialize(lesson:, enrollment:, answers:)
     @lesson = lesson
     @enrollment = enrollment
@@ -6,77 +11,36 @@ class LessonQuizSubmissionService
   end
 
   def call
-    @lesson.persist_submission_answers!(enrollment: @enrollment, answers: @answers)
-    progress = @enrollment.progresses.find_or_initialize_by(lesson_id: @lesson.id)
+    raise AnswerTooLong if @answers.values.any? { |answer| answer.to_s.length > MAX_ANSWER_LENGTH }
 
-    if pending_free_text_answers?
-      return enqueue_ai_scoring!(progress) if @lesson.cbai_api_key.present?
+    progress = @enrollment.progresses.find_or_create_by!(lesson_id: @lesson.id)
+    progress.recover_overdue_scoring!
+    progress.with_lock do
+      raise MarkingPending if progress.quiz_attempts.ordered.last&.pending?
 
-      mark_manual_marking_pending!(progress)
-    else
-      score = save_immediate_score!(progress)
-      { progress: progress, queued_ai_scoring: false, manual_marking_pending: false, score: score }
+      @lesson.persist_submission_answers!(enrollment: @enrollment, answers: @answers)
+      attempt = progress.quiz_attempts.create!(
+        enrollment: @enrollment, lesson: @lesson, attempt_number: progress.next_attempt_number,
+        status: :pending, submitted_at: Time.current
+      )
+
+      score = LessonProgressScoreService.call(progress, attempt: attempt)
+      queued = score.nil? && queue_pending_answers(progress, attempt)
+      { progress: progress, queued_ai_scoring: queued, manual_marking_pending: score.nil? && !queued, score: score }
     end
   end
 
   private
 
-  def pending_free_text_answers?
-    QuestionAnswer
-      .joins(:question)
-      .where(enrollment_id: @enrollment.id, questions: { lesson_id: @lesson.id, kind: Question.kinds[:free_text] })
-      .where(ai_score: nil)
-      .exists?
-  end
+  def queue_pending_answers(progress, attempt)
+    progress.update!(
+      status: :in_progress, score: nil, scoring_error: nil,
+      scoring_submitted_at: attempt.submitted_at, scoring_retry_count: 0
+    )
+    return false unless progress.pending_answers.where(manual_review: false).exists? && @lesson.ai_marking?
 
-  def enqueue_ai_scoring!(progress)
-    attempt = create_pending_attempt!(progress)
     LessonScoringJob.perform_later(progress.id, attempt.id)
-    ScoringCleanupJob.set(wait: 10.minutes).perform_later(progress.id, attempt.id)
-
-    { progress: progress, queued_ai_scoring: true, manual_marking_pending: false, score: nil }
-  end
-
-  def mark_manual_marking_pending!(progress)
-    create_pending_attempt!(progress)
-    { progress: progress, queued_ai_scoring: false, manual_marking_pending: true, score: nil }
-  end
-
-  def create_pending_attempt!(progress)
-    submitted_at = Time.current
-
-    progress.status = :in_progress
-    progress.scoring_submitted_at = submitted_at
-    progress.scoring_retry_count = 0
-    progress.score = nil
-    progress.save!
-
-    progress.quiz_attempts.create!(
-      enrollment: @enrollment,
-      lesson: @lesson,
-      attempt_number: progress.next_attempt_number,
-      status: :pending,
-      submitted_at: submitted_at
-    )
-  end
-
-  def save_immediate_score!(progress)
-    score = @lesson.immediate_score_for(enrollment: @enrollment, answers: @answers)
-    submitted_at = Time.current
-    progress.score = score
-    progress.status = progress.status_for_score(score)
-    progress.save!
-
-    progress.quiz_attempts.create!(
-      enrollment: @enrollment,
-      lesson: @lesson,
-      attempt_number: progress.next_attempt_number,
-      status: :scored,
-      score: score,
-      submitted_at: submitted_at,
-      completed_at: submitted_at
-    )
-
-    score
+    ScoringCleanupJob.set(wait: ScoringCleanupJob::RETRY_DELAY).perform_later(progress.id, attempt.id)
+    true
   end
 end

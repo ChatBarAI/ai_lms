@@ -11,7 +11,9 @@ class LessonProgressScoreService
   end
 
   def call
-    return nil if pending_free_text_answers?
+    return nil if @progress.pending_answers.exists?
+
+    @progress.scoring_error = nil
 
     score = calculate_score
     @progress.score = score
@@ -22,14 +24,6 @@ class LessonProgressScoreService
   end
 
   private
-
-  def pending_free_text_answers?
-    QuestionAnswer
-      .joins(:question)
-      .where(enrollment_id: @enrollment.id, questions: { lesson_id: @lesson.id, kind: Question.kinds[:free_text] })
-      .where(ai_score: nil)
-      .exists?
-  end
 
   def calculate_score
     questions = @lesson.questions.to_a

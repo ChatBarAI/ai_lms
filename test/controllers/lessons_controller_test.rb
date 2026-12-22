@@ -1032,6 +1032,58 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_nil attempt.score
   end
 
+  test "refreshing an overdue submission cannot assign zero or bypass retries" do
+    sign_in users(:student)
+    lesson = lessons(:intro)
+    lesson.update!(cbai_api_key: "test-key")
+    questions(:intro_q1).update!(kind: :free_text)
+    post submit_quiz_course_lesson_path(lesson.course, lesson), params: { answers: { questions(:intro_q1).id => "Two" } }
+    progress = progresses(:student_intro)
+    progress.update!(scoring_submitted_at: 6.minutes.ago)
+
+    get course_lesson_path(lesson.course, lesson)
+    assert_response :success
+    assert_nil progress.reload.score
+    assert progress.quiz_attempts.sole.pending?
+    assert_nil progress.pending_answers.sole.ai_score
+  end
+
+  test "submit_quiz settles an overdue AI attempt instead of blocking the student" do
+    sign_in users(:student)
+    lesson = lessons(:intro)
+    lesson.update!(cbai_api_key: "test-key")
+    questions(:intro_q1).update!(kind: :free_text)
+    progress = progresses(:student_intro)
+    QuestionAnswer.create!(enrollment: enrollments(:student_in_algebra), question: questions(:intro_q1),
+                           answer_text: "Two", ai_score: 9, scored_at: 1.hour.ago)
+    stuck = progress.quiz_attempts.create!(enrollment: enrollments(:student_in_algebra), lesson: lesson, attempt_number: 1,
+                                           status: :pending, submitted_at: (ScoringCleanupJob::OVERDUE_AFTER + 1.minute).ago)
+
+    post submit_quiz_course_lesson_path(lesson.course, lesson),
+         params: { answers: { questions(:intro_q1).id.to_s => "Two", questions(:intro_q2).id.to_s => "4" } }
+
+    assert_not_equal I18n.t("marking.already_pending"), flash[:alert]
+    assert stuck.reload.scored?
+    assert_equal 2, progress.quiz_attempts.count
+  end
+
+  test "lesson page hands overdue AI answers to a human marker" do
+    sign_in users(:student)
+    lesson = lessons(:intro)
+    lesson.update!(cbai_api_key: "test-key")
+    questions(:intro_q1).update!(kind: :free_text)
+    progress = progresses(:student_intro)
+    answer = QuestionAnswer.create!(enrollment: enrollments(:student_in_algebra), question: questions(:intro_q1), answer_text: "Two")
+    progress.quiz_attempts.create!(enrollment: enrollments(:student_in_algebra), lesson: lesson, attempt_number: 1,
+                                   status: :pending, submitted_at: (ScoringCleanupJob::OVERDUE_AFTER + 1.minute).ago)
+
+    get course_lesson_path(lesson.course, lesson)
+
+    assert_response :success
+    assert answer.reload.manual_review?
+    assert_match I18n.t("lessons.show.awaiting_manual_marking"), response.body
+  end
+
   test "submit_quiz with free-text and no CBAI key saves pending answers without scoring" do
     sign_in users(:student)
     lessons(:intro).update!(cbai_api_key: nil)
