@@ -45,7 +45,7 @@
             = configuration.last_error
       .flex.flex-wrap.gap-2.shrink-0
         - if configuration.supports_marking? && configuration.api_key_configured?
-          = button_to t("marking.test"), test_marking_admin_ai_model_configuration_path(configuration), method: :post, class: "px-3 py-1.5 rounded border border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 text-sm cursor-pointer"
+          = button_to t("marking.test"), preview_marking_admin_ai_model_configuration_path(configuration), method: :post, class: "px-3 py-1.5 rounded border border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 text-sm cursor-pointer"
         = link_to "Edit", edit_admin_ai_model_configuration_path(configuration), class: "px-3 py-1.5 rounded border border-gray-300 text-sm"
         = button_to "Delete", admin_ai_model_configuration_path(configuration), method: :delete, data: { turbo_confirm: "Delete this AI configuration?" }, class: "px-3 py-1.5 rounded bg-red-100 text-red-800 text-sm"
   - if @configurations.empty?

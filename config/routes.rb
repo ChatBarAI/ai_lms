@@ -164,7 +164,7 @@ Rails.application.routes.draw do
         patch :update_default_marking_model
       end
       member do
-        post :test_marking
+        post :test_marking, as: :preview_marking
       end
     end
     resource  :site_setting, only: [ :edit, :update ]

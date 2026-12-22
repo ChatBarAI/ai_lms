@@ -122,7 +122,7 @@ class Admin::AiModelConfigurationsControllerTest < ActionDispatch::IntegrationTe
     failing_client.define_singleton_method(:score_answer) { |**| raise AiProviderClient::Error, "Your API key has expired." }
 
     AiProviderClient.stub(:build, failing_client) do
-      post test_marking_admin_ai_model_configuration_path(config)
+      post preview_marking_admin_ai_model_configuration_path(config)
     end
 
     assert_redirected_to admin_ai_model_configurations_path
@@ -139,7 +139,7 @@ class Admin::AiModelConfigurationsControllerTest < ActionDispatch::IntegrationTe
     end
 
     AiProviderClient.stub(:build, ok_client) do
-      post test_marking_admin_ai_model_configuration_path(config)
+      post preview_marking_admin_ai_model_configuration_path(config)
     end
 
     assert_redirected_to admin_ai_model_configurations_path
