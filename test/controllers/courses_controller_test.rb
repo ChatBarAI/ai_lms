@@ -69,14 +69,50 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "show private published course redirects anonymous user" do
+  test "show private published course sends anonymous user to sign in" do
     get course_path(courses(:other_owner_course))
-    assert_redirected_to root_path
+    assert_redirected_to new_user_session_path
+    assert_equal I18n.t("devise.failure.unauthenticated"), flash[:alert]
   end
 
-  test "show draft course redirects anonymous user" do
+  test "show draft course sends anonymous user to sign in" do
     get course_path(courses(:draft_course))
+    assert_redirected_to new_user_session_path
+  end
+
+  test "anonymous user returns to the private course after signing in" do
+    course = courses(:other_owner_course)
+    password = generated_password
+    student = users(:student)
+    student.update!(password: password)
+
+    get course_path(course)
+    assert_redirected_to new_user_session_path
+
+    post user_session_path, params: { user: { email: student.email, password: password } }
+    assert_redirected_to course_path(course)
+  end
+
+  test "anonymous user is sent to sign in when guest access is off" do
+    SiteSetting.current.update!(allow_guest_access: false)
+
+    get course_path(courses(:algebra))
+
+    assert_redirected_to new_user_session_path
+  end
+
+  test "signed in user who is denied still goes home with an alert" do
+    sign_in users(:student)
+
+    get course_path(courses(:draft_course))
+
     assert_redirected_to root_path
+    assert flash[:alert].present?
+  end
+
+  test "denied JSON request from anonymous user stays forbidden" do
+    get course_path(courses(:other_owner_course), format: :json)
+    assert_response :forbidden
   end
 
   test "show draft course allowed for owner" do

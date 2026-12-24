@@ -16,7 +16,15 @@ class ApplicationController < ActionController::Base
 
   rescue_from CanCan::AccessDenied do |exception|
     respond_to do |format|
-      format.html { redirect_to root_path, alert: exception.message }
+      format.html do
+        if user_signed_in?
+          redirect_to root_path, alert: exception.message
+        else
+          # Like Devise's authenticate_user!: ask a guest to sign in, then bring them back.
+          store_location_for(:user, request.fullpath) if request.get?
+          redirect_to new_user_session_path, alert: t("devise.failure.unauthenticated")
+        end
+      end
       format.json { render json: { error: exception.message }, status: :forbidden }
     end
   end
