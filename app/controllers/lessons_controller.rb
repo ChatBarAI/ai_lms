@@ -224,6 +224,11 @@ class LessonsController < ApplicationController
 
   private
 
+  # A paid module's lesson would deny a new user again; the module page shows how to get access.
+  def guest_return_path
+    @course.paid? ? course_path(@course) : super
+  end
+
   # return_to is a fixed key, never a URL, so it can't be used as an open redirect.
   def set_published_at(time, notice_key)
     destination = return_to_path(course_lesson_path(@course, @lesson))

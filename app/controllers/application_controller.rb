@@ -21,7 +21,9 @@ class ApplicationController < ActionController::Base
           redirect_to root_path, alert: exception.message
         else
           # Like Devise's authenticate_user!: ask a guest to sign in, then bring them back.
-          store_location_for(:user, request.fullpath) if request.get?
+          # Turbo prefetches links on hover; those are not pages the guest chose to open.
+          prefetch = request.headers["X-Sec-Purpose"] == "prefetch"
+          store_location_for(:user, guest_return_path) if request.get? && !prefetch
           redirect_to new_user_session_path, alert: t("devise.failure.unauthenticated")
         end
       end
@@ -39,6 +41,11 @@ class ApplicationController < ActionController::Base
   def after_sign_in_path_for(resource)
     stored_location_for(resource) ||
       (resource.respond_to?(:admin?) && resource.admin? ? admin_root_path : super)
+  end
+
+  # Where a guest who was denied this page lands after signing in.
+  def guest_return_path
+    request.fullpath
   end
 
   # Free-text answers waiting for the signed-in instructor/admin to mark by

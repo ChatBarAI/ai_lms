@@ -58,4 +58,45 @@ class SignInRedirectsTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to root_path
   end
+
+  test "hovering a denied link does not replace the page a guest returns to" do
+    get course_path(courses(:other_owner_course))
+    # Turbo prefetches links on hover with this header.
+    get course_path(courses(:draft_course)), headers: { "X-Sec-Purpose" => "prefetch" }
+
+    sign_in_with_password users(:student)
+
+    assert_redirected_to course_path(courses(:other_owner_course))
+  end
+
+  test "guest denied a paid module's lesson returns to the module page" do
+    course = courses(:algebra)
+    course.update!(access_policy: "entitlement_required", price_minor: 1000, price_currency: "eur")
+
+    get course_lesson_path(course, lessons(:intro))
+    assert_redirected_to new_user_session_path
+
+    sign_in_with_password users(:other_student)
+    assert_redirected_to course_path(course)
+
+    follow_redirect!
+    assert_response :success
+  end
+
+  test "guest denied a free private module's lesson returns to the lesson" do
+    lesson_path = course_lesson_path(courses(:other_owner_course), lessons(:physics_lesson))
+    get lesson_path
+
+    sign_in_with_password users(:student)
+
+    assert_redirected_to lesson_path
+  end
+
+  private
+
+  def sign_in_with_password(user)
+    password = generated_password
+    user.update!(password: password)
+    post user_session_path, params: { user: { email: user.email, password: password } }
+  end
 end
