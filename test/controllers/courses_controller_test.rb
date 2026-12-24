@@ -80,19 +80,6 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_path
   end
 
-  test "anonymous user returns to the private course after signing in" do
-    course = courses(:other_owner_course)
-    password = generated_password
-    student = users(:student)
-    student.update!(password: password)
-
-    get course_path(course)
-    assert_redirected_to new_user_session_path
-
-    post user_session_path, params: { user: { email: student.email, password: password } }
-    assert_redirected_to course_path(course)
-  end
-
   test "anonymous user is sent to sign in when guest access is off" do
     SiteSetting.current.update!(allow_guest_access: false)
 

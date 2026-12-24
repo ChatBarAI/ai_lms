@@ -2,6 +2,6 @@
   %h3.font-semibold= subject.name
   %p.flex.items-center.text-sm.text-gray-500.mt-1{ class: "gap-1.5" }
     = content_icon(:course, size_class: "h-4 w-4", class_name: "text-gray-400")
-    = t("subjects.index.courses_count", count: local_assigns.fetch(:course_count) { subject.courses.count }, **terms)
+    = t("subjects.index.courses_count", count: course_count, **terms)
   - if subject.description.present?
     %p.text-sm.text-gray-600.mt-2.line-clamp-2= subject.description
