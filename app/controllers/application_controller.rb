@@ -21,9 +21,7 @@ class ApplicationController < ActionController::Base
           redirect_to root_path, alert: exception.message
         else
           # Like Devise's authenticate_user!: ask a guest to sign in, then bring them back.
-          # Turbo prefetches links on hover; those are not pages the guest chose to open.
-          prefetch = request.headers["X-Sec-Purpose"] == "prefetch"
-          store_location_for(:user, guest_return_path) if request.get? && !prefetch
+          store_location_for(:user, guest_return_path) if request.get?
           redirect_to new_user_session_path, alert: t("devise.failure.unauthenticated")
         end
       end

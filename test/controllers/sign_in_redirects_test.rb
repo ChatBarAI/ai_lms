@@ -59,14 +59,15 @@ class SignInRedirectsTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
-  test "hovering a denied link does not replace the page a guest returns to" do
-    get course_path(courses(:other_owner_course))
-    # Turbo prefetches links on hover with this header.
-    get course_path(courses(:draft_course)), headers: { "X-Sec-Purpose" => "prefetch" }
+  # A click reuses Turbo's hover request, so the server can't tell a hover from a
+  # visit when it stores the page to return to. Guests must not prefetch at all.
+  test "hover prefetching is off for guests only" do
+    get subjects_path
+    assert_select "meta[name=turbo-prefetch][content=false]", count: 1
 
-    sign_in_with_password users(:student)
-
-    assert_redirected_to course_path(courses(:other_owner_course))
+    sign_in users(:student)
+    get subjects_path
+    assert_select "meta[name=turbo-prefetch]", count: 0
   end
 
   test "guest denied a paid module's lesson returns to the module page" do
