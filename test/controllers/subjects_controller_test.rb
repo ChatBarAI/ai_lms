@@ -38,4 +38,34 @@ class SubjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "img[class~=?]", "aspect-[728/320]"
     assert_select "img[class~=h-40]", count: 0
   end
+
+  test "index counts only modules a guest can open" do
+    get subjects_path
+
+    assert_response :success
+    assert_select "a[href=?] p", subject_path(subjects(:math)), text: /\A\s*1\s/
+    assert_select "a[href=?] p", subject_path(subjects(:science)), text: /\A\s*0\s/
+  end
+
+  test "index counts match the courses catalogue for a signed in user" do
+    sign_in users(:student)
+
+    get subjects_path
+
+    assert_response :success
+    # Draft course is not counted; the published non-public course is (signed-in users can open it).
+    assert_select "a[href=?] p", subject_path(subjects(:math)), text: /\A\s*1\s/
+    assert_select "a[href=?] p", subject_path(subjects(:science)), text: /\A\s*1\s/
+  end
+
+  test "index counts respect the signed in user's course languages" do
+    courses(:algebra).update!(locale: "en")
+    student = users(:student)
+    student.update!(course_locales: [ "de" ])
+    sign_in student
+
+    get subjects_path
+
+    assert_select "a[href=?] p", subject_path(subjects(:math)), text: /\A\s*0\s/
+  end
 end

@@ -1,6 +1,8 @@
 class SubjectsController < ApplicationController
   def index
     @subjects = Subject.order(:name)
+    # Same rule as /courses, so the card count matches what the visitor can open.
+    @course_counts = Course.catalog_visible_to(current_user).group(:subject_id).count
   end
 
   def show

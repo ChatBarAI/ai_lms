@@ -175,14 +175,14 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#lesson-status a[href=?]", course_lesson_path(courses(:algebra), lessons(:draft_lesson)), count: 0
   end
 
-  test "show private course lesson redirects anonymous user" do
+  test "show private course lesson sends anonymous user to sign in" do
     get course_lesson_path(courses(:other_owner_course), lessons(:physics_lesson))
-    assert_redirected_to root_path
+    assert_redirected_to new_user_session_path
   end
 
-  test "show draft lesson denied for anonymous" do
+  test "show draft lesson sends anonymous user to sign in" do
     get course_lesson_path(courses(:algebra), lessons(:draft_lesson))
-    assert_redirected_to root_path
+    assert_redirected_to new_user_session_path
   end
 
   test "edit shows breadcrumb with subject, course and lesson position" do

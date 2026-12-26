@@ -58,4 +58,46 @@ class SignInRedirectsTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to root_path
   end
+
+  # A click reuses Turbo's hover request, so the server can't tell a hover from a
+  # visit when it stores the page to return to. Guests must not prefetch at all.
+  test "hover prefetching is off for guests only" do
+    get subjects_path
+    assert_select "meta[name=turbo-prefetch][content=false]", count: 1
+
+    sign_in users(:student)
+    get subjects_path
+    assert_select "meta[name=turbo-prefetch]", count: 0
+  end
+
+  test "guest denied a paid module's lesson returns to the module page" do
+    course = courses(:algebra)
+    course.update!(access_policy: "entitlement_required", price_minor: 1000, price_currency: "eur")
+
+    get course_lesson_path(course, lessons(:intro))
+    assert_redirected_to new_user_session_path
+
+    sign_in_with_password users(:other_student)
+    assert_redirected_to course_path(course)
+
+    follow_redirect!
+    assert_response :success
+  end
+
+  test "guest denied a free private module's lesson returns to the lesson" do
+    lesson_path = course_lesson_path(courses(:other_owner_course), lessons(:physics_lesson))
+    get lesson_path
+
+    sign_in_with_password users(:student)
+
+    assert_redirected_to lesson_path
+  end
+
+  private
+
+  def sign_in_with_password(user)
+    password = generated_password
+    user.update!(password: password)
+    post user_session_path, params: { user: { email: user.email, password: password } }
+  end
 end

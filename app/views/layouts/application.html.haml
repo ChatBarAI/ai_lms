@@ -10,6 +10,9 @@
     %meta{ name: "description", content: "#{site_brand_name} learning platform" }
     %link{ rel: "manifest", href: pwa_manifest_path(format: :json, v: pwa_asset_version) }
     %link{ rel: "apple-touch-icon", href: pwa_icon_path(kind: "apple-touch", v: pwa_asset_version) }
+    -# Merely hovering a link a guest can't open would replace the page they return to after sign-in.
+    - unless user_signed_in?
+      %meta{ name: "turbo-prefetch", content: "false" }
     = csrf_meta_tags
     = csp_meta_tag
     = yield :head
