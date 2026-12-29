@@ -22,7 +22,8 @@ class ApplicationController < ActionController::Base
         else
           # Like Devise's authenticate_user!: ask a guest to sign in, then bring them back.
           store_location_for(:user, guest_return_path) if request.get?
-          redirect_to new_user_session_path, alert: t("devise.failure.unauthenticated")
+          # rescue_from runs outside switch_locale, so the locale is passed in.
+          redirect_to new_user_session_path, alert: t("devise.failure.unauthenticated", locale: current_locale)
         end
       end
       format.json { render json: { error: exception.message }, status: :forbidden }
@@ -41,9 +42,10 @@ class ApplicationController < ActionController::Base
       (resource.respond_to?(:admin?) && resource.admin? ? admin_root_path : super)
   end
 
-  # Where a guest who was denied this page lands after signing in.
+  # Where a guest who was denied this page lands after signing in. A paid module's lessons and
+  # materials would deny a new user again; the module page shows how to get access.
   def guest_return_path
-    request.fullpath
+    @course&.paid? ? course_path(@course) : request.fullpath
   end
 
   # Free-text answers waiting for the signed-in instructor/admin to mark by
