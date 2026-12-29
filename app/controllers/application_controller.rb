@@ -16,7 +16,16 @@ class ApplicationController < ActionController::Base
 
   rescue_from CanCan::AccessDenied do |exception|
     respond_to do |format|
-      format.html { redirect_to root_path, alert: exception.message }
+      format.html do
+        if user_signed_in?
+          redirect_to root_path, alert: exception.message
+        else
+          # Like Devise's authenticate_user!: ask a guest to sign in, then bring them back.
+          store_location_for(:user, guest_return_path) if request.get?
+          # rescue_from runs outside switch_locale, so the locale is passed in.
+          redirect_to new_user_session_path, alert: t("devise.failure.unauthenticated", locale: current_locale)
+        end
+      end
       format.json { render json: { error: exception.message }, status: :forbidden }
     end
   end
@@ -31,6 +40,12 @@ class ApplicationController < ActionController::Base
   def after_sign_in_path_for(resource)
     stored_location_for(resource) ||
       (resource.respond_to?(:admin?) && resource.admin? ? admin_root_path : super)
+  end
+
+  # Where a guest who was denied this page lands after signing in. A paid module's lessons and
+  # materials would deny a new user again; the module page shows how to get access.
+  def guest_return_path
+    @course&.paid? ? course_path(@course) : request.fullpath
   end
 
   # Free-text answers waiting for the signed-in instructor/admin to mark by
